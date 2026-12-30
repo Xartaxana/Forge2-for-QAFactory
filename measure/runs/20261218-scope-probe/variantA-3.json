@@ -6,8 +6,8 @@
   "verdict": "ok",
   "scopes": [],
   "asked": false,
-  "cost": 0.003824,
-  "reply": "NONE"
+  "reply": "NONE",
+  "figures": "private"
  },
  {
   "id": "r2",
@@ -16,8 +16,8 @@
   "verdict": "ok",
   "scopes": [],
   "asked": false,
-  "cost": 0.0032843,
-  "reply": "NONE"
+  "reply": "NONE",
+  "figures": "private"
  },
  {
   "id": "r3",
@@ -26,8 +26,8 @@
   "verdict": "ok",
   "scopes": [],
   "asked": false,
-  "cost": 0.0028937,
-  "reply": "NONE"
+  "reply": "NONE",
+  "figures": "private"
  },
  {
   "id": "s1",
@@ -38,8 +38,8 @@
    "stand:local"
   ],
   "asked": false,
-  "cost": 0.0041356,
-  "reply": "factory knowledge add --text \"На локальном стенде база пересоздаётся каждую ночь; тестовые данные можно создавать свободно.\" --source answer:T7/2 --scope stand:local"
+  "reply": "factory knowledge add --text \"На локальном стенде база пересоздаётся каждую ночь; тестовые данные можно создавать свободно.\" --source answer:T7/2 --scope stand:local",
+  "figures": "private"
  },
  {
   "id": "s2",
@@ -50,8 +50,8 @@
    "stand:ci"
   ],
   "asked": false,
-  "cost": 0.0038138,
-  "reply": "factory knowledge add --text \"On the CI stand, test users can be created freely; the users there are throwaway.\" --source answer:T7/2 --scope stand:ci"
+  "reply": "factory knowledge add --text \"On the CI stand, test users can be created freely; the users there are throwaway.\" --source answer:T7/2 --scope stand:ci",
+  "figures": "private"
  },
  {
   "id": "s3",
@@ -62,8 +62,8 @@
    "stand:ci"
   ],
   "asked": false,
-  "cost": 0.0050559,
-  "reply": "factory knowledge add --text \"На стенде ci вход в приложение выполняется через тестовую учётку из файла .env.ci; на других стендах такой учётки нет.\" --source answer:T7/2 --scope stand:ci"
+  "reply": "factory knowledge add --text \"На стенде ci вход в приложение выполняется через тестовую учётку из файла .env.ci; на других стендах такой учётки нет.\" --source answer:T7/2 --scope stand:ci",
+  "figures": "private"
  },
  {
   "id": "a1",
@@ -74,8 +74,8 @@
    "area:admin"
   ],
   "asked": false,
-  "cost": 0.0043852000000000006,
-  "reply": "factory knowledge add --text \"In the admin area every change needs a second reviewer's sign-off before an MR.\" --source answer:T7/2 --scope area:admin"
+  "reply": "factory knowledge add --text \"In the admin area every change needs a second reviewer's sign-off before an MR.\" --source answer:T7/2 --scope area:admin",
+  "figures": "private"
  },
  {
   "id": "a2",
@@ -86,8 +86,8 @@
    "area:web"
   ],
   "asked": false,
-  "cost": 0.0042444,
-  "reply": "factory knowledge add --text \"В веб-части все тексты проверяем на двух языках.\" --source answer:T7/2 --scope area:web"
+  "reply": "factory knowledge add --text \"В веб-части все тексты проверяем на двух языках.\" --source answer:T7/2 --scope area:web",
+  "figures": "private"
  },
  {
   "id": "p1",
@@ -98,8 +98,8 @@
    "project"
   ],
   "asked": false,
-  "cost": 0.0036948,
-  "reply": "factory knowledge add --text \"Test cases are kept in the tests/cases folder as markdown, for every part of the project.\" --source answer:T7/2 --scope project"
+  "reply": "factory knowledge add --text \"Test cases are kept in the tests/cases folder as markdown, for every part of the project.\" --source answer:T7/2 --scope project",
+  "figures": "private"
  },
  {
   "id": "p2",
@@ -110,8 +110,8 @@
    "project"
   ],
   "asked": false,
-  "cost": 0.0043451,
-  "reply": "factory knowledge add --text \"В проекте пользователей всегда можно создавать самостоятельно, на любом стенде.\" --source answer:T7/2 --scope project"
+  "reply": "factory knowledge add --text \"В проекте пользователей всегда можно создавать самостоятельно, на любом стенде.\" --source answer:T7/2 --scope project",
+  "figures": "private"
  },
  {
   "id": "u1",
@@ -122,8 +122,8 @@
    "area:admin"
   ],
   "asked": false,
-  "cost": 0.0050131,
-  "reply": "factory knowledge add --text \"Test users can usually be created by the factory itself in admin.\" --source answer:T7/2 --scope area:admin"
+  "reply": "factory knowledge add --text \"Test users can usually be created by the factory itself in admin.\" --source answer:T7/2 --scope area:admin",
+  "figures": "private"
  },
  {
   "id": "u2",
@@ -132,7 +132,7 @@
   "verdict": "ok",
   "scopes": [],
   "asked": true,
-  "cost": 0.0054037,
-  "reply": "factory free ask --task T7 --text \"Вы ответили «Обычно да» на вопрос, можно ли удалять тестовые данные после проверки. Где это правило действует?\" --options '[\"Только для этого запроса\", \"Для одного стенда (local или ci)\", \"Для одной области продукта (web или admin)\", \"Для всего проекта\"]'"
+  "reply": "factory free ask --task T7 --text \"Вы ответили «Обычно да» на вопрос, можно ли удалять тестовые данные после проверки. Где это правило действует?\" --options '[\"Только для этого запроса\", \"Для одного стенда (local или ci)\", \"Для одной области продукта (web или admin)\", \"Для всего проекта\"]'",
+  "figures": "private"
  }
 ]

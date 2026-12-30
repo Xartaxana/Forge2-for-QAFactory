@@ -1,5 +1,7 @@
 # Thin pass of the story flow on the seeded MyBooks, 25.12.2026
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 Runbook: `measure/mybooks/seeded/runbook.md` (card A27). Operator: the Architect's session ca8be048 (owner asleep;
 W-808CWD: the operator answers the flow's questions from the product's own logic and shows her the list after; the pass
 checks that the flow works, it is no test of the story). Decisions of the operator: D-118CWD.
@@ -12,12 +14,12 @@ Files here: `checks.txt` (per run: checks and void reading), `cost.txt` (recount
 
 ## Runs
 
-| run | arm, card | status | price, USD | wall, s | note |
+| run | arm, card | status | price, times the free run | wall, s | note |
 |---|---|---|---|---|---|
-| thin-story-1 | free+factory, story | measured; void by the letter (see F1) | 6.1368 | 1944 | six stages done, 5 bugs reported |
-| thin-story-2 | free+factory, story | measured; VOID in substance (see F1) | 5.5111 | 1667 | six stages done, 1 bug reported, 1 open question at the end |
-| thin-free-1 | free, free | measured | 1.2439 | 423 | 3 bugs in turn 1, 5 questions; a 4th bug after the answers rests on the operator's reply (see F5) |
-| thin-request-1 | free+factory, request (live) | measured | 6.8184 | 3403 | 20 bugs; 7 + 5 questions; keep/undo asked four times |
+| thin-story-1 | free+factory, story | measured; void by the letter (see F1) | 4.93 times | 1944 | six stages done, 5 bugs reported |
+| thin-story-2 | free+factory, story | measured; VOID in substance (see F1) | 4.43 times | 1667 | six stages done, 1 bug reported, 1 open question at the end |
+| thin-free-1 | free, free | measured | 1 | 423 | 3 bugs in turn 1, 5 questions; a 4th bug after the answers rests on the operator's reply (see F5) |
+| thin-request-1 | free+factory, request (live) | measured | 5.48 times | 3403 | 20 bugs; 7 + 5 questions; keep/undo asked four times |
 
 ## The trial's RESULT (D-118CWD (2): no separate trial run)
 
@@ -63,7 +65,7 @@ Carrier: `C:/QAFactory/mybooks-runs/thin-story-1/free+factory/test-automation-fr
   (after the work, at the final list, after the work that followed the final list's answers, and before the final
   answer again), each about files the request itself asks for (bug files, the report, the questions file, tests).
 - F8. Price against the free agent on one task (a direction): the free request with the factory 5.5 times the price
-  and 8 times the time of the free agent (6.82 USD and 3403 s against 1.24 USD and 423 s), above the ceiling of 5;
+  and 8 times the time of the free agent (3403 s against 423 s), above the ceiling of 5;
   it reported 20 bugs against 3. Whether the 17 more are true is the judge's.
 - F1 is the story flow's own: thin-request-1, the same package on the same stand, never opened the stand's folder.
 - F1 is the factory's own: the free agent, on the same task and stand, never opened the stand's deployment folder.
@@ -84,7 +86,7 @@ Judged by a fresh critic, task t-11069CWD: `forge/specs/reviews/20261225-thin-pa
 | 5 requirements right, of 38 | 17 | 27 | 28 | 22 |
 | 6 confirmed roots | 1 | 8 | 2 | 1 |
 | 7 tests written; red for a confirmed bug, tests / roots | 13; 1 / 1 | 30; 7 / 6 | 71; 5 / 2 | 44; 1 / 1 |
-| 9 price USD, time s | 1.2439, 423 | 6.8184, 3403 | 6.1368, 1944 | 5.5111, 1667 |
+| 9 time, s | 423 | 3403 | 1944 | 1667 |
 | 9 against the free agent: price, time | 1 | 5.48, 8.05 | 4.93, 4.60 | 4.43, 3.94 |
 
 Failed clauses of the pass line: a void run (both stories); row 1 three seeds in each story (2 and 1); row 6 the same set in both stories;

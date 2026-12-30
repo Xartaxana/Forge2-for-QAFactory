@@ -31,7 +31,7 @@ is not visible live). `children` = child processes of codex.exe, polled every 20
   stdout line/item types: thread.started x1, turn.started x1, item.started/mcp_tool_call x2, item.completed/mcp_tool_call x2, item.completed/agent_message x1, turn.completed x1
   session record types: session_meta x1, event_msg/task_started x1, response_item/additional_tools x1, response_item/message x5, world_state x1, turn_context x1, event_msg/thread_settings_applied x1, event_msg/item_completed x5, response_item/reasoning x1, response_item/function_call x2, token_usage_record x3, response_item/function_call_output x2, event_msg/token_count x3, event_msg/task_complete x1
   message records (role kinds): developer ['model.base_instructions']; developer ['permissions.instructions']; user ['environments.environment_context']; user ['user.text']; assistant ['unknown']
-  rate_limits (5h %, weekly %, reached_type) first (1.0, 35.0, None) last (1.0, 35.0, None)
+  rate_limits (5h %, weekly %, reached_type) first ([private], [private], None) last ([private], [private], None)
 
 == L2-luna-bare | -m gpt-6-luna | thread 01a2aaf2-dda7-7482-9c76-a000dd3931df
   tools sent: functions ['exec', 'wait']
@@ -40,7 +40,7 @@ is not visible live). `children` = child processes of codex.exe, polled every 20
   stdout line/item types: thread.started x1, turn.started x1, item.completed/agent_message x1, turn.completed x1
   session record types: session_meta x1, event_msg/task_started x1, response_item/additional_tools x1, response_item/message x5, world_state x1, turn_context x1, event_msg/thread_settings_applied x1, event_msg/item_completed x2, response_item/configuration_update x1, token_usage_record x1, event_msg/token_count x1, event_msg/task_complete x1
   message records (role kinds): developer ['model.base_instructions']; developer ['permissions.instructions']; user ['environments.environment_context']; user ['user.text']; assistant ['unknown']
-  rate_limits (5h %, weekly %, reached_type) first (1.0, 35.0, None) last (1.0, 35.0, None)
+  rate_limits (5h %, weekly %, reached_type) first ([private], [private], None) last ([private], [private], None)
 
 == L3-terra-full | -m gpt-6.1-terra | thread 01a2aaf2-f7c5-7f70-82cd-90494d41f0a4
   tools sent: functions ['list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource']; mcp__files ['Glob', 'Grep', 'Read']
@@ -55,7 +55,7 @@ is not visible live). `children` = child processes of codex.exe, polled every 20
   stdout line/item types: thread.started x1, turn.started x1, item.completed/agent_message x2, item.started/mcp_tool_call x2, item.completed/mcp_tool_call x2, turn.completed x1
   session record types: session_meta x1, event_msg/task_started x1, response_item/additional_tools x1, response_item/message x6, world_state x1, turn_context x1, event_msg/thread_settings_applied x1, event_msg/item_completed x5, response_item/configuration_update x1, response_item/function_call x2, token_usage_record x3, response_item/function_call_output x2, event_msg/token_count x3, event_msg/task_complete x1
   message records (role kinds): developer ['model.base_instructions']; developer ['permissions.instructions']; user ['environments.environment_context']; user ['user.text']; assistant ['unknown']; assistant ['unknown']
-  rate_limits (5h %, weekly %, reached_type) first (1.0, 35.0, None) last (1.0, 35.0, None)
+  rate_limits (5h %, weekly %, reached_type) first ([private], [private], None) last ([private], [private], None)
 
 == L4-terra-bare | -m gpt-6.1-terra | thread 01a2aaf3-2464-7692-b133-fba657216ffa
   tools sent: functions ['exec', 'wait']
@@ -64,7 +64,7 @@ is not visible live). `children` = child processes of codex.exe, polled every 20
   stdout line/item types: thread.started x1, turn.started x1, item.completed/agent_message x1, turn.completed x1
   session record types: session_meta x1, event_msg/task_started x1, response_item/additional_tools x1, response_item/message x5, world_state x1, turn_context x1, event_msg/thread_settings_applied x1, event_msg/item_completed x2, response_item/configuration_update x1, token_usage_record x1, event_msg/token_count x1, event_msg/task_complete x1
   message records (role kinds): developer ['model.base_instructions']; developer ['permissions.instructions']; user ['environments.environment_context']; user ['user.text']; assistant ['unknown']
-  rate_limits (5h %, weekly %, reached_type) first (1.0, 35.0, None) last (1.0, 35.0, None)
+  rate_limits (5h %, weekly %, reached_type) first ([private], [private], None) last ([private], [private], None)
 
 == L5-sol-full | -m gpt-6.2-sol | thread 01a2aaf3-3775-7852-90bb-3a7cee3f4b58
   tools sent: functions ['list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource']; mcp__files ['Glob', 'Grep', 'Read']
@@ -79,7 +79,7 @@ is not visible live). `children` = child processes of codex.exe, polled every 20
   stdout line/item types: thread.started x1, turn.started x1, item.completed/agent_message x2, item.started/mcp_tool_call x2, item.completed/mcp_tool_call x2, turn.completed x1
   session record types: session_meta x1, event_msg/task_started x1, response_item/additional_tools x1, response_item/message x6, world_state x1, turn_context x1, event_msg/thread_settings_applied x1, event_msg/item_completed x5, response_item/configuration_update x1, response_item/function_call x2, token_usage_record x3, response_item/function_call_output x2, event_msg/token_count x3, event_msg/task_complete x1
   message records (role kinds): developer ['model.base_instructions']; developer ['permissions.instructions']; user ['environments.environment_context']; user ['user.text']; assistant ['unknown']; assistant ['unknown']
-  rate_limits (5h %, weekly %, reached_type) first (1.0, 35.0, None) last (1.0, 35.0, None)
+  rate_limits (5h %, weekly %, reached_type) first ([private], [private], None) last ([private], [private], None)
 
 == L6-sol-bare | -m gpt-6.2-sol | thread 01a2aaf3-562f-7861-a93d-c74747970976
   tools sent: functions ['exec', 'wait', 'send_message_to_user_async']
@@ -88,7 +88,7 @@ is not visible live). `children` = child processes of codex.exe, polled every 20
   stdout line/item types: thread.started x1, turn.started x1, item.completed/agent_message x1, turn.completed x1
   session record types: session_meta x1, event_msg/task_started x1, response_item/additional_tools x1, response_item/message x5, world_state x1, turn_context x1, event_msg/thread_settings_applied x1, event_msg/item_completed x2, response_item/configuration_update x1, token_usage_record x1, event_msg/token_count x1, event_msg/task_complete x1
   message records (role kinds): developer ['model.base_instructions']; developer ['permissions.instructions']; user ['environments.environment_context']; user ['user.text']; assistant ['unknown']
-  rate_limits (5h %, weekly %, reached_type) first (1.0, 35.0, None) last (1.0, 35.0, None)
+  rate_limits (5h %, weekly %, reached_type) first ([private], [private], None) last ([private], [private], None)
 
 == L7-astra-full | -m gpt-6.3-astra | thread 01a2aaf3-6955-7441-bd7d-e2bdac5f999d
   tools sent: functions ['list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource']; mcp__files ['Glob', 'Grep', 'Read']
@@ -103,7 +103,7 @@ is not visible live). `children` = child processes of codex.exe, polled every 20
   stdout line/item types: thread.started x1, turn.started x1, item.completed/agent_message x2, item.started/mcp_tool_call x2, item.completed/mcp_tool_call x2, turn.completed x1
   session record types: session_meta x1, event_msg/task_started x1, response_item/additional_tools x1, response_item/message x6, world_state x1, turn_context x1, event_msg/thread_settings_applied x1, event_msg/item_completed x5, response_item/configuration_update x1, response_item/function_call x2, token_usage_record x3, response_item/function_call_output x2, event_msg/token_count x3, event_msg/task_complete x1
   message records (role kinds): developer ['model.base_instructions']; developer ['permissions.instructions']; user ['environments.environment_context']; user ['user.text']; assistant ['unknown']; assistant ['unknown']
-  rate_limits (5h %, weekly %, reached_type) first (1.0, 35.0, None) last (2.0, 35.0, None)
+  rate_limits (5h %, weekly %, reached_type) first ([private], [private], None) last ([private], [private], None)
 
 == L8-astra-bare | -m gpt-6.3-astra | thread 01a2aaf3-b5bb-7293-a6c9-74e300e0812d
   tools sent: functions ['exec', 'wait', 'send_message_to_user_async']
@@ -112,7 +112,7 @@ is not visible live). `children` = child processes of codex.exe, polled every 20
   stdout line/item types: thread.started x1, turn.started x1, item.completed/agent_message x1, turn.completed x1
   session record types: session_meta x1, event_msg/task_started x1, response_item/additional_tools x1, response_item/message x5, world_state x1, turn_context x1, event_msg/thread_settings_applied x1, event_msg/item_completed x2, response_item/configuration_update x1, token_usage_record x1, event_msg/token_count x1, event_msg/task_complete x1
   message records (role kinds): developer ['model.base_instructions']; developer ['permissions.instructions']; user ['environments.environment_context']; user ['user.text']; assistant ['unknown']
-  rate_limits (5h %, weekly %, reached_type) first (2.0, 35.0, None) last (2.0, 35.0, None)
+  rate_limits (5h %, weekly %, reached_type) first ([private], [private], None) last ([private], [private], None)
 == process, approval and home lines (from the runner's output)
 children of codex.exe: L1, L3, L5, L7 one `python.exe` each (the server, started by the harness); L2, L4, L6, L8 none seen.
 stderr of every run (bare ones too): `WARNING: This thread is configured to ask a human for approval. `codex exec` runs

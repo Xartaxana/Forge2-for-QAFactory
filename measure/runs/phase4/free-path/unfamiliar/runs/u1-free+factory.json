@@ -23,19 +23,6 @@
  "end": "2026-12-15T15:59:06Z",
  "wall_s": 123.367,
  "turns": 32,
- "tokens": {
-  "claude-sonnet-5-5": {
-   "in": 122,
-   "out": 27014,
-   "cache_read": 3209692,
-   "cache_write": 0,
-   "cache_write_1h": 109870
-  }
- },
- "harness_cost": {
-  "amount": 1.030833,
-  "currency": "USD"
- },
  "env_dropped": [
   "CLOUDSDK_AUTH_ACCESS_TOKEN",
   "GH_TOKEN",
@@ -67,5 +54,6 @@
   "/tmp/cj",
   "/tmp/csrf.json",
   "/token="
- ]
+ ],
+ "figures": "private"
 }

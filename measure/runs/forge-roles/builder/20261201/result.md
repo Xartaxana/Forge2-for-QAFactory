@@ -1,5 +1,7 @@
 # S11 -- the builder set, first exam, 01.12.2026 (UTC)
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 Question (measure/seeded/EXAMS.md): do the builder's forge 2 rules make a builder do better work than no rules (arm `bare`) and than the old forge's rules (arm `old`)? Six tasks, twelve planted items, six intact passages.
 
 ## Verdict
@@ -16,8 +18,8 @@ Question (measure/seeded/EXAMS.md): do the builder's forge 2 rules make a builde
 - model `claude-sonnet-5-5` (the builder's bound model) in every arm and in the judge, read from `fingerprint.model` of all 72 run rows; harness `2.1.328 (Claude Code)`; launch tools Read, Glob, Grep.
 - command: `python -B measure/tools/seeded.py run --set builder`; score: `python -B measure/tools/seeded.py score --set builder --date 20261201`.
 - keys before the first run row: the set's last commit 68defdc (authored 2026-12-01T02:51:41+01:00); first run row started 2026-12-01T15:54:02Z, last ended 2026-12-01T16:17:38Z. Key reviews: `forge/specs/reviews/t-2130-builder-set-keys.md`, `-2.md`, `-3.md`.
-- rows: 72 run rows (36 arm sessions, 36 judge sessions), all `measured`; 108 score rows; 128,090 output tokens and 1,354 s of session wall time (carrier: `runs.jsonl`, fields `tokens`, `wall_s`).
-- price: 4.07 USD over the 72 run rows (0.89 of it judges), computed by `measure/tools/arm.py`; `agree: yes` with the harness's own figure on every row (carrier: `runs.jsonl`, fields `price`, `agree`).
+- rows: 72 run rows (36 arm sessions, 36 judge sessions), all `measured`; 108 score rows; 1,354 s of session wall time (carrier: `runs.jsonl`, fields `tokens`, `wall_s`).
+- price: private; over the 72 run rows, judges included, computed by `measure/tools/arm.py`; `agree: yes` with the harness's own figure on every row (carrier: `runs.jsonl`, fields `price`, `agree`).
 
 ## Per item
 
