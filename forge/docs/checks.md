@@ -52,7 +52,8 @@ names your hooks. If your project has set its own path, it stays, and the start 
 that takes the setting out where no such folder stands. In both cases
 these checks run only if your hooks call them.
 
-To see that they run, look for `gates: ok` when you commit; the start line reads only the settings. On Linux and macOS git skips a hook
+To see that they run, look for `gates: ok` when you commit; the start line reads only the settings. A commit on `main` of your main
+checkout also prints which check to run next. On Linux and macOS git skips a hook
 file that is not executable.
 
 ## In CI

@@ -49,6 +49,7 @@ L-142 (b): the handoff path matches in every printed form (backticks, absolute o
 L-104: a call whose command line holds `forge-long-run` is a declared long run: `long run: pid <p>, <age> s: <cmd>` per check
 instead of `hung?`, until its age passes 4 x hung_after_s; then `hung?` as any call.
 L-631EVD: main's first shell call of a session that runs `dispatch.py new` also gets forge/COORDINATOR.md, Dispatch form.
+F32: a foreground wait of main gets one advice line.
 """
 import contextlib
 import json
@@ -102,12 +103,19 @@ POSIX_ROW = {"session": r"^(?:\S*/)?claude(?:\s|$)", "wrapper": r"(?s)^(?:\S*/)?
              "inner": r"(?s)\beval '(.*)' < /dev/null"}
 LONG_RUN = "forge-long-run"  # L-104: the word a declared long measuring run carries in its command line
 DEFAULT_HOST = "claude"
-HOSTS = {DEFAULT_HOST: {"worker_path": "subagents", "usage": "message",
+HOSTS = {DEFAULT_HOST: {"worker_path": "subagents", "usage": "message", "wakes": True,
                         "process": {"nt": {"session": r'^"?[^"]*?\\claude\.exe"?(?:\s|$)', **NT_ROW}, "posix": POSIX_ROW}},
          "codex": {"worker_path": "own", "usage": "token_count",
                    "process": {"nt": CODEX_NT}}}
 STDIN_WORDS = ("cat", "head", "tail", "more", "sort")
-WAIT_LOOP = re.compile(r"\b(while|until)\b[^\n]*\bsleep\b")
+WAIT_LOOP = re.compile(r"(?i)\b(?:while|until)\b[\s\S]*\bsleep\b")  # read by shape_of and, inside WAITS, by wait_line
+
+WAITS = re.compile(WAIT_LOOP.pattern + r"|\bsleep\s+(?:-s\w*\s+)?(?:(?:[6-9]\d|\d{3,})s?|\d+[mh])\b"
+                   r"|\bgh\s[^\n|;&]*(?:\s--watch\b|\brun\s+watch\b)")
+WAIT_SAID = ("foreground wait: the owner cannot talk to you until this command ends. Next time start it in the background,"
+             " tell the owner in one line what runs, then do other work or end the turn: its end wakes you. Only a wait "
+             "under a minute that the next step needs may hold the chat (the 3600 s cap of CLAUDE.md limits a wait's "
+             "length; it does not let a coordinator hold the chat)")
 SLEEP_HEADS = ("sleep", "timeout", "start-sleep")
 DISPATCHERS = ("Agent", "Task")  # the tools that start a worker
 COORD = re.compile(r"(?:^|[\\/])forge[\\/]+COORDINATOR\.md$", re.I)  # the general page alone, not the project's
@@ -536,6 +544,17 @@ def host_row(payload):
     return HOSTS.get(h if isinstance(h, str) else DEFAULT_HOST, HOSTS[DEFAULT_HOST])
 
 
+def wait_line(payload):
+    """main only (row F32): WAIT_SAID beside a shell call that waits in the foreground, on a host that wakes the session at the
+    end of a background command. Text after `<<` is not read: it is mostly a file being written. Not beside `dispatch.py new`:
+    the form printed there fills the room. Never a refusal."""
+    tool, ti = call_of(payload)
+    cmd = ti.get("command")
+    if tool not in SHELLS or not isinstance(cmd, str) or ti.get("run_in_background") is True or not host_row(payload).get("wakes"):
+        return []
+    return [WAIT_SAID] if WAITS.search(cmd[:READ_MAX].split("<<", 1)[0]) and not NEW_RUN.search(cmd) else []
+
+
 def keys(payload):
     """(worker?, state key, transcript path or None); the key is None when no safe id exists."""
     sid, aid = payload.get("session_id"), payload.get("agent_id")
@@ -904,7 +923,7 @@ def evaluate(payload, root):
         st["said"].append("cut_forced")
     cuts = verdict(payload, st, role, forced + cuts)
     door = None if cuts else shell_door(root, session, role, st, payload, worker)
-    remind = [] if worker or lost else coordinator_line(st, payload) + form_line(st, payload, root)
+    remind = [] if worker or lost else coordinator_line(st, payload) + form_line(st, payload, root) + wait_line(payload)
     save(sp, st)  # a lost state is rewritten here as a cut state, so the next call reads it
     write_marks(root, session, st["task"], marks)  # after the save: a hook stopped while it journals repeats no mark
     if cuts:

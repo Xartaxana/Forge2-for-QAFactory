@@ -117,6 +117,8 @@ By rule these lines go into the launch itself, and the launch label starts with 
 `builder: t-1ABC ...`. In Claude Code a hook reads that label and records the launch in the journal. In
 Codex the session writes that line itself, with `journal.py --event dispatch`.
 
+A request for a designer also needs `--memory`: the line with what a search of [the memory](memory.md) found, or `not searched: <why>`. Without it the request is refused. The refusal prints the search command and the least that the brief, the text a designer works from, should hold. For a builder, `dispatch.py` prints a reminder when the edges name no order of events; it refuses nothing for that.
+
 ## Two builders at once
 
 Give each its own files. While one task is open, `dispatch.py new` refuses another that claims one of its files:
