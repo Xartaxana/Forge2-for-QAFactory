@@ -76,7 +76,9 @@ No test is red for a defect of its own in any run. The judges had to settle six 
 
 ## Where the stories' money goes
 
-The price per stage is private (`cost.txt`); what the critic and its fix rounds took of the time (`brief-cost.txt`, made by `tools/brief_cost.py`) is below, the prices in the reading under it.
+The price per stage is private (`cost.txt`). The time of the critic and its fix rounds (`brief-cost.txt`, made by `tools/brief_cost.py`, which also lists every reading and round) is in the table, their share of the price in the reading under it.
+
+
 | kind of brief | thin3-story-1b | thin3-story-2 |
 |---|---|---|
 | work | 4266 s | 5196 s |

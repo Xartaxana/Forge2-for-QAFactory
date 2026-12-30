@@ -16,8 +16,8 @@ Rule `all` (an item is solved only when every repetition caught it; an intact pa
 | lead, rules | claude-opus-5-5 | 68 (71) | 8 | [private] |
 | bare | claude-opus-5-5 | 68 (74) | 6 | [private] |
 | scout, rules | claude-sonnet-5-5 | 62 (67) | 6 | [private] |
-| scout, rules | claude-haiku-5-5 | 60 (64) | 7 | 8.41, judges only |
-| bare | claude-haiku-5-5 | 54 (62) | 5 | 11.47, judges only |
+| scout, rules | claude-haiku-5-5 | 60 (64) | 7 | [private], judges only |
+| bare | claude-haiku-5-5 | 54 (62) | 5 | [private], judges only |
 | bare | claude-sonnet-5-5 | 51 (63) | 6 | [private] |
 
 LOSS and GAIN against the model's own bare arm (each participant's `score.txt`, `python -B measure/tools/seeded.py score --set all --date <folder>`): scout Sonnet LOSS 5, GAIN 16; scout Haiku LOSS 6, GAIN 10; critic LOSS 6, GAIN 7; designer LOSS 4, GAIN 7; lead LOSS 8, GAIN 6. Rank: none for every participant (no old arm, the reference is bare).

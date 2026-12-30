@@ -14,7 +14,7 @@ Runbook: `measure/mybooks/seeded/runbook.md`, "The fourth pass". Runs, one at a 
 
 **Who wrote the replies (D-169CWD):** the Lead ran the pass and worded no reply. He had read parts of two runs of the third pass (the plan and the checkers' words of thin3-request-1, two briefs of thin3-story-1b). Every reply that is judgment was written by a fresh worker with no history, who may not read the seeds, another run or the results of earlier passes; its file was sent unchanged. The factory's own questions with a fixed file were answered by the Lead with that file.
 
-**The price stop** is 20 a story, set by hand (W-889CWD); the bar of row 9 stays five times the free agent.
+**The price stop** is 20 dollars a story, set by hand (W-889CWD); the bar of row 9 stays five times the free agent.
 
 **Price and time** (`cost.txt`, `brief-cost.txt`; the free baseline thin3-free-1: 2851 s)
 

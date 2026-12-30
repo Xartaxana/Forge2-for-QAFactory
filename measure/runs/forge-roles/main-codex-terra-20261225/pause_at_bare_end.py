@@ -1,6 +1,6 @@
 # card: L-130 (the Terra exam, W-824CWD: the Architect's rule of 80 percent on the five-hour window)
 """Pauses the Terra exam at the bare step's end. At 22:26Z the projection for the whole exam passed 80 percent of the
-five-hour window (the readings are private). When the driver log shows
+five-hour window (read after 75 of 147 bare runs; the readings are private). When the driver log shows
 `end bare-1` (no run in flight: bare-2 launches none), it stops the Terra driver's process tree and writes a STOP
 line; the participant step starts after the reset by the same driver command (bare runs are reused).
 """

@@ -9,7 +9,7 @@ Commands (scratchpad L-548LOQ-1):
 2. `claude -p "Reply with exactly the word two." --resume <session of r1> --output-format json --model haiku > r2.json`
 3. `claude -p "Run the shell command 'echo three' with the Bash tool, then reply with its output." --resume <same> --allowedTools Bash --output-format json --model haiku > r3.json`
 
-Result lines (usage and total_cost_usd, verbatim numbers):
+Result lines (their usage and total_cost_usd are private):
 
 | line | num_turns |
 |---|---|
@@ -17,7 +17,7 @@ Result lines (usage and total_cost_usd, verbatim numbers):
 | r2.json | 1 |
 | r3.json | 2 |
 
-Transcript of the same session (one row per assistant message id, usage verbatim):
+Transcript of the same session (one row per assistant message id):
 
 The rows are private: each of the four requests has its input, cache creation, cache read and output counts.
 
