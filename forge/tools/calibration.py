@@ -69,14 +69,15 @@ def next_move(rows, r):
 
 
 def mark(rows, second):
-    text = note(second).lstrip().lower()  # as journal.vet_reject reads a mark
+    text = note(second).lstrip().lower()  # case and leading space as journal.vet_reject; older notes hold `last round` inside
+    promised = journal.escalating(note(second))
     if text.startswith("converging"):
         return "converging"
-    if "last round" in text:
+    if "last round" in text and not promised:
         return "last round"
     if next_move(rows, second) == "escalated":
         return "escalated after"
-    return "escalating:" if journal.escalating(note(second)) else "none"  # a promise with no `escalated` line after it
+    return "escalating:" if promised else "none"  # a promise with no `escalated` line after it
 
 
 def missed(rows, counted):
@@ -103,7 +104,7 @@ def trail(rows):
         elif ev == "escalated":
             out.append("E" + note(r)[:1])
         elif ev == "reject":
-            out.append("R%s%s" % ((r.get("cause") or "?")[:1], "c" if note(r).startswith("converging") else ""))
+            out.append("R%s%s" % ((r.get("cause") or "?")[:1], "c" if note(r).lstrip().lower().startswith("converging") else ""))
     return " ".join(out)
 
 
@@ -136,16 +137,17 @@ def rejects(w):
     return out
 
 
-VERDICT_PATH = re.compile(r"(?:^|/)reviews/(?:[^/]+/)*[^/]+\.\w+$")
 VERDICT_DIRS = ("forge/specs/reviews", "forge/archive/reviews")
 
 
 def names_verdict(root, text):
-    """Does a word of an accept note name a verdict file: a path under a reviews folder, or a bare name that stands in one of
-    VERDICT_DIRS. A wrong no lists the accept to be read by hand; a wrong yes would hide one."""
+    """Does a word of an accept note name, by path or bare, an .md file that stands in one of VERDICT_DIRS. A wrong no lists the
+    accept to be read by hand; a wrong yes would hide one. Not told apart: a plan's review or a Lead's walk kept in the same folder."""
     for word in re.split(r"[\s,;()\[\]<>`'\"=]+", text.replace(chr(92), "/")):
         word = re.sub(r"(#.*|:\d+)?[.:!?]*$", "", word)
-        if VERDICT_PATH.search(word) or "/" not in word and any(os.path.isfile(os.path.join(root, d, word)) for d in VERDICT_DIRS):
+        name = word.rsplit("/", 1)[-1]
+        if name.endswith(".md") and ("/" not in word or "reviews/" in word) and any(
+                os.path.isfile(os.path.join(root, d, name)) for d in VERDICT_DIRS):
             return True
     return False
 

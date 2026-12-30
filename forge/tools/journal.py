@@ -514,7 +514,7 @@ SECOND_DOOR = ("a second non-tooling reject of %s since its last accept or escal
 THIRD_DOOR = ("a third or later non-tooling reject of %s since its last accept or escalation: only one mark is open, begin the note "
               "with `escalating:` (the work goes one tier up, an `escalated` line follows); nothing written")
 HANDLE = re.compile(r"handle:\S+")
-OWED_LINE = 'owed: journal.py --event escalated --task %s --note "<role>: <reason>"'
+OWED_LINE = 'owed: python -B forge/tools/journal.py --session %s --event escalated --task %s --note "<role>: <reason>"'
 REPEAT_LINE = ("repeat dispatch: %s had an open %s dispatch with no accept, reject or escalated line since, so a returned attempt is not counted. "
                "Work returned for fixes: write its reject, re-prepare with `dispatch.py new --task %s`, write this dispatch line again. "
                "A dead worker's replacement carries replaces:<old handle> (a hint, the line is written)")
@@ -882,7 +882,7 @@ def memory_verdict(root, task, owns):
             unread.append("%s (%s)" % (path, getattr(exc, "strerror", None) or type(exc).__name__))
     if unread:
         raise Refused("unread: %s" % ", ".join(unread))
-    return "absent in %s" % ", ".join(paths)
+    return "absent in %s (no line opens with the word)" % ", ".join(paths)
 
 
 def return_report(a, task, session):
@@ -1261,7 +1261,7 @@ def write(a, held=False, issued=None):
     elif a.event == "return":
         return_report(a, task, session)
     if a.event == "reject" and escalating(a.note):  # calibration 4: four tasks went a tier up with no line of it
-        print(OWED_LINE % task)
+        print(OWED_LINE % (session, task))
     return 0
 
 

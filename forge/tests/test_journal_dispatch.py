@@ -175,7 +175,7 @@ def test_second_reject_needs_a_mark(tmp_path, capsys, prior, cause, note, code):
     assert (got, (f.parent / "s1.jsonl").exists()) == (code, code == 0), out
     both = ("converging", "last round", "acceptance border", "test rows", "Lead's tier")  # open to the second reject only
     assert code == 0 or all(m in out for m in ("begin the note with", "escalating:", "tier up"))
-    owed = 'owed: journal.py --event escalated --task t-1 --note "<role>: <reason>"'  # expected from: spec 20261230 F14
+    owed = 'owed: python -B forge/tools/journal.py --session s1 --event escalated --task t-1 --note "<role>: <reason>"'  # expected from: spec 20261230 F14
     escalates = note.lstrip().lower().startswith("escalating:")
     assert (out.count(owed), out.rstrip().endswith(owed)) == (int(escalates), escalates), out
     assert code == 0 or [m in out for m in both] == [len(prior) < 2 or prior[1] == TOOL] * len(both)
@@ -535,14 +535,18 @@ def test_accept_of_a_builders_card_says_what_is_left(tmp_path, capsys, shape, fl
     ("designer", ["d.md (new)"], "x\nПамять: a\n", "memory line: present"),
     ("designer", ["d.md"], "x Память: a\n", "memory line: absent in d.md"),
     ("designer", None, "Память: a\n", "memory line: present"),
+    ("designer", ["t.md"], "x\n", "memory line: present"),  # in the worktree of the task
     ("designer", ["gone.md"], "Память: a\n", "memory line: not judged: unread: gone.md"),
     ("builder", ["d.md"], "x\n", "")])
-def test_return_of_a_designer_says_the_memory_line(tmp_path, capsys, role, owns, draft, said):
+def test_return_of_a_designer_says_the_memory_line(tmp_path, capsys, monkeypatch, role, owns, draft, said):
     import journal
     heads = tmp_path / "logs" / "journal" / "headers"
     heads.mkdir(parents=True)
     (heads / "t-1.txt").write_text("handoff: d.md (new)\n", encoding="utf-8")
     (tmp_path / "d.md").write_text(draft, encoding="utf-8")
+    (tmp_path / "tree").mkdir()
+    (tmp_path / "tree" / "t.md").write_text("Память: a\n", encoding="utf-8")
+    monkeypatch.setattr(journal, "task_tree", lambda root, task: str(tmp_path / "tree"))
     lines = [{"event": "prepare", "role": role, "owns": owns}, {"event": "dispatch", "note": "role:%s x" % role}]
     (heads.parent / "s1.jsonl").write_text("".join(json.dumps({"ts": "2000-01-01T00:00:00Z", "task": "t-1", **o}) + "\n" for o in lines))
     assert journal.main(["--root", str(tmp_path), "--session", "s1", "--event", "return", "--task", "t-1", "--note", "n"]) == 0

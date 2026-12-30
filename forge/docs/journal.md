@@ -108,7 +108,7 @@ A written reject whose note begins `escalating:` ends its print with the `escala
 does not write it for you.
 
 At the return of a designer's task it also prints whether the draft has its memory line: `memory line: present`,
-`absent in <file>` or `not judged: <why>`. The return is stored in every case.
+`absent in <file>` (no line opens with the word) or `not judged: <why>`. The return is stored in every case.
 
 ## A defect found after acceptance
 
