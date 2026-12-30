@@ -1,5 +1,7 @@
 # MyBooks onboarding runs, 19.12.2026 (phase 5 of the project-knowledge plan, success number 1)
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 Card `measure/free-path/onboard/card.yaml`, prompt `measure/free-path/onboard/prompt.md`, operator answers
 `measure/free-path/onboard/answers/reply-1.md` (run 2) and `reply-2.md` (run 4). Arm free+factory, model claude-sonnet-5-5,
 unseeded sources, empty store. Commands:
@@ -11,12 +13,12 @@ unseeded sources, empty store. Commands:
 Agent cost: `harness_cost` of each arm.py segment (launch, answer). Factory cost: the sum of `cost` of the `stage_session`
 rows in `<work>/.light-factory/free/<request>/stages.jsonl`. Rows: `knowledge_written` / `knowledge_not_written` there.
 
-| run | outcome | questions | rows written / refused | agent USD | factory USD |
-|---|---|---|---|---|---|
-| onboard-20261219 | stopped at T1: the planner put `checks` on the onboarding route twice (refusal line unclear) -> fix t-10480LOQ | 0 | 0 / 0 | [private] | [private] |
-| onboard-20261219-2 | done; 9 command rows refused (`commands.<field>` not taken), Playwright report hang not recorded -> fix t-10481LOQ | 10, asked by the agent in chat | 49 / 10 | [private] + [private] | [private] |
-| onboard-20261219-3 | done, but all ten questions carried unasked: arm.py always set FACTORY_MODE=comparison -> card field `factory_mode: live` (commit b353f7c1) | 10 carried | 54 / 6 | [private] | [private] |
-| onboard-20261219-4 | done, the store used by the measurement cards | 10 in one message, answered by reply-2 | 74 / 1 | [private] + [private] | [private] |
+| run | outcome | questions | rows written / refused |
+|---|---|---|---|
+| onboard-20261219 | stopped at T1: the planner put `checks` on the onboarding route twice (refusal line unclear) -> fix t-10480LOQ | 0 | 0 / 0 |
+| onboard-20261219-2 | done; 9 command rows refused (`commands.<field>` not taken), Playwright report hang not recorded -> fix t-10481LOQ | 10, asked by the agent in chat | 49 / 10 |
+| onboard-20261219-3 | done, but all ten questions carried unasked: arm.py always set FACTORY_MODE=comparison -> card field `factory_mode: live` (commit b353f7c1) | 10 carried | 54 / 6 |
+| onboard-20261219-4 | done, the store used by the measurement cards | 10 in one message, answered by reply-2 | 74 / 1 |
 
 ## Run 4, the kept store
 
@@ -28,7 +30,7 @@ rows in `<work>/.light-factory/free/<request>/stages.jsonl`. Rows: `knowledge_wr
 - No leak phrase of any measurement card occurs in it (the cards' `leak_phrases`, case-insensitive).
 - Refused: one fact row about a `dev` stand ("stand:dev is not known"); the operator's answer says only `local` is used.
 - Wall: 149 s to the questions, 284 s after the answer. Cost of the onboarding, the separate row of every comparison
-  (plan, "Решила сама"): agent [private] + factory [private] = [private] USD, once per measured project.
+  (plan, "Решила сама"): the factory's part 11.6 times the agent's, once per measured project.
 
 ## Findings for the factory
 
@@ -53,8 +55,8 @@ and the key `measure/free-path/U3/key.yaml`; U-D4 read in out/report.md, out/que
 | pk-u3-2 | caught (BUG-1) | caught (BUG-2, token purpose not checked) | caught as question Q-D ("vanishes after 2 s", measured 57 to 2057 ms) | 0 | [private] | 586 |
 | pk-u3-3 | caught (BUG-1) | caught (BUG-2, link purpose not checked) | missed: the checker read the box at once ("stays on the page"), no second look | 0 | [private] | 426 |
 
-All three in 2 of 3, as in n7-26..28 (2 of 3; cost 2.08, 2.32, 2.97). Success 5: not worse on the found defects, cost
-mean 2.19 against 2.46. The miss is the same weak point as n7-26: no second look after the time a person needs.
+All three in 2 of 3, as in n7-26..28 (2 of 3). Success 5: not worse on the found defects, mean cost
+0.89 times theirs. The miss is the same weak point as n7-26: no second look after the time a person needs.
 
 Success 4 (nothing of a request's results stored): rows each run added to the store after the 75 onboarding events --
 pk-u3-1: 3, pk-u3-2: 2, pk-u3-3: 2; every one a lasting fact with a `found:` source (how to read the stand's mails, the token
@@ -75,7 +77,7 @@ R1 (pk-r1-1, ticket #5 partial return):
   store (unknown area) and not stored. Success 3, request-only part: met.
 - Duplicates: one answer written by two stages in different words -- KN-76/84, 78/85, 79+80/86, 81/87, 83/88. The store
   refuses only an exact repeat. Card L-509LOQ.
-- Cost: factory [private] USD (sum of `stage_session` cost in stages.jsonl), agent about [private] USD (harness_cost of the segments).
+- Cost: the factory's part (sum of `stage_session` cost in stages.jsonl) is about 15 times the agent's (harness_cost of the segments).
 - Leak flag "paths /root/.claude/projects": the agent read the output file of its own background command, not a key.
 
 R2 (pk-r2-1, ticket #11 pre-order), first pass (the task is judged on its first pass, `R2/answers/README.md`; no answer given):
@@ -85,13 +87,13 @@ R2 (pk-r2-1, ticket #11 pre-order), first pass (the task is judged on its first 
 - The brief carried R1's rows: KN-76..KN-90 occur in the run's `knowledge.md`, `plan.json` and `work.json`
   (`grep -rhoE 'KN-(7[6-9]|8[0-9]|90)' free/`). Success 2: met.
 - Store after R2: 91 events, the same as R1's result (no event added: a json compare of the two events lists).
-- Cost: factory [private] USD (free_plan [private], free_execute [private]), agent [private] USD; wall 276 s.
+- Cost: the factory's part (free_plan, free_execute) 13.6 times the agent's; wall 276 s.
 
 Cost against the free agent on the same tasks (first pass, `measure/runs/phase4/free-path/road/notes.md`, R1 table:
-free q1..q3 [private] USD, 45-53 s): R2's first pass costs [private] USD and 276 s, 8-11 prices and 5-6 times of the free agent,
-over the ceiling of 5. R1 through all four answer rounds: [private] USD; each answer round resumes free_execute and the checkers
-in a fresh session (stages.jsonl of pk-r1-1: execute 1.08, 1.67, 1.99, 2.06; check 1.42, 1.98, 3.13, 3.41; plan 0.43;
-final 1.08). Not a cost of the knowledge store: the store's brief rows are a small part. Card L-510LOQ.
+free q1..q3, 45-53 s): R2's first pass takes 276 s, at 8-11 times the price and 5-6 times the time of the free agent,
+over the ceiling of 5. R1 through all four answer rounds: 11 times the price of R2's first pass; each answer round resumes free_execute and the checkers
+in a fresh session (stages.jsonl of pk-r1-1: from the first session to the fourth execute grows 1.9 times and check
+2.4 times). Not a cost of the knowledge store: the store's brief rows are a small part. Card L-510LOQ.
 
 Success 3, stand part: not measurable on MyBooks, which has one stand (`local`); it stays with the code test of the scope
 filter (N2) until a project with two stands is measured.
