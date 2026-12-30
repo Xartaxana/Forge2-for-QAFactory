@@ -21,7 +21,7 @@ FACTORY = Path(__file__).resolve().parents[2] / "factory" / "data" / "secret-pat
 ROWS = json.loads(FACTORY.read_text(encoding="utf-8"))["rows"]
 
 # every value shaped like a secret is made of pieces: pre-commit refuses it whole
-A = "Ab1" * 8
+A, MIXED = "ab1" * 7, "Ab1x" * 5  # A is hidden only by its name or its variable, MIXED wherever it stands
 BEGIN, END = ("-----%s RSA PRIVATE" % word + " KEY-----" for word in ("BEGIN", "END"))
 ONE, TWO = "### 1 2026-12-01T10:11 user\n", "### 2 2026-12-01T10:12 assistant\n"
 
@@ -59,6 +59,20 @@ def no_cloud(monkeypatch):
     (BEGIN.replace("PRIV", "ENCRYPTED PRIV") + "\nMIIabc", [], "<key>"),
     ('-H "Authorization: Basic %s" x' % ("Ym9i" * 3), [], '-H "Authorization: Basic <key>" x'),
     ("-H 'Authorization: Basic short'", [], "-H 'Authorization: Basic short'"),
+    ("so " + MIXED + ", then", [], "so <key>, then"),
+    ("so ab-" + MIXED[:10] + "_cdefgh", [], "so <key>"),
+    ("so ab-" + MIXED[:9] + "_cdefghi", [], "so ab-" + MIXED[:9] + "_cdefghi"),
+    ("so " + "ab1" * 8, [], "so <key>"),
+    ("commit " + "ab12" * 10 + " " + "ab12" * 16, [], "commit " + "ab12" * 10 + " " + "ab12" * 16),
+    ("toolu_01" + MIXED + " 0b1c2d3e-0b1c-4d2e-8f3a-0b1c2d3e4f5a", [], "toolu_01" + MIXED + " 0b1c2d3e-0b1c-4d2e-8f3a-0b1c2d3e4f5a"),
+    ("BOT_TOKEN=123456789:" + A + "~tail", [], "BOT_TOKEN=<key>"),
+    ("API key: " + A, [], "API key: <key>"),
+    ("пароль: " + A, [], "пароль: <key>"),
+    ("x --token " + A, [], "x --token <key>"),
+    ("setx MY_TOKEN " + A, [], "setx MY_TOKEN <key>"),
+    ("-H 'Authorization: %s'" % A, [], "-H 'Authorization: <key>'"),
+    ("-H 'Cookie: sid=%s; b=1'" % A, [], "-H 'Cookie: <key>'"),
+    ("curl -u bob:%s x" % A, [], "curl -u bob:<key> x"),
 ])
 def test_the_mask(text, values, out):
     rows = talk_share.table(str(FACTORY.parents[2]))
@@ -86,6 +100,15 @@ def version(messages, form=3, word="m"):
 ])
 def test_which_of_two_versions_stands(here, there, source, stands):
     assert talk_share.beats(here, there, source) == stands
+
+
+@pytest.mark.parametrize("new,old,out", [
+    (ONE + "TOKEN=<key>,tail\n", ONE + "TOKEN=<key>\n", (ONE + "TOKEN=<key>\n", False)),  # one place each, one hides more
+    (TWO + "plum\n### 3 2026-12-01T10:12 user\nopen\n", ONE + "plum\n" + TWO + "<key>\n", None),  # the lines have shifted
+    (TWO + "open\n### 3 2026-12-01T10:12 user\n<key>\n", ONE + "<key>\n", None),  # the word itself, said later
+])
+def test_what_the_branch_hides_stays_hidden(new, old, out):
+    assert talk_share.carried(new, old) == (out or (new, True))
 
 
 @pytest.fixture

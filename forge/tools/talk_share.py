@@ -29,16 +29,29 @@ from hio import io as HIO
 KEY, PASSES, LONG = "<key>", 10, 16
 SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL", re.I)
 OWN_PATTERNS = [re.compile(x) for x in (
-    r"(?:(?<![A-Za-z0-9])|(?<=\\[nrt]))sk-[A-Za-z0-9_-]{20,}",  # the second border: a line end written as two characters
+    r"(?:(?<![A-Za-z0-9])|(?<=\\[nrt])|(?<=\\u[0-9A-Fa-f]{4})|(?<=%[0-9A-Fa-f]{2})|(?<=[0-9]m))sk-[A-Za-z0-9_-]{20,}",  # after a letter: only an escape
     r"AIza[A-Za-z0-9_-]{35,}",
     r"[A-Za-z][A-Za-z0-9+.-]{0,30}://[^\s/?#:\"<>]*:[^\s/?#\"<>]+@")]  # scheme://name:password@
+# a run that looks random is hidden whatever stands around it; the hosts' own ids are left, a reader looks conversations up by them
+RUN = re.compile(r"[A-Za-z0-9_+/-]{20,}")
+HOST_ID = re.compile(r"(?:session|cse|toolu|msg|req|agent|env|trig)_01[A-Za-z0-9]+")
+VALUE = r"[A-Za-z0-9_./+=~:!@#$%^&?-]"
+LETTER_AND_DIGIT = r"(?=%s{0,100}[0-9])(?=%s{0,100}[A-Za-z])" % (VALUE, VALUE)  # asked before the match: a word is passed over
+NAME = r"(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|ключ|токен|парол|секрет)[\w-]{0,60}"
 # between the name, the sign and the value: quotes, the marks of Markdown, the backslash of JSON inside JSON
-NAMED = re.compile(r"(?i)(?:API[_-]?KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL)[\w-]{0,60}[\"'`*\\]{0,4}[\t ]*(?::=|=>|==?|:)[\t \"'`*\\]{0,8}"
-                   r"([A-Za-z0-9_./+=-]{16,})")
-AUTH = re.compile(r"(?i)Authorization[\"'`*\\]{0,4}[\t ]*[:=][\t \"'`*\\]{0,8}(?:Basic|Bearer|Token)[\t ]+([A-Za-z0-9_.~/+=-]{8,})")
-KEY_HEAD = re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----")  # every kind, an encrypted one too
+MARKS, GAP = r"[\"'`*\\]{0,4}[\t ]*", r"[\t \"'`*\\]{0,8}"
+NAMED = [re.compile(x) for x in (
+    r"(?i)" + NAME + MARKS + r"(?::=|=>|==?|[:|])" + GAP + LETTER_AND_DIGIT + "(" + VALUE + "{16,})",
+    r"(?i)(?<![\w-])--?[\w-]{0,60}" + NAME + r"[\t ]+" + GAP + LETTER_AND_DIGIT + "(" + VALUE + "{16,})",  # --token value
+    r"\b[A-Z0-9_]{0,60}(?:KEY|TOKEN|SECRET|PASSWORD)[A-Z0-9_]{0,60}[\t ]+" + GAP + LETTER_AND_DIGIT + "(" + VALUE + "{16,})",  # setx NAME value
+    r"(?i)Authorization" + MARKS + "[:=,]" + GAP + r"(?:Basic|Bearer|Token)[\t ]+([A-Za-z0-9_.~/+=:-]{8,})",
+    r"(?i)Authorization" + MARKS + "[:=,]" + GAP + r"(?:[\w-]{1,30}[\t ]+)?" + LETTER_AND_DIGIT + "(" + VALUE + "{16,})",
+    r"(?i)cookie" + MARKS + "[:=,]" + GAP + r"([\w.-]{1,100}=[^\"'`\\\r\n]{8,})",
+    r"(?:(?<!\S)-b|--cookie)[\t ]+[\"']([^\"'=\r\n]{1,100}=[^\"'\r\n]{8,})",  # curl's own flags
+    r"(?:(?<!\S)-u|--user)[\t ]+[\"']?[^\s:\"']{1,100}:([^\s\"']{8,})")]
+KEY_HEAD = re.compile(r"-{4,5} ?BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)? ?-{4,5}")  # every kind, an encrypted one too
 HEADER = re.compile("^%s$" % memory.BLOCK.pattern, re.M)
-KEY_END = re.compile(r"-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----")
+KEY_END = re.compile(r"-{4,5} ?END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)? ?-{4,5}")
 SID = re.compile(r"[A-Za-z0-9_-]+")
 HELD = re.compile(r"text/[A-Za-z0-9_-]+\.txt|cloud/[A-Za-z0-9_-]+")
 OFF = "not shared: talks are not switched on"
@@ -69,6 +82,16 @@ def key_end(text, found):
     return end.end() if end else stop
 
 
+def random_part(part):
+    """Whether a run of letters and digits looks random: all three kinds of sign in 10, or letters and digits in 24, but no
+    commit or digest (40 or 64 signs of hex)."""
+    if not re.search("[0-9]", part) or not re.search("[A-Za-z]", part):
+        return False
+    if len(part) >= 10 and re.search("[a-z]", part) and re.search("[A-Z]", part):
+        return True
+    return len(part) >= 24 and not re.fullmatch("[0-9a-f]{40}|[0-9a-f]{64}", part)
+
+
 def places(text, values, rows):
     """[[start, end]] of every source's matches in `text` as it came; those that touch or overlap are one."""
     got = []
@@ -81,9 +104,9 @@ def places(text, values, rows):
         if row["kind"] == "token_regex":
             got += [m.span() for m in row["rx"].finditer(text)]
     got += [(m.start(), key_end(text, m)) for m in KEY_HEAD.finditer(text)]
-    got += [m.span(1) for m in AUTH.finditer(text)]
     got += [m.span() for rx in OWN_PATTERNS for m in rx.finditer(text)]
-    got += [m.span(1) for m in NAMED.finditer(text) if re.search("[A-Za-z]", m[1]) and re.search("[0-9]", m[1])]
+    got += [m.span(1) for rx in NAMED for m in rx.finditer(text)]
+    got += [m.span() for m in RUN.finditer(text) if any(map(random_part, re.split("[^A-Za-z0-9]", HOST_ID.sub("", m[0]))))]
     merged = []
     for start, end in sorted(got):
         if merged and start <= merged[-1][1]:
@@ -133,17 +156,23 @@ def beats(new, old, tie):
 
 
 def messages(text):
-    """[(header line, the message with its header)]; a header holds the line number in the transcript, so it is met once."""
+    """[(header line, the message with its header)]; a header holds the line number in the transcript."""
     found = list(HEADER.finditer(text))
     return [(m[0], text[m.start():end]) for m, end in zip(found, [n.start() for n in found[1:]] + [len(text)])]
 
 
 def carried(new, old):
-    """`new`, but a message that hides more places in `old` (the branch's text, masked again) stands as it is there: this
-    process may not know a value that an earlier run hid."""
-    there, own = dict(messages(old)), messages(new)
-    kept = [there[head] if there.get(head, "").count(KEY) > whole.count(KEY) else whole for head, whole in own]
-    return new[:len(new) - sum(len(whole) for _, whole in own)] + "".join(kept)
+    """(text, whether it hides less than `old`, the branch's text, masked again): this process may not know a value that an
+    earlier run hid. A transcript only grows, so with the same headers at the start a message is the same one, and the side
+    that shows less of it stands. With other headers nothing is carried: the start of `new` must hide as many places."""
+    there, own = messages(old), messages(new)
+    start = own[:len(there)]
+    if [head for head, _ in there] != [head for head, _ in start]:
+        return new, sum(whole.count(KEY) for _, whole in start) < old.count(KEY)
+    kept = [was if KEY in was and len(was.replace(KEY, "")) < len(whole.replace(KEY, "")) else whole
+            for (_, was), (_, whole) in zip(there, start)]
+    text = new[:len(new) - sum(len(whole) for _, whole in own)] + "".join(kept + [whole for _, whole in own[len(there):]])
+    return text, version(new)[0] != version(old)[0] and text.count(KEY) < old.count(KEY)
 
 
 def read(path):
@@ -193,11 +222,12 @@ class Talks(spend_share.Clone):
                 counts.append(found)
                 self.write("text/%s.txt" % sid, branch[sid])
         for sid, (text, found, source) in own.items():
-            there = branch.get(sid)
+            there, less = branch.get(sid), False
             if there:
-                text = mask(carried(text, there), self.values, self.rows)[0]
+                text, less = carried(text, there)
+                text = mask(text, self.values, self.rows)[0]
             if beats(text, there, source):
-                if there and text.count(KEY) < there.count(KEY):
+                if less:
                     skip("%s hides less here than in the branch: the branch's text stands" % sid)
                     continue
                 self.write("text/%s.txt" % sid, text)
