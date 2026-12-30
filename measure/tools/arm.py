@@ -737,11 +737,11 @@ def collect(a):
 
 
 # --- prepare (C0-4, thin pass: arms `free` and `free+factory`) ---
-def git(args, cwd):
+def git(args, cwd, env=None):
     # an inherited GIT_DIR or GIT_INDEX_FILE aims the command at the caller's repository
     # no detached maintenance after a commit: it writes in .git while the copy is read, packed or deleted (t-11066XHI)
     done = subprocess.run(["git", "-c", "maintenance.auto=false", "-c", "gc.auto=0", "-c", "user.name=prepare", "-c", "user.email=prepare@local"] + args, cwd=cwd,
-                          capture_output=True, stdin=subprocess.DEVNULL, env=HIO.genv())
+                          capture_output=True, stdin=subprocess.DEVNULL, env=HIO.genv() if env is None else env)
     return done.returncode, done.stdout.decode("utf-8", "replace")
 
 
