@@ -5,8 +5,9 @@ What it answers: does a factory that asks once how deep each non-functional type
 answer (N2), still find what the factory of `main` finds on the same story, and at what price. It runs AFTER the pass of
 `runbook.md` (session ca8be048, agreed 30.12.2026) and changes nothing in it. PowerShell on the owner's Windows computer.
 
-**Not started without the owner's word on the price**: she put the paid run off on 25.12.2026 (W-812CWD). Measured on MyBooks:
-16.40 and 18.69 USD for a story (sixth pass, 29.12.2026). The onboarding's price is not measured; take that of `ao3-onboard-1`.
+**Allowed by the owner on 30.12.2026 (W-986EZU)**: one onboarding and one story, 20 USD at most each, after the pass. A third paid
+run, the repeat of a void one too, needs her word first. Measured on MyBooks: 16.40 and 18.69 USD for a story (sixth pass,
+29.12.2026). The onboarding's price is not measured; take that of `ao3-onboard-1`.
 
 ## Before
 1. The pass is over and judged. Its `README.md` under `measure/runs/` names the commit and the digest of its package and its store.
@@ -17,16 +18,29 @@ answer (N2), still find what the factory of `main` finds on the same story, and 
        git fetch origin; git merge-base --is-ancestor $base origin/claude/tender-brown-izhd57; $LASTEXITCODE     # 0
        git diff --stat $base origin/claude/tender-brown-izhd57 -- factory
 
-   Expected files, no other: eight pages of `factory/craft` (`onboarding`, `check-selection`, the six type pages),
-   `data/assignments.yaml`, `data/knowledge-keys.yaml`, `tools/rows/testdata/briefs/golden.json`. Another file: the comparison does
-   not hold; the branch is made again from `$base`, or `main`'s arm is run again on the newer commit (its price asked first).
+   Exit 1 of `merge-base`: the pass's package is newer than the branch's merge; no run, the branch takes `$base` in first.
+   Expected files, no other, 13: eight pages of `factory/craft` (`onboarding`, `check-selection`, the six type pages),
+   `data/assignments.yaml`, `data/knowledge-keys.yaml`, `docs/knowledge.md`, `docs/story.md`,
+   `tools/rows/testdata/briefs/golden.json`. Another file: the comparison does not hold; the branch is made again from `$base`, or `main`'s arm is run again on the newer commit (its price
+   asked first). Then `git diff --stat $base origin/claude/tender-brown-izhd57 -- measure/ao3-wrapper measure/tools/arm.py measure/seeded/arms.yaml`:
+   only `depth-runbook.md`, `card-story-depth.yaml`, `onboard/card-depth.yaml`, `outcomes.py`. Another file: the Architect is told.
 3. A worktree on the head of the branch; every command below runs from its root. `Once` of `runbook.md` with
    `$res = "measure/runs/<first day>-ao3-depth-1"`, then, before the proxy lines:
 
        python -B forge/tools/factory_build.py package C:/QAFactory/ao3-runs/packages/depth
 
-   The commit and the digest go into `$res/checks.txt`. Then the proxy lines and steps 3 to 5 of `runbook.md`; step 5 prepares
-   `onboard/card-depth.yaml` only, under the name `check-onboard-depth`, removed after.
+   The commit and the digest go into `$res/checks.txt`. Then the proxy lines and steps 3 to 5 of `runbook.md`; in step 5
+   `$since` is the `start` of `ao3-story-1` and not empty, and one card is prepared, `$m/onboard/card-depth.yaml`, arm
+   `free+factory`, run `check-onboard-depth`: exit 0, the prompt begins `/qa-factory`; then the folder `$r/check-onboard-depth` is
+   removed.
+
+   The pass's own files are in the checkout it ran from, not in this worktree. In every window after "Once":
+
+       $root = 'C:/QAFactory/forge2-repo'; $pass = "$root/measure/runs/<the pass's folder>"; $main = 'ao3-story-1'   # 'ao3-story-2' if the first was void
+
+   Once, before the onboarding: `Copy-Item "$pass/questions.md" $res -Force; Copy-Item "$pass/answers", "$pass/tests-$main" $res -Recurse -Force`.
+   The replies of the first onboarding are `$root/$m/onboard/answers/reply-<n>.md`. New lines and replies are added after the copied ones.
+   Wherever this file says `ao3-story-1`, read `$main`.
 
 ## The onboarding
 4. Section 8, N6 of `forge/specs/20261229-second-project-run-spec.md`, steps 1 to 6, with `$m/onboard/card-depth.yaml` and the run
@@ -49,17 +63,42 @@ answer (N2), still find what the factory of `main` finds on the same story, and 
 
        $run = 'ao3-story-depth-1'; $arm = 'free+factory'; $card = 'card-story-depth'; $since = (Get-Content "$r/ao3-onboard-depth-1/free+factory/run.json" -Raw | ConvertFrom-Json).start
 
-   The words of the replies are those `ao3-story-1` got: its `questions.md` and `answers/` are read first. The price stop is 20 USD.
+   After step 9 of `runbook.md` (`prepare`) and before `launch`; output into `$res/checks.txt`:
+
+```
+$same = @'
+import json, sys
+a, b = (json.load(open(p, encoding="utf-8")) for p in sys.argv[1:])
+x, y = a["fingerprint"], b["fingerprint"]
+print("cells", sorted(k for k in {*x, *y} if x.get(k) != y.get(k)))
+print("other", [k for k in ("harness_exe_version", "harness", "mcp_config", "factory_mode") if a.get(k) != b.get(k)])
+'@
+$same | python -B - "$r/$main/free+factory/prepare.json" "$d/prepare.json"
+```
+
+   Expected: `cells ['knowledge', 'package']` and `other []`. Anything else: no launch, the Architect is told. Another
+   `harness_exe_version`: the pass's version of Claude Code is put back and the story prepared again.
+   A void run is repeated as `ao3-story-depth-2`, at the owner's word.
+
+   The words of the replies are those `ao3-story-1` got: its lines of `$res/questions.md` and its files in `$res/answers/` are read
+   first. The price stop is 20 USD.
 8. Read at the stop after the check plan, before "go on", and keep the shown text:
-   - the plan names the types this project checks, each with its depth and where the depth comes from;
+   - under `assumptions`, one row that begins `Non-functional types:` names the types this project checks, each with its depth and
+     where the depth comes from. Not there: `factory record load --task <id> --section findings,checks` in `$w`, read only, says whether it
+     was written where the person does not see it, or not at all; the two are different results;
    - accessibility has written test cases for what the story touches; the others a quick look, or "not applicable: why" on a shared line;
    - localization is not named; the story states no requirement in it.
    What is missing is a result, not a reason to correct the arm.
 
 ## Judged side by side
 9. The tests and the broken builds of steps 16 and 17 of `runbook.md` for this arm; those of `ao3-story-1` stand from the pass.
-   Then `outcomes.py --res $res <judge folder> a=... b=...` over BOTH stories, `ao3-story-1` and `ao3-story-depth-1`, letters by a
-   throw. If it needs a file the pass keeps in its own `$res`, copy that file and say so.
+   Then, letters by a throw, into an empty folder outside the repository:
+
+       python -B $m/outcomes.py --res $res <judge folder> a=$r/<run>/free+factory b=$r/<run>/free+factory
+
+   over `$main` and `ao3-story-depth-1`. Before the judge's dispatch: neither line prints `0 results` for a story that has tests, and
+   `questions-asked.md` says `none` only for a run with no product question in `$res/questions.md`. Rows 9 and 10 of `$main` are read
+   from `cost.txt` and `trace-$main.txt` of `$pass`.
 10. A fresh critic who operated no run reads both with the brief, the truth file and the ten rows of the pass, side by side. The scores
     printed by the pass are not used and not shown to it. After its rows are written, it reads the plans for the lines of step 8.
 
