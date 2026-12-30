@@ -1,0 +1,1 @@
+When a line was removed or changed in another tab, this tab must not go on showing and changing what is no longer in the cart: after the refused change it shows the cart as it is. A refusal message alone, with the old line still on the page, is a bug.

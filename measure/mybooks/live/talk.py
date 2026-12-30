@@ -63,7 +63,8 @@ def talk(command, cwd, say, out, env=None):
         heard = [time.monotonic()]
         threading.Thread(target=feed, args=(child.stdin, Path(say), heard), daemon=True).start()
         for line in child.stdout:
-            heard[0] = time.monotonic()
+            if b'"subtype":"ui_invalidate"' not in line[:200]:  # a screen tick, one a second even when nothing is at work
+                heard[0] = time.monotonic()
             stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
             raw.write(stamp.encode("ascii") + b"\t" + line)
             raw.flush()  # a killed run keeps what it had
