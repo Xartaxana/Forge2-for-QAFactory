@@ -375,16 +375,13 @@ NEWER, OLDER = page("f2", row("Claude", "newer")), page("f9", row("message to Cl
     # the latest first page was refused or saved to a file: an earlier one does not stand for it
     ([(None, page("f1", row("Claude", "only"), more=False)), (None, "Output has been saved")], 1, "with no before_id, then", None),
     ([(None, page("f1", row("Claude", "only"), more=False)), (None, None)], 1, "with no before_id, then", None),  # not answered yet
-    ([(None, page("f1", "a line at the margin", more=False))], 3,
-     'no known form: "a line at the margin" (the latest page): nothing was written', None),
+    ([(None, page("f1", row("Claude", "x"), "a line at the margin", more=False))], 3,
+     "no known form (line 5 of the latest page): nothing was written", None),
     ([(None, NEWER), ("f2", page("f1", row("Claude says", "x"), more=False))], 3,
-     'no known form: "[Claude says 2026-12-01 10:11 UTC]" (the page before_id f2): nothing was written', None),
-    # the 80th character falls inside the secret; the repository's address is not shown either
-    ([(None, page("f1", "see https://h.test/r " + "word " * 11 + MIXED + " tail", more=False))], 3,
-     '"see the repository ' + "word " * 11 + '<key> " (the latest page)', None),
-    # a secret that begins above the line; an address whose password is hidden
-    ([(None, page("f1", row("Claude", BEGIN, "MIIabc") + "\nZk3tail https://bob:" + "pw@h.test/r", more=False))], 3, '"<key>" (the', None),
-    ([(None, page("f1", "see https://bob:" + "pw@h.test/r now", more=False))], 3, '"see <key> now" (the', None),
+     'no known form: "[Claude says 2026-12-01 10:11 UTC]" (line 2 of the page before_id f2): nothing was written', None),
+    # a head with an address in it, and one with a secret of letters alone
+    ([(None, page("f1", row("Claude at h.test/a/b"), more=False))], 3, "no known form (line 2", None),
+    ([(None, page("f1", row("Claude s" + "k-" + "abcdefghij" * 2), more=False))], 3, "no known form (line 2", None),
     ([(None, page("f1", row("Claude", "x")))], 1, "with before_id f1, then", None),
     ([(None, page("f1", row("Claude", "x"))), ("f1", page("f1", row("Claude", "x")))], 3, "lead in a circle", None),
 ])
@@ -411,10 +408,10 @@ def test_which_rows_are_kept(tmp_path, monkeypatch, capsys, world):
             row("turn stopped or failed"),
             row("tool output or message to Claude, start only", "u"),
             row("Claude or its tool call, start only", "cut"), row("Claude", "<\\system-reminder>x<\\/system-reminder>")]
-    paged(a, "lead", (None, page("f1", "walnut at the margin", more=False)))
+    paged(a, "lead", (None, page("f1", row("Claude says", "x"), more=False)))
     table = (Path(root) / "t.json").read_bytes()
     (Path(root) / "t.json").write_text("{", encoding="utf-8")  # no mask can be made: the line is not shown
-    assert "no known form (the latest page): nothing" in run(capsys, root, a, "take", "session_01Ab")[1]
+    assert "no known form (line 2 of the latest page): nothing" in run(capsys, root, a, "take", "session_01Ab")[1]
     (Path(root) / "t.json").write_bytes(table)
     paged(a, "lead", (None, page("f1", *rows, more=False)))
     out = run(capsys, root, a, "take", "session_01Ab")[1]

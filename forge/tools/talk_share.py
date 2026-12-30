@@ -16,8 +16,8 @@ after its `send` or its `take`, and one whose id stands neither in such a commit
 A computer sends only with "talks": true in `~/.forge/spend/setting.json`, a cloud host only when the branch is already there.
 The repository and the test that it is private are the counts' (spend_share.py); the clone `talks/`, its lock and its branch are
 this tool's own. Every text is masked before it is written into the clone and scanned before the commit: the scan proves that the
-mask ran, not that no secret is left. No line on screen holds a value or the address; `take` shows the start of a page's line
-it does not know, masked: words of that conversation may stand in it.
+mask ran, not that no secret is left. No line on screen holds a value or the address; of a page's line it does not know `take`
+shows the number, and the line itself only when it is a head whose kind is words.
 Exit 0: done, or not switched on; 1: `take` lacks a page; 3: nothing sent or taken, the line says why. `find` exits as memory.py does.
 """
 import argparse
@@ -97,7 +97,7 @@ class Off(Exception):
 
 
 class Unknown(Exception):
-    """A line of a page has no known form; its arguments: the text it stands in, the line last, then its page's before_id."""
+    """A line of a page has no known form; its arguments: the line, its number on the page, the page's before_id."""
 
 
 def secrets_of(environ):
@@ -577,7 +577,7 @@ def chain(pages):
 def rows_of(page):
     """[[kind, stamp, lines]] of one page. Only a head at the margin opens a row; another line there puts the page in doubt."""
     got = []
-    for line in page["body"]:
+    for at, line in enumerate(page["body"], 2):  # line 1 of a page is its preamble
         head = ROW.fullmatch(line)
         kind = head[1] + (head[4] or "") if head else ""
         if kind in KEPT or LEFT.fullmatch(kind):
@@ -585,8 +585,7 @@ def rows_of(page):
         elif got and (line.startswith("  ") or not line.strip()):
             got[-1][2].append(line[2:])
         else:
-            before = got[-1][2] if got and not head else []  # a secret may begin above the line; a head ends the row
-            raise Unknown("\n".join(before + [line]), page["before"])
+            raise Unknown(line, at, page["before"])
     return got
 
 
@@ -609,21 +608,19 @@ def text_of(pages):
     return memory.FORM_LINE + "".join(blocks) if blocks else "", len(blocks), left
 
 
-def unknown_form(root, text, before):
-    """The refusal that names an unknown line, the last of `text`, so that its kind can be learned: masked with what stands
-    above it and only then cut, so that no part of a secret is shown; what touches a hidden place goes with it, since an
-    address with a password in it is hidden only up to its host. The repository's address and any with a scheme or a user
-    go too. With no mask, no line."""
+def unknown_form(root, line, at, before):
+    """The refusal that names an unknown line by its number and its page. Only a head is shown, so that its kind can be learned,
+    and only one whose kind is words, which no address is; any other line may be a part of a secret that began above it or on
+    another page, which no mask can know. With no mask, no line."""
+    shown = ""
     try:
-        values = secrets_of(os.environ)
-        values += [x for v in values for x in v.splitlines() if len(x) >= LONG]  # the lines below are not in `text`
-        line = mask(text, values, table(root))[0].split("\n")[-1]
-        line = re.sub(KEY + r"\S+", KEY, line)[:4000]  # the search for an address is slow on a long word
-        shown = ': "%s"' % unaddressed(line, *spend_share.read_setting(spend_share.setting_file())[:2])[:80]
+        head = ROW.fullmatch(mask(line, secrets_of(os.environ), table(root))[0])
+        if head and re.fullmatch("[A-Za-z ,_-]{1,80}", head[1]):
+            shown = ': "%s"' % head[0]
     except memory.Refuse:
-        shown = ""
+        pass
     page = "the page before_id %s" % before if before else "the latest page"
-    return "a line of a page has no known form%s (%s)" % (shown, page)
+    return "a line of a page has no known form%s (line %d of %s)" % (shown, at, page)
 
 
 def take_one(root, folder, sid, pages, left):
