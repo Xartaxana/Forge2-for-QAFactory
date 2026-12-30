@@ -111,7 +111,7 @@ def test_whole_files_leave_then_the_tree_is_cut_once(tmp_path, world, capsys):
     put(pathlib.Path(os.environ["HOME"], ".config/git/attributes"), "* text=auto\n")  # a person's setting that changes line ends
     assert run(root, "check") == 1
     out = capsys.readouterr().out
-    assert "measure/runs/x/runs.jsonl:1: field" in out and "1.25" not in out and "4.50" not in out
+    assert "measure/runs/x/runs.jsonl:1: field" in out and "door: " in out and "1.25" not in out and "4.50" not in out
     assert run(root, "strip", "measure") == 0 and run(root, "check") == 0
     cut = tree(root)
     assert cut == {"measure/runs/x/runs.jsonl": CUT.encode(), "measure/runs/x/notes.md": b"cost [private] USD, 2 turns\r\n"}
