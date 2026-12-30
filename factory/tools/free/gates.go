@@ -711,7 +711,7 @@ func gateSave(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 }
 
 // verdictWords are the factory's four; the project's own wording stands in `why`.
-var verdictWords = []string{"ready", "ready if you accept", "ready after your checks", "not ready", "not decided"}
+var verdictWords = []string{"ready", "ready after your checks", "not ready", "not decided"}
 
 // shownProblems are the form of what the Testing page shows (L-608IMT N2): an absent field or a null count is no problem,
 // so a record of the earlier brief closes, and no stage is pushed to invent a number.
