@@ -251,7 +251,7 @@ rows: fr:A3, fr:A2, fr:A27
 
 - "For Lead-class work name the" (case: L-696CWD; pull requests 317, 318 and 332; W-995EIN)
 - "A cloud session sees only" (case: L-700VTL, L-684YTF)
-- "The app refused a cloud" (case: retro 2cf7c849; W-811CWD)
+- "The app refused a cloud" (case: retro 2cf7c849; W-811CWD; W-998EIN)
 
 ## forge/CLOUD.md::Role and acceptance
 
@@ -555,6 +555,7 @@ carry: FS-48, FS-204
 - "K24" (case: forge/specs/recon/20261226-product-docs-recon.md F2; forge/specs/recon/20261227-docs-first-pass-notes.md; its numbers and its phase 4: forge/specs/20261226-product-docs-plan.md)
 - "K26" (case: W-880CWD; owner 27.12.2026)
 - "K27" (case: L-709CWD; ruling of the Architect 28.12.2026)
+- "K28" (case: W-998EIN; W-997EIN)
 - "PR1" (case: W-574MQX, W-575MQX, W-576MQX, W-579MQX)
 
 ## Tools
