@@ -255,9 +255,9 @@ def test_no_part_of_the_address_is_said():
     path = "someowner/private-talks.git"
     url = "https://github.com/" + path
     for words in ("rejected refs to '%s" % url[:-9], 'Get "https://api.github.com/repos/%s": Forbidden' % path[:-4],
-                  "remote: see %s/security" % url[:-4], "git@github.com:%s: closed" % path):
+                  "remote: see %s/security" % url[:-4], "git@github.com:%s: closed" % path, "see github.com/SomeOwner/Private-Talks"):
         said = talk_share.unaddressed(talk_share.memory.Refuse("the push failed (%s)" % words), url, path)
-        assert "someowner" not in said and "private-t" not in said and said.startswith("the push failed (")
+        assert "owner" not in said.lower() and "private-t" not in said.lower() and "github" not in said and said.startswith("the push failed (")
 
 
 def test_dry_needs_no_key_and_a_push_beaten_by_another_lands(tmp_path, monkeypatch, capsys, world):
@@ -382,6 +382,9 @@ NEWER, OLDER = page("f2", row("Claude", "newer")), page("f9", row("message to Cl
     # the 80th character falls inside the secret; the repository's address is not shown either
     ([(None, page("f1", "see https://h.test/r " + "word " * 11 + MIXED + " tail", more=False))], 3,
      '"see the repository ' + "word " * 11 + '<key> " (the latest page)', None),
+    # a secret that begins above the line; an address whose password is hidden
+    ([(None, page("f1", row("Claude", BEGIN, "MIIabc") + "\nZk3tail https://bob:" + "pw@h.test/r", more=False))], 3, '"<key>" (the', None),
+    ([(None, page("f1", "see https://bob:" + "pw@h.test/r now", more=False))], 3, '"see <key> now" (the', None),
     ([(None, page("f1", row("Claude", "x")))], 1, "with before_id f1, then", None),
     ([(None, page("f1", row("Claude", "x"))), ("f1", page("f1", row("Claude", "x")))], 3, "lead in a circle", None),
 ])

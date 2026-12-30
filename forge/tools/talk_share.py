@@ -16,7 +16,8 @@ after its `send` or its `take`, and one whose id stands neither in such a commit
 A computer sends only with "talks": true in `~/.forge/spend/setting.json`, a cloud host only when the branch is already there.
 The repository and the test that it is private are the counts' (spend_share.py); the clone `talks/`, its lock and its branch are
 this tool's own. Every text is masked before it is written into the clone and scanned before the commit: the scan proves that the
-mask ran, not that no secret is left. No line on screen holds a value or the address.
+mask ran, not that no secret is left. No line on screen holds a value or the address; `take` shows the start of a page's line
+it does not know, masked: words of that conversation may stand in it.
 Exit 0: done, or not switched on; 1: `take` lacks a page; 3: nothing sent or taken, the line says why. `find` exits as memory.py does.
 """
 import argparse
@@ -96,7 +97,7 @@ class Off(Exception):
 
 
 class Unknown(Exception):
-    """A line of a page has no known form; its arguments: the line, then its page's before_id."""
+    """A line of a page has no known form; its arguments: the text it stands in, the line last, then its page's before_id."""
 
 
 def secrets_of(environ):
@@ -384,8 +385,8 @@ def unaddressed(exc, url, path):
     """A refusal of the counts' clone, on one line and without the address it names. git's words are cut at 200 characters and
     a host names its pages, so any address goes, a part of one too."""
     words = re.sub(r"(?:[A-Za-z][\w+.-]*://|[\w.-]+@)[^\s'\")]+", "the repository", str(exc).replace(url, "the repository"))
-    for name in (path, path.removesuffix(".git")):
-        words = words.replace(name, "the repository")
+    for name in (path, path.removesuffix(".git")):  # with its host, and in any case: hosts take a path in either
+        words = re.sub(r"(?i)(?:[\w.-]{1,100}(?::\d+)?[/:])?" + re.escape(name), "the repository", words)
     return "; ".join(words.splitlines())
 
 
@@ -573,10 +574,10 @@ def chain(pages):
     return got[::-1]
 
 
-def rows_of(body):
+def rows_of(page):
     """[[kind, stamp, lines]] of one page. Only a head at the margin opens a row; another line there puts the page in doubt."""
     got = []
-    for line in body:
+    for line in page["body"]:
         head = ROW.fullmatch(line)
         kind = head[1] + (head[4] or "") if head else ""
         if kind in KEPT or LEFT.fullmatch(kind):
@@ -584,7 +585,8 @@ def rows_of(body):
         elif got and (line.startswith("  ") or not line.strip()):
             got[-1][2].append(line[2:])
         else:
-            raise Unknown(line)
+            before = got[-1][2] if got and not head else []  # a secret may begin above the line; a head ends the row
+            raise Unknown("\n".join(before + [line]), page["before"])
     return got
 
 
@@ -592,11 +594,7 @@ def text_of(pages):
     """(text in memory's form, "" with no message; its messages; Counter of the rows left out)."""
     blocks, left = [], collections.Counter()
     for page in chain(pages):
-        try:
-            rows = rows_of(page["body"])
-        except Unknown as exc:
-            raise Unknown(exc.args[0], page["before"])
-        for kind, stamp, lines in rows:
+        for kind, stamp, lines in rows_of(page):
             said = ESCAPED.sub("<", "\n".join(lines)).replace("\r\n", "\n").replace("\r", "\n").rstrip("\n")
             if kind not in KEPT:
                 left["calls" if " calls " in kind else LEFT.fullmatch(kind)[1]] += 1
@@ -611,11 +609,16 @@ def text_of(pages):
     return memory.FORM_LINE + "".join(blocks) if blocks else "", len(blocks), left
 
 
-def unknown_form(root, line, before):
-    """The refusal that names an unknown line, so that its kind can be learned: masked whole and only then cut, so that no
-    part of a secret is shown; the address of a repository is not shown either. With no mask, no line."""
+def unknown_form(root, text, before):
+    """The refusal that names an unknown line, the last of `text`, so that its kind can be learned: masked with what stands
+    above it and only then cut, so that no part of a secret is shown; what touches a hidden place goes with it, since an
+    address with a password in it is hidden only up to its host. The repository's address and any with a scheme or a user
+    go too. With no mask, no line."""
     try:
-        line = mask(line, secrets_of(os.environ), table(root))[0]
+        values = secrets_of(os.environ)
+        values += [x for v in values for x in v.splitlines() if len(x) >= LONG]  # the lines below are not in `text`
+        line = mask(text, values, table(root))[0].split("\n")[-1]
+        line = re.sub(KEY + r"\S+", KEY, line)[:4000]  # the search for an address is slow on a long word
         shown = ': "%s"' % unaddressed(line, *spend_share.read_setting(spend_share.setting_file())[:2])[:80]
     except memory.Refuse:
         shown = ""
