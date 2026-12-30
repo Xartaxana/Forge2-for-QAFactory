@@ -280,7 +280,7 @@ Command: `python -B forge/tools/dispatch.py context --all --owns <the five files
 
 Neighbours on 25.12.2026 (`git diff --name-only origin/main...<branch>` over the unmerged branches): `origin/w/story-flow` and `origin/w/t-11012CWD` add 70 lines of new rows near the top of `assignments.yaml` (none repeats the key sentence: 0 hits of `stand.name` in their diff) and change two other lines of `forge/FACTORY.md` (the routes paragraph and one row of the numbers table). No line of N1 is theirs; git merges both sides. The open pull request 202 (`origin/w/t-11020CWD`) changes one or two lines of `accessibility.md`, `performance.md`, `privacy.md` and `security.md`, none of them the sentence of E8 (`git diff -U0`: no hunk holds "How deep").
 
-## 4. Node N2 -- written, not built: a plan names the types the project checks (the draft's E6)
+## 4. Node N2 -- built 30.12.2026 in the branch of pull request 207, not measured: a plan names the types the project checks (the draft's E6)
 
 - owns: `factory/craft/check-selection.md`; `factory/craft/manual-pass.md` only if (d) below is taken
 - executor: the Lead, after the story flow lands (work-list record L-646VET). The story-flow build edits both pages now; no session writes them for this spec before that.
@@ -377,6 +377,8 @@ The ratio of each arm to the free agent is reported beside these lines and is no
 What it may cost against the free agent, to be read from the run, not promised: the onboarding gains one question and its answer, once per project (the free agent has no onboarding at all), and where the ten are used another question moves to first need; a story gains up to one short row per recorded type in each brief, and may gain work when the planner, seeing a recorded depth above a quick look, opens a type's page for a story that touches the type. That added work is the change's purpose when the story touches the type and a loss when it does not; run A reads which happened.
 
 Run B (N2, after the story flow lands, on the same stand): LOCAL-1 again with E6 applied, both stores, two runs each, against run A's branch arms repeated on that day's `main`. Read: every plan names the types the project checks with depth and source, and no type put aside; types the story does not touch share one line; the truth rows as in run A; the plan stage's time and tokens against run A. Refuted by the same lines as N1, and by a plan that spends checks on a type the story does not touch.
+
+**30.12.2026, the first run is on ao3-wrapper.** The owner (W-985EZU) had this branch prepared for a story there, agreed with the session of that pass: one onboarding and one story with N1 and N2 together, after its three runs, its story as the `main` arm. Steps, readings and what speaks against the change: `measure/ao3-wrapper/depth-runbook.md`. N1 and N2 go together because a story opens the page `check-selection`, not a type's page, so N1 alone would show nothing there. It is one run a side; what of runs A and B it leaves open is named at that file's end.
 
 ## 8. Forks and decisions
 
