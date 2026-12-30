@@ -51,7 +51,7 @@ def after_commit():
     try:
         with open(os.path.join(".git", "HEAD"), encoding="utf-8") as fh:
             return [NOTE] if fh.read().strip() == "ref: refs/heads/main" else []
-    except Exception:  # noqa: BLE001 -- a hint never stops a commit
+    except Exception:  # a hint never stops a commit
         return []
 
 

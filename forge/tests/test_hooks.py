@@ -652,7 +652,11 @@ def test_commit_on_main_names_the_next_check(tmp_path):
     r = mkrepo(tmp_path / "g")
     git(r, "add", "-A")
     commit(r, "root")
-    said = lambda d: (lambda c, out: (c, out.splitlines()))(*hook("git/pre-commit", [], d))  # noqa: E731
+
+    def said(d):
+        code, out = hook("git/pre-commit", [], d)
+        return code, out.splitlines()
+
     assert said(r) == (0, ["gates: ok (1 checks)", pc.NOTE])
     put(r + "/n.txt", "key " + tok() + "\n")
     git(r, "add", "n.txt")
