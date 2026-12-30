@@ -1,7 +1,7 @@
 # Free agent arm prompt (ao3-wrapper, story LOCAL-1)
 
 Rebuilt from the filled prompt of the past run (`runs/free-prompt-final.md`, F15 (a); see SOURCES.md): the story
-text, the device, the apk path and the two stand commands are placeholders again. Every other word is unchanged.
+text, the device, the apk path and the two stand commands are placeholders again. Every other word is unchanged but one paragraph, added 29.12.2026: the code is already merged (W-793CWD), in the words of `../mybooks/seeded/prompt-free.md`.
 The text between the two lines made of five equals signs goes to the agent verbatim.
 
 =====
@@ -12,6 +12,8 @@ You are the only QA engineer on this task. Test it the way a senior tester would
 <the text of the story, word for word: story/LOCAL-1.md of this project>
 
 (The same text lies in this folder as `task/LOCAL-1.md`.)
+
+The code of this story is already merged and is what the stand runs: test what is built. This folder's history holds one commit, so the merge itself is not in it.
 
 ## What you have
 

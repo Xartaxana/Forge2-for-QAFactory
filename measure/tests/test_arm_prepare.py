@@ -160,7 +160,8 @@ def test_recount(tmp_path, monkeypatch, capsys, chat, stage, last, price):
 
 # expected from: spec 20261225-ao3-launcher-spec, the rows of N5 and the edges it names; the past reset value is L-642CWD's.
 MEASURE = os.path.join(ROOT, "measure")
-CARDS = sorted(p for pat in ("free-path/*/card*.yaml", "mybooks/seeded/card*.yaml", "*/project.yaml") for p in glob.glob(os.path.join(MEASURE, pat)))
+CARDS = sorted(p for pat in ("free-path/*/card*.yaml", "mybooks/seeded/card*.yaml", "*/project.yaml",
+                                 "ao3-wrapper/card*.yaml", "ao3-wrapper/onboard/card.yaml") for p in glob.glob(os.path.join(MEASURE, pat)))
 
 
 def leaks_of(card, command):
@@ -175,6 +176,38 @@ def test_a_filled_prompt_names_no_protected_path(monkeypatch, path):
     card = arm.load_card(path)
     paths, _, phrases = leaks_of(card, arm.fill_prompt(card, os.path.dirname(path)))
     assert (paths, phrases) == ([], []) and len(CARDS) >= 19
+
+
+# expected from: spec 20261229-second-project-run 3.9: a store with no events prints no fence; with one event such a print is refused,
+# and so is a store that does not read (no unknown taken as empty).
+@pytest.mark.parametrize("store, prepared", [(b'{"version": 1, "events": []}', True), (b'{"version": 1, "events": [{}]}', False), (b"rows:\n", False)])
+def test_a_store_with_no_events_prepares(tmp_path, monkeypatch, store, prepared):
+    exe = tmp_path / "pkg" / "bin" / "os-arch" / "factory"
+    for path in (exe, tmp_path / "work" / ".light-factory" / "factory" / "bin" / "os-arch" / "factory"):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("")
+    (tmp_path / "k.yaml").write_bytes(store)
+    golden = open(os.path.join(ROOT, "factory", "tools", "host_adapter", "testdata", "register-claude-code.golden")).read()
+    monkeypatch.setattr(arm, "sh", lambda argv, cwd, env=None: (0, golden if "register" in argv else "d" * 64 if "--digest" in argv else ""))
+    args = ({"factory": str(exe), "profile": "p", "knowledge_store": str(tmp_path / "k.yaml")}, str(tmp_path / "work"), str(tmp_path), {}, str(tmp_path))
+    if prepared:
+        arm.install_factory(*args)
+        assert (tmp_path / "knowledge.md").read_bytes() == b""
+    else:
+        with pytest.raises(arm.Refuse, match="0 fence lines"):
+            arm.install_factory(*args)
+
+
+# expected from: spec 3.2: the two factory cards differ from the free card, and the story's from the request's, only where named.
+def test_the_ao3_cards_differ_only_where_named():
+    free, request, story = (arm.load_card(os.path.join(MEASURE, "ao3-wrapper", n + ".yaml")) for n in ("project", "card-request", "card-story"))
+    differ = lambda a, b: {k for k in {*a, *b} if a.get(k) != b.get(k)}
+    assert differ(free, request) == {"profile", "factory_mode", "factory", "knowledge_store"} and differ(request, story) == {"command"}
+
+
+def test_the_ao3_onboarding_names_no_story():  # expected from: spec 3.3: the story text must not reach this run
+    prompt = filled("ao3-wrapper", "onboard", "card.yaml")
+    assert "LOCAL-1" not in prompt and "Оценка" not in prompt and "<" not in prompt
 
 
 def test_the_past_reset_value_and_the_arm_record_are_leaks(monkeypatch):

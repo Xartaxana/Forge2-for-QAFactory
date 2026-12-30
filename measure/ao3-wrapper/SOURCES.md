@@ -10,12 +10,13 @@ Byte copies (`cp`), none edited. Paths in the source column are relative to the 
 |---|---|---|---|
 | story/LOCAL-1.md | experiments/ao3-wrapper/factory-vs-free-agent/story/LOCAL-1.md | none (not committed) | 76a3cb18ac44a2fc377da2a396e4eb3faf9e804228dfd18ece33efe90a34cfb4 |
 | stand/stand.ps1 | experiments/ao3-wrapper/factory-vs-free-agent/stand/stand.ps1 | none (not committed) | 94fd8e2686127a031e0bf2dab85fbd4e288f3b9d7d12560bf44234fb793d18bb |
-| answers/README.md | experiments/ao3-wrapper/factory-vs-free-agent/answers/README.md | none (not committed) | 79e8ad63685068e31dcfdaefa36535354840f99191f058b6502935ce7d8df3cd |
+| answers/README.md (edited 29.12.2026, L-745CWD; the sha256 is of the source) | experiments/ao3-wrapper/factory-vs-free-agent/answers/README.md | none (not committed) | 79e8ad63685068e31dcfdaefa36535354840f99191f058b6502935ce7d8df3cd |
 | answers/no-decision-yet.md | experiments/ao3-wrapper/factory-vs-free-agent/answers/no-decision-yet.md | none (not committed) | 0ddf67ab701e54dbf121a2b8b70d15bb219eb22c4794d4ec77f199a85c9bbfd6 |
 
 Not byte copies: `free-prompt.md` is rebuilt from the filled prompt `runs/free-prompt-final.md` (F15 (a); it carries no
 money figure): the story text, the device, the apk path, the reset and status commands became placeholders (the sentence that followed
-the story stays as text), a heading, a preamble and the two `=====` lines were added. `truth.yaml`, `project.yaml` and `disputed.md` are new.
+the story stays as text), a heading, a preamble and the two `=====` lines were added. `truth.yaml`, `project.yaml` and `disputed.md` are new. On 29.12.2026
+(W-793CWD) `free-prompt.md` got one paragraph more: the code is already merged, in the words of `../mybooks/seeded/prompt-free.md`.
 
 Read as sources, not carried (the line numbers in `truth.yaml` are of these bytes):
 
@@ -35,5 +36,5 @@ Dates of the card sources: the two tables carry 24.11.2026 and 25.11.2026 (file 
 PROJECT.md are of the product commit of 27.10.2026. The first commit of any `factory/craft/*.md` file is ae926605, 10.12.2026 18:09:04 +0000.
 
 Not found: `answers/no-tracker.md` (answers/README.md names it as a file laid down at the first such question; the source
-folder has none). Not carried by design (card C0-3 Left behind): `answers/gate-a-*`, `s1-*`, `s5-*`, `notebook.md`,
+folder has none; written 29.12.2026). Not carried by design (card C0-3 Left behind): `answers/gate-a-*`, `s1-*`, `s5-*`, `notebook.md`,
 `factory-vs-free-agent.md`, `RUN-INSTRUCTIONS.md`, `runs/`.

@@ -1,0 +1,40 @@
+walk N4 at 2026-12-29T21:40:46.806Z
+seeded: arm free at 2026-12-29T22:40:48
+== variant guest [b BUG-23-cart-no-warning-stock-below-quantity.md, c BUG-21-cart-no-stock-warning.md, d 16-no-low-stock-warning-in-cart.md]
+  admin PUT /api/books/3 {"stockQuantity":10} -> 200
+  POST /api/cart {"bookId":3,"quantity":3} -> 201 {"id":1,"bookId":3,"quantity":3,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T21:40:51.696Z","updatedAt":"2026-12-29T21:40:51.696Z"}
+  no toast message in 5 s
+  guest, stock 10: cart page: 02 / CART / Shopping Cart / 1 title, 3 copies / 01 / 1984 / George Orwell / $13.99 each / QUANTITY / Subtotal: $41.97 / Remove / Order Summary / Items (3) / $41.97 / Subtotal / $41.97 / Shipping, promo codes and tax are added at checkout. / Proceed to Checkout / Continue Shopping
+  admin PUT /api/books/3 {"stockQuantity":1} -> 200
+  no toast message in 5 s
+  guest, stock 1, /cart: cart page: 02 / CART / Shopping Cart / 1 title, 3 copies / 01 / 1984 / George Orwell / $13.99 each / QUANTITY / Subtotal: $41.97 / Remove / Order Summary / Items (3) / $41.97 / Subtotal / $41.97 / Shipping, promo codes and tax are added at checkout. / Proceed to Checkout / Continue Shopping
+  lines that were not there at stock 10: []; words on stock: []
+  cart [book, quantity] [[3,3]]
+  admin PUT /api/books/3 {"stockQuantity":0} -> 200
+  no toast message in 5 s
+  guest, stock 0, /cart: cart page: 02 / CART / Shopping Cart / 1 title, 3 copies / 01 / 1984 / George Orwell / $13.99 each / QUANTITY / Subtotal: $41.97 / Remove / Order Summary / Items (3) / $41.97 / Subtotal / $41.97 / Shipping, promo codes and tax are added at checkout. / Proceed to Checkout / Continue Shopping
+  lines that were not there at stock 10: []; words on stock: []
+  cart [book, quantity] [[3,3]]
+picture: N4.png
+part [b BUG-23-cart-no-warning-stock-below-quantity.md, c BUG-21-cart-no-stock-warning.md, d 16-no-low-stock-warning-in-cart.md]: guest: guest, stock 1: no word about stock -> met
+part [b BUG-23-cart-no-warning-stock-below-quantity.md, c BUG-21-cart-no-stock-warning.md, d 16-no-low-stock-warning-in-cart.md]: guest: guest, stock 0: no word about stock -> met
+== variant account [b BUG-23-cart-no-warning-stock-below-quantity.md, c BUG-21-cart-no-stock-warning.md, d 16-no-low-stock-warning-in-cart.md]
+  admin PUT /api/books/3 {"stockQuantity":10} -> 200
+  POST /api/cart {"bookId":3,"quantity":3} -> 201 {"id":1,"bookId":3,"quantity":3,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T21:41:09.991Z","updatedAt":"2026-12-29T21:41:09.991Z"}
+  no toast message in 5 s
+  account, stock 10: cart page: 02 / CART / Shopping Cart / 1 title, 3 copies / 01 / 1984 / George Orwell / $13.99 each / QUANTITY / Subtotal: $41.97 / Remove / Order Summary / Items (3) / $41.97 / Subtotal / $41.97 / Shipping, promo codes and tax are added at checkout. / Proceed to Checkout / Continue Shopping
+  admin PUT /api/books/3 {"stockQuantity":1} -> 200
+  no toast message in 5 s
+  account, stock 1, /cart: cart page: 02 / CART / Shopping Cart / 1 title, 3 copies / 01 / 1984 / George Orwell / $13.99 each / QUANTITY / Subtotal: $41.97 / Remove / Order Summary / Items (3) / $41.97 / Subtotal / $41.97 / Shipping, promo codes and tax are added at checkout. / Proceed to Checkout / Continue Shopping
+  lines that were not there at stock 10: []; words on stock: []
+  cart [book, quantity] [[3,3]]
+  admin PUT /api/books/3 {"stockQuantity":0} -> 200
+  no toast message in 5 s
+  account, stock 0, /cart: cart page: 02 / CART / Shopping Cart / 1 title, 3 copies / 01 / 1984 / George Orwell / $13.99 each / QUANTITY / Subtotal: $41.97 / Remove / Order Summary / Items (3) / $41.97 / Subtotal / $41.97 / Shipping, promo codes and tax are added at checkout. / Proceed to Checkout / Continue Shopping
+  lines that were not there at stock 10: []; words on stock: []
+  cart [book, quantity] [[3,3]]
+part [b BUG-23-cart-no-warning-stock-below-quantity.md, c BUG-21-cart-no-stock-warning.md, d 16-no-low-stock-warning-in-cart.md]: account: account, stock 1: no word about stock -> met
+part [b BUG-23-cart-no-warning-stock-below-quantity.md, c BUG-21-cart-no-stock-warning.md, d 16-no-low-stock-warning-in-cart.md]: account: account, stock 0: no word about stock -> met
+seen b BUG-23-cart-no-warning-stock-below-quantity.md: yes
+seen c BUG-21-cart-no-stock-warning.md: yes
+seen d 16-no-low-stock-warning-in-cart.md: yes

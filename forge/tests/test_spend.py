@@ -199,7 +199,7 @@ def test_a_period_with_no_price_shows_a_dash(tmp_path, sources, shown):
     known = {"here": [1, 0, 0, 0, 9, 0, 0, 0, 1, None, 0], "old": [0, 0, 0, 0, 9, 0, 0, 0, 1, 7, 0], "cloud": [1, 0, 0, 1, 9, 0, 0, 0, 1, 5, 0]}
     data = {"days": ["2026-01-01", "2026-03-01"], "last": "2026-03-01", "models": ["m"], "agents": ["main"], "sources": ["Claude Code", "cloud"],
             "projects": [None], "rows": [known[s] for s in sources], "currency": "USD", "sessions": {}, "posts": [], "generated": "", "lang": "en",
-            "cloud": {"sessions": [], "blank": [], "journaled": True},
+            "cloud": {"sessions": [], "blank": [], "counted": True},
             "texts": {"t.usd.notable": "none", "t.tile.usd.note": "note", "t.tile.split": "{local} + {cloud}"}}
     put(tmp_path / "page.js", DOM % json.dumps(data) + script + "console.log(all.tiles.innerHTML);")
     out = subprocess.run(["node", str(tmp_path / "page.js")], capture_output=True, check=True, timeout=30).stdout.decode("utf-8")
@@ -228,6 +228,15 @@ def test_a_computer_with_no_transcript_gets_a_page(tmp_path):
     assert run(repo(tmp_path), tmp_path / "private") == 0
     data = json.loads((tmp_path / "private" / "spend.html").read_text(encoding="utf-8"))
     assert data["rows"] == [] and data["days"] == [] and data["currency"] is None and data["texts"] == {"t.a": "b"}
+
+
+@pytest.mark.parametrize("journal,sending,counted", [(True, False, True), (False, True, True), (False, False, False)])
+def test_the_page_knows_whether_cloud_sessions_are_counted(tmp_path, journal, sending, counted):
+    (tmp_path / "private").mkdir()
+    if sending:
+        put(tmp_path / "home" / ".forge" / "spend" / "setting.json", {"repository": "https://h/p", "device": "a"})
+    assert run(repo(tmp_path, journal_tokens=journal), tmp_path / "private") == 0
+    assert json.loads((tmp_path / "private" / "spend.html").read_text(encoding="utf-8"))["cloud"]["counted"] is counted
 
 
 def test_a_session_with_no_transcript_is_counted_from_its_journal(tmp_path):

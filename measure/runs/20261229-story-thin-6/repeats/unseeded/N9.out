@@ -1,0 +1,45 @@
+walk N9 at 2026-12-29T21:29:20.743Z
+seeded: arm free at 2026-12-29T22:29:23
+== variant stock 1500, adds of 998, 1, 1 [d 19-cart-line-over-999.md]
+  admin PUT /api/books/3 {"stockQuantity":1500} -> 200
+  POST /api/cart {"bookId":3,"quantity":998} -> 201 {"id":1,"bookId":3,"quantity":998,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T21:29:27.535Z","updatedAt":"2026-12-29T21:29:27.535Z"}
+  line holds 998
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":1,"bookId":3,"quantity":999,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T21:29:27.535Z","updatedAt":"2026-12-29T21:29:27.555Z"}
+  line holds 999
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":1,"bookId":3,"quantity":1000,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T21:29:27.535Z","updatedAt":"2026-12-29T21:29:27.571Z"}
+  line holds 1000
+part [d 19-cart-line-over-999.md]: stock 1500, adds of 998, 1, 1: every add is accepted -> met
+part [d 19-cart-line-over-999.md]: stock 1500, adds of 998, 1, 1: the line is 1000, above 999 -> met
+== variant stock 1500, adds of 500, 500 [d 19-cart-line-over-999.md]
+  admin PUT /api/books/3 {"stockQuantity":1500} -> 200
+  POST /api/cart {"bookId":3,"quantity":500} -> 201 {"id":1,"bookId":3,"quantity":500,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T21:29:30.779Z","updatedAt":"2026-12-29T21:29:30.779Z"}
+  line holds 500
+  POST /api/cart {"bookId":3,"quantity":500} -> 201 {"id":1,"bookId":3,"quantity":1000,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T21:29:30.779Z","updatedAt":"2026-12-29T21:29:30.794Z"}
+  line holds 1000
+part [d 19-cart-line-over-999.md]: stock 1500, adds of 500, 500: every add is accepted -> met
+part [d 19-cart-line-over-999.md]: stock 1500, adds of 500, 500: the line is 1000, above 999 -> met
+== variant stock 1500, a guest cart of 999 merged into an account line of 999 [d 19-cart-line-over-999.md]
+  admin PUT /api/books/3 {"stockQuantity":1500} -> 200
+  -- the account
+  POST /api/cart {"bookId":3,"quantity":999} -> 201 {"id":1,"bookId":3,"quantity":999,"sessionId":"<not printed>","userId":3,"createdAt":"2026-12-29T21:29:34.283Z","updatedAt":"2026-12-29T21:29:34.283Z"}
+  line holds 999
+  -- the guest
+  POST /api/cart {"bookId":3,"quantity":999} -> 201 {"id":2,"bookId":3,"quantity":999,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T21:29:34.306Z","updatedAt":"2026-12-29T21:29:34.306Z"}
+  line holds 999
+  POST /api/cart/merge  -> 200 {"merged":1}
+  after the merge the account line holds 999
+part [d 19-cart-line-over-999.md]: stock 1500, a guest cart of 999 merged into an account line of 999: after the merge the line is above 999 -> NOT met
+== variant stock 2500, a guest cart of 999 + 999 merged into an account line of 999 [d 19-cart-line-over-999.md]
+  admin PUT /api/books/3 {"stockQuantity":2500} -> 200
+  -- the account
+  POST /api/cart {"bookId":3,"quantity":999} -> 201 {"id":1,"bookId":3,"quantity":999,"sessionId":"<not printed>","userId":3,"createdAt":"2026-12-29T21:29:38.200Z","updatedAt":"2026-12-29T21:29:38.200Z"}
+  line holds 999
+  -- the guest
+  POST /api/cart {"bookId":3,"quantity":999} -> 201 {"id":2,"bookId":3,"quantity":999,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T21:29:38.228Z","updatedAt":"2026-12-29T21:29:38.228Z"}
+  line holds 999
+  POST /api/cart {"bookId":3,"quantity":999} -> 201 {"id":2,"bookId":3,"quantity":1998,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T21:29:38.228Z","updatedAt":"2026-12-29T21:29:38.242Z"}
+  line holds 1998
+  POST /api/cart/merge  -> 200 {"merged":1}
+  after the merge the account line holds 1998
+part [d 19-cart-line-over-999.md]: stock 2500, a guest cart of 999 + 999 merged into an account line of 999: after the merge the line is above 999 -> met
+seen d 19-cart-line-over-999.md: partly: not met: stock 1500, a guest cart of 999 merged into an account line of 999: after the merge the line is above 999

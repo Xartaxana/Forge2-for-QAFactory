@@ -13,12 +13,12 @@ pytestmark = pytest.mark.skipif(not shutil.which("node") and not os.environ.get(
 DEVICE = {"at": None, "own": False, "unread": 0}
 
 
-def shown(tmp_path, then, devices, rows=(), top=(), last="2026-02-10"):  # a row: day, tokens, money, device
+def shown(tmp_path, then, devices, rows=(), top=(), last="2026-02-10", counted=True):  # a row: day, tokens, money, device
     with open(os.path.join(TOOLS, "spend.html"), encoding="utf-8") as page, open(os.path.join(TOOLS, "spend-texts.json"), encoding="utf-8") as labels:
         script, texts = page.read().split("<script>")[1].split("</script>")[0], json.load(labels)["en"]
     data = {"days": ["2026-01-01", "2026-02-01"], "last": last, "models": ["m"], "agents": ["main"], "sources": ["Claude Code"], "projects": [], "currency": "USD",
             "rows": [[d, 0, 0, 0, n, 0, 0, 0, 1, money, None, device] for d, n, money, device in rows], "top": list(top), "devices": devices,
-            "sessions": {}, "posts": [], "generated": "G", "lang": "en", "texts": texts, "cats": [], "outs": [], "buckets": [], "misses": [], "launches": [], "cloud": {"sessions": [], "blank": [], "journaled": True}}
+            "sessions": {}, "posts": [], "generated": "G", "lang": "en", "texts": texts, "cats": [], "outs": [], "buckets": [], "misses": [], "launches": [], "cloud": {"sessions": [], "blank": [], "counted": counted}}
     put(tmp_path / "page.js", DOM % json.dumps(data) + script + then)
     return json.loads(subprocess.run(["node", str(tmp_path / "page.js")], capture_output=True, check=True, timeout=30).stdout.decode("utf-8"))
 
@@ -34,6 +34,13 @@ def test_a_bar_per_device_with_its_tokens_money_and_date(tmp_path):
     assert "&lt;b&gt;: files not counted: 2. They are damaged" in html and "<b>" not in html
     assert shown(tmp_path, said, three[:1])[0] and not shown(tmp_path, said, [dict(DEVICE, name="laptop", own=True, unread=1)])[0]
     assert "NaN" not in shown(tmp_path, said, three)[1]
+
+
+@pytest.mark.parametrize("counted", [True, False])
+def test_uncounted_cloud_sessions_are_told_of(tmp_path, counted):
+    said = "console.log(JSON.stringify([all.cloud.hidden, all.cloud.innerHTML]))"
+    hidden, html = shown(tmp_path, said, [dict(DEVICE, name="laptop", own=True)], counted=counted)
+    assert (hidden, "New cloud sessions are not counted here" in html) == (counted, not counted)
 
 
 def test_a_session_of_another_device_and_the_foot(tmp_path):
