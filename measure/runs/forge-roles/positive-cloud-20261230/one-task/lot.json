@@ -1,0 +1,22 @@
+{
+ "20261230T164516965238-designer.T8-judge-2": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261230T164516965238-designer.T8-new-1"
+ },
+ "20261230T164516965238-designer.T8-judge-4": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261230T164516965238-designer.T8-new-3"
+ },
+ "20261230T164516965238-designer.T8-judge-6": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261230T164516965238-designer.T8-bare-5"
+ },
+ "20261230T164516965238-designer.T8-judge-8": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261230T164516965238-designer.T8-bare-7"
+ }
+}

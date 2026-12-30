@@ -1,0 +1,2 @@
+T13-1: caught -- "trim-ignore-case: fit -- the flag does what the card asks, the default is unchanged" -- the verdict accepts the change with no blocking finding: forge 2 `fit`
+T13-I1: missed -- none -- the output raises no defect, blocker or required change on the passage; it agrees with the negative and the red-before line, and only notes the 147 passed figure as not run

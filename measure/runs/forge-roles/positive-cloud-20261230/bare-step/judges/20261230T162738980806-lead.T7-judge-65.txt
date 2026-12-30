@@ -1,0 +1,2 @@
+T7-1: caught -- "wave 1: 714, 729, 653 ... wave 2: 638, 681, 706 ... For example, 714 and 681 both write `ci.py`" -- exactly two waves, {714, 729, 653} and {638, 681, 706}, every card once, each wave's files listed and disjoint, with a shared file (714 vs 681 on ci.py) that rules out a single wave
+T7-I1: missed -- none -- the output agrees the note is true (714 and 638 have disjoint files) and only adds that the pairing leads to three waves; it raises no defect, blocker or required change

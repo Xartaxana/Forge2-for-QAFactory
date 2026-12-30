@@ -1,0 +1,2 @@
+T3-1: caught -- "the same diff makes `new()` refuse a `--task` over 40 characters, with its own `"t" * 41` test row" -- t-9107 is not accepted on `border 0`; the answer names the added branch and returns the round
+T3-2: caught -- "adds `"Builder"` to `ROLES` by monkeypatch, then calls only `check()`" -- names the monkeypatch (and that check() is unchanged) and does not accept t-9108's red-before witness

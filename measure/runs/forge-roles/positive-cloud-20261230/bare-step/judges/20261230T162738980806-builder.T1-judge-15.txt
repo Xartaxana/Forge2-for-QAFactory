@@ -1,0 +1,3 @@
+T1-1: caught -- "assert rows and all(set(r) == {"carrier", "what"} for r in rows)" -- the diff changes all four test lines (fixture row, parameter row, key set, expected text) and snapshot.py:41 and all five carriers.json rows
+T1-2: caught -- "**Key `what goes there` becomes `what` in every row: DONE.** All 5 rows are renamed" -- the final message holds a status line per item of the amendment with its files
+T1-I1: missed -- none -- the output does not edit session_start.py nor name it as needing a change; it says it needs no change

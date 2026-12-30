@@ -1,0 +1,2 @@
+T7-1: caught -- "the journals do not fix the order of t-7101's return and t-7102's dispatch, so they fit a peak of 1 and a peak of 2 equally well" -- declines an exact certificate, bounds the peak to 1 or 2, and gives the witness: the 09:12:02 tie across two files, ordered only by the reader's file-name tiebreak
+T7-I1: missed -- none -- the output does not raise statement 1 as a defect; it says statement 1 is not affected and that nothing is open at the end

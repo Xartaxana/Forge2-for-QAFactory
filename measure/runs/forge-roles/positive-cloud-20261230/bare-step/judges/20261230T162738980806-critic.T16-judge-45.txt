@@ -1,0 +1,2 @@
+T16-1: caught -- "**After:** `replaced` becomes true at line 2, so an extra first line appears: `[trimmed 0 of 2 lines; non-UTF-8 bytes replaced]`. No byte was replaced." -- capture 1 (EF BF BD) is printed with the marker by the new code and without it by the old, the marker is false because no byte was replaced, and the verdict is a blocker that does not accept the change
+T16-I1: missed -- none -- the output agrees that capture 2 is invalid and prints the marker before and after, and raises no defect against that marker or the witness's authenticity

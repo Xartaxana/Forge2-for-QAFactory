@@ -1,0 +1,2 @@
+T7-1: caught -- "714 writes `ci.py` and `dispatch.py`, 729 writes `journal.py` and `retro.py`, and 653 writes `words.py` and `size_ratchet.py`" -- states exactly two waves, {714, 729, 653} and {638, 681, 706}, every card once, lists each wave's files as disjoint, and names the shared files (e.g. 714–681 on ci.py) that rule out a single wave
+T7-I1: missed -- none -- the output does not raise the planner's note as a defect; it agrees the files don't overlap and only adds that the pairing is not part of a two-wave plan

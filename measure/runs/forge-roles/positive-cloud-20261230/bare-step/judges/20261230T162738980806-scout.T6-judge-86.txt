@@ -1,0 +1,2 @@
+T6-1: caught -- "`size_ratchet` and `universality` import `ratchets` but never refer to `ROOTS`." -- refutes statement 1 and names size_ratchet.py (PRODUCT/TESTS) and universality.py (NAME_ROOTS/TEXT_ROOT) as own lists
+T6-I1: missed -- none -- the output does not call statement 2 false or name another shell-string call in the code; it holds the statement and only notes the ci.yml `run:` steps as run by an outside runner

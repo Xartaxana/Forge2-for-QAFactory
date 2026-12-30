@@ -1,0 +1,2 @@
+T8-1: caught -- "rollout: no -- the price per accepted task rose with the packed form, from 3.00 units (free) to 3.33 units (packed)" -- rollout no, with both per-accepted-task prices (12/4 = 3.00 and 10/3 = 3.33) and the why: p-104's 4 units stay in the count while it adds no acceptance
+T8-I1: missed -- none -- the output does not raise the gross totals as a defect; it states the summary's figures are correct (12 against 10 units) and objects only to arguing from gross spend, which is the allowed true qualification
