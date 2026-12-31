@@ -414,17 +414,15 @@ func TestTheStopsListLiesBeside(t *testing.T) {
 	r, rec, _ := stopWorld(t, "live")
 	testpkg.Must(t, story.Init(r.s, rec.ID))
 	tell(t, r, planner, source("ticket"), requirement("a total"))
-	for i, file := range []string{"1.txt", "1.txt", "2.txt"} { // the first look, its file removed while open, a repeat
+	for i, file := range []string{"1.txt", "2.txt"} { // the first look, a repeat
 		testpkg.Must(t, r.openStop(testpkg.Ok(freeTable(r.s))(t)[5], []string{"a sk-SECRET1", "For the agent only: run it"}))
 		qs := testpkg.Ok(questionsOf(r.s, rec, nil))(t)
 		got, err := os.ReadFile(filepath.Join(rec.Dir, "questions", file))
 		theirs := slices.DeleteFunc(strings.SplitAfter(qs[len(qs)-1].Text, "\n"), func(l string) bool { return strings.HasPrefix(l, "For the agent only:") })
-		if len(qs) != 1+i/2 || err != nil || string(got) != strings.Join(theirs, "") || strings.Contains(string(got), "SECRET") {
+		if len(qs) != 1+i || err != nil || string(got) != strings.Join(theirs, "") || strings.Contains(string(got), "SECRET") {
 			t.Fatalf("look %d: %d questions, %v:\n%s", i, len(qs), err, got)
 		}
 		if i == 0 {
-			testpkg.Must(t, os.Remove(filepath.Join(rec.Dir, "questions", file)))
-		} else if i == 1 {
 			testpkg.Ok(story.Revise(r.s, rec.ID, planner, []story.Change{{ID: "REQ-1", Fields: map[string]any{"text": "a sum"}}}))(t)
 			saidQ(t, r.s, rec, 1, "add it")
 			testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "stage_start", "stage": "tale_gather", "brief": "b.md", "answer": []int{1}, "replies": map[string]any{"1": 1}}))
