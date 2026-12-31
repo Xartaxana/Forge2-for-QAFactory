@@ -16,7 +16,8 @@ if ($up) { & $adb emu kill 2>$null | Out-Null; Get-Process qemu-system* -ErrorAc
 for ($i = 0; $i -lt 30 -and (& $adb devices | Select-String '^emulator-'); $i++) { Start-Sleep 2 }
 if (& $adb devices | Select-String '^emulator-') { 'THE OLD EMULATOR DID NOT STOP'; exit 1 }
 $env:ANDROID_SDK_ROOT = $sdk; $env:ANDROID_AVD_HOME = 'C:\QAFactory\android-stand\avd'
-$p = Start-Process "$sdk\emulator\emulator.exe" -ArgumentList '-avd', 'ao3-stand', '-no-snapshot-load', '-no-snapshot-save', '-wipe-data', '-dns-server', '127.0.0.1' -WindowStyle Minimized -PassThru
+# no window: with one, the emulator hangs in its first two minutes while the Windows screen is locked (measured 30.12.2026)
+$p = Start-Process "$sdk\emulator\emulator.exe" -ArgumentList '-avd', 'ao3-stand', '-no-window', '-gpu', 'host', '-no-snapshot-load', '-no-snapshot-save', '-wipe-data', '-dns-server', '127.0.0.1' -WindowStyle Minimized -PassThru
 "emulator pid: $($p.Id)"
 for ($i = 0; $i -lt $BootSeconds / 3; $i++) { if ("$(& $adb shell getprop sys.boot_completed 2>$null)".Trim() -eq '1') { break }; Start-Sleep 3 }
 powershell -NoProfile -ExecutionPolicy Bypass -File $stand -Action reset; if ($LASTEXITCODE) { exit 1 }
