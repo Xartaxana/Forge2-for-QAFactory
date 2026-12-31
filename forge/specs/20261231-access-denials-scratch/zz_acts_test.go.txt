@@ -1,0 +1,70 @@
+package free
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"factory/tools/opened"
+	"factory/tools/testpkg"
+)
+
+func TestActsBlock(t *testing.T) {
+	w := neww(t)
+	a := w.ask("never X")
+	r := w.r
+	all := func(want, not []string) {
+		t.Helper()
+		for i, st := range r.table {
+			b, err := r.brief(st, 0)
+			if err != nil {
+				t.Log("skip", st.ID, err)
+				continue
+			}
+			_ = i
+			for _, x := range want {
+				if !strings.Contains(b, x) {
+					t.Errorf("%s lacks %q", st.ID, x)
+				}
+			}
+			for _, x := range not {
+				if strings.Contains(b, x) {
+					t.Errorf("%s holds %q", st.ID, x)
+				}
+			}
+			if got := strings.Contains(b, "answers changed for good"); got {
+				t.Log("last look in", st.ID)
+			}
+		}
+	}
+	all(nil, []string{"forbade and allowed for good"})
+	st := `{"version":1,"events":[{"kind":"set","seq":1,"key":"stand.name","value":"local","source":"found:x","by":"session","scope":"project"},
+{"kind":"set","seq":2,"key":"denied.look","value":"look at it","source":"` + a + `","by":"session","scope":"stand:prod-unknown"},
+{"kind":"set","seq":3,"key":"denied.known","value":"known stand","source":"` + a + `","by":"session","scope":"stand:local"},
+{"kind":"set","seq":4,"key":"allowed.zed","value":"zed it","source":"` + a + `","by":"session","scope":"project"},
+{"kind":"entry","seq":5,"entry":{"id":"KN-5","seq":5,"text":"Denied.uat: xq","source":"` + a + `","by":"session","applies":"all","scope":"project"}}]}`
+	k := filepath.Join(w.s.Work, "knowledge.yaml")
+	testpkg.Must(t, os.WriteFile(k, []byte(st), 0o600))
+	all([]string{"forbade and allowed for good", "look at it -- " + a, "known stand -- " + a, "zed it -- " + a, "xq -- " + a}, []string{"Not known in full"})
+	b := testpkg.Ok(r.brief(r.table[1], 0))(t)
+	i := strings.Index(b, "## What the person forbade")
+	t.Log(b[i : i+900])
+	o := filepath.Join(w.s.Work, "opened.jsonl")
+	testpkg.Must(t, os.WriteFile(o, []byte(`{"glob":"c/**","branch":"`+opened.Any+`","option":"deny","task":"r-1","question":1}`+"\n{torn"), 0o600))
+	all([]string{"Not known in full", "look at it"}, nil)
+	testpkg.Must(t, os.WriteFile(o, []byte(`{"glob":"c/**","branch":"`+opened.Any+`","option":"deny","task":"r-1","question":1}`+"\n"), 0o600))
+	r.live = false
+	all([]string{"files c/**", "look at it"}, []string{"Not known"})
+	testpkg.Must(t, os.WriteFile(k, []byte("{broken"), 0o600))
+	all([]string{"Not known in full", "files c/**"}, nil)
+	testpkg.Must(t, os.Remove(k))
+	testpkg.Must(t, os.Remove(o))
+	var ev []string
+	for n, x := range []string{"x: denied.y: z", "Access of a guest to /admin: denied: a 403 page is shown", "Upload types: allowed.pdf and .png", "Roles: denied.html is the page a guest sees"} {
+		ev = append(ev, fmt.Sprintf(`{"kind":"entry","seq":%d,"entry":{"id":"KN-%d","seq":%d,"source":%q,"by":"session","applies":"all","scope":"project","text":%q}}`, n+1, n+1, n+1, map[bool]string{true: "found:x", false: a}[n == 0], x))
+	}
+	testpkg.Must(t, os.WriteFile(k, []byte(`{"version":1,"events":[`+strings.Join(ev, ",")+`]}`), 0o600))
+	all(nil, []string{"forbade and allowed for good"})
+}
