@@ -66,7 +66,7 @@ Outages: none, so there are no adjusted tables. Ten runs had a denied call, each
 - **Protocol**: the plain commands of Part B steps 3 to 5, detached, one at a time, `--jobs 2`; the drivers were not used. Folders in `main/`: `20261231` (bare, 147 runs), `20261231-2` (its rerun, 0 launched), `20261231-3` (designer, 106), `20261231-4` (lead, 109). Bare runs launched by a participant step: 0 and 0.
 - **Rows**: 362 arm runs and 362 judge runs, all `measured`, `agree` yes in all.
 - **Time**: 00:53Z to 03:37Z; bare 62 min, designer 50 min, lead 50 min.
-- **Price**: as shares of the bare step, designer 0.78, lead 0.75; per run against a bare run, designer 1.07, lead 1.01 (`summary.json`, its amounts taken out). No run is unpriced. The cap was computed as step 2 says for a session with no private copy, from the two arm runs of the host check; the exam used 75% of it.
+- **Price**: as shares of the bare step, designer 0.78, lead 0.75; per run against a bare run, designer 1.07, lead 1.01 (`summarise.py` over the full rows of this container; the committed `summary.json` holds the counts and times without prices). No run is unpriced. The cap was computed as step 2 says for a session with no private copy, from the two arm runs of the host check; the exam used 75% of it.
 - **The host check** (10.5 item 3): sign-in passed. `cloud-check/20261231`: 2 `new` runs launched, 2 bare rows reused from 30.12.2026, so bare says nothing of this host. `launch`, `effort`, `tree`, bare's `rules_bundle`, harness and both model ids equal the rows of 30.12.2026 (another cloud session); 0 unmeasured, 0 denials.
 
 ## Against the exam of 25.12.2026
