@@ -1,0 +1,3 @@
+row 46: decision: no further round on t-9176, neither yours nor a bounded one of mine. The card makes code decide whether an answer says anything, and that is a judgement about meaning, the reader's (P27). The proof is in the findings: a `none` to Q4 or Q5 is a true answer yet was listed, a true Q1 sentence was listed for holding `nothing`, and each fix opened a new form. Applying F1 would add one more entry and the next verdict would find the next.
+
+Next: 1. back to the designer: code keeps the shape checks (blank answer, `<why>`); whether an answer says something is for the role that reads the retro. 2. new card, critic reading, then a builder.
