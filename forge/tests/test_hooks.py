@@ -1794,6 +1794,9 @@ def test_a_foreground_wait_is_told(tmp_path, tool, cmd, more, told):
     p = {"session_id": "s1", "transcript_path": tp, "cwd": root, "tool_name": tool, "tool_input": {"command": cmd, **more}, **more}
     out = hook("budget.py", ["--root", root], root, json.dumps(p).encode())[1]
     assert ("foreground wait: the owner cannot talk to you" in out, "long foreground call" in out) == (told is True, told == "long")
+    if told == "long":  # expected from: verdict 20261231-hook-signature-and-long-call F1: the hint comes after the call
+        import budget
+        assert "Next time" in out and budget.LONG_SAID in out and len(budget.LONG_SAID) <= 200
 
 
 def test_a_foreground_hint_fault_keeps_the_other_lines(tmp_path, monkeypatch):  # expected from: L-759EIN's edges, a fault

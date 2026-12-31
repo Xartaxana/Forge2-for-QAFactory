@@ -119,8 +119,8 @@ WAIT_SAID = ("foreground wait: the owner cannot talk to you until this command e
 # L-759EIN: 494 foreground calls declared 590,000 ms or more, 322 held the chat 60 s or longer (the count:
 # forge/specs/reviews/20261230-notes-into-rules-plan-review.md)
 LONG_MS = 590000
-LONG_SAID = ("long foreground call: the owner cannot talk to you until it ends. Send it with run_in_background and end the turn,"
-             " its end wakes you.")
+LONG_SAID = ("long foreground call: the owner cannot talk to you until it ends. Next time send such a call with"
+             " run_in_background and end the turn: its end wakes you. Do not run this one again for that.")
 SLEEP_HEADS = ("sleep", "timeout", "start-sleep")
 DISPATCHERS = ("Agent", "Task")  # the tools that start a worker
 COORD = re.compile(r"(?:^|[\\/])forge[\\/]+COORDINATOR\.md$", re.I)  # the general page alone, not the project's
