@@ -4,6 +4,7 @@ import io
 import contextlib
 import json
 import os
+import pathlib
 import re
 import shlex
 import shutil
@@ -617,6 +618,9 @@ REFUSED = [  # (act, exit, what the output says)
         (b'{"rows": null}', "must hold"), (b"", "empty"), (b'{"rows": {}, "rows": {}}', "stands twice"),
         (b'{"rows": {"r": {"unit": "bytes", "paths": ["x"], "ceiling": -1}}}', "row r: check unit"),
         (b'{"rows": {"r": {"unit": "words", "paths": ["x"], "ceiling": 1}}}', "row r: check unit")])),
+    # L-703DJU: a link loop under a byte row's `**` is exit 2 with its door, never a traceback
+    ("budget-link-loop", both(edit("p", "s/f", OLD), lambda w: helpers.symlink_to(pathlib.Path(w["p"], "s", "l"), "..", target_is_directory=True),
+                              committed("forge/budgets.json", b'{"rows": {"r": {"unit": "bytes", "paths": ["s/**"], "ceiling": 7}}}')), 2, "s/l: a link loop"),
 ]
 
 

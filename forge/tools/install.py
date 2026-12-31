@@ -1002,7 +1002,7 @@ def main(argv=None, folder=None):
         release = release_of(folder)
         why = target_fault(root, folder)
         lines, code, todo = ([why], 1, None) if why else plan(args, release, project_of(root, release))
-    except Cannot as exc:
+    except (Cannot, ratchets.Refuse) as exc:  # Refuse: ceiling_notes met a link loop under a budget path
         lines, code, todo = [str(exc)], 2, None
     except OSError as exc:  # a file or a folder that cannot be read, a path too long for the system
         lines, code, todo = ["%s; door: make it readable, or take a shorter path, run again" % exc], 2, None

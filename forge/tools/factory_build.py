@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "forge/factory-build.json"
@@ -268,6 +269,17 @@ def place_of(out, root):
     return out
 
 
+def move_in(stage, out):
+    # WinError 5 at this rename: CI install-smoke-windows red twice, green on a rerun. That a scanner still
+    # holds the fresh folder is an estimate, not verified.
+    for wait in (0.2, 0.4, 0.8, 1.6):
+        try:
+            return os.rename(stage, out)
+        except PermissionError:
+            time.sleep(wait)
+    os.rename(stage, out)
+
+
 def staged(out, fill):
     """`fill(stage)` in a hidden folder beside `out`, renamed to `out` when it returns: `out` is never half-made."""
     try:
@@ -277,7 +289,7 @@ def staged(out, fill):
     try:
         result = fill(stage)
         try:
-            os.rename(stage, out)
+            move_in(stage, out)
         except OSError as exc:
             raise PackageRefused(1, "cannot move the package to " + shown(out) + ": " + str(exc) + "; door: name a folder that does not exist") from exc
         return result

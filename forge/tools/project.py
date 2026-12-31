@@ -2,7 +2,7 @@
 """The one reader of the project data file and the one joiner of split tables (t-11242ZSB).
 
 A tool takes a value of the project through read(): a missing key is named, never replaced by a default.
-Run: project.py check [--root D]. Exit 0 green, 1 red, 2 usage."""
+Run: project.py check [--root D]. Exit 0 green, 1 red, 2 usage or cannot judge (a link loop)."""
 import fnmatch
 import glob
 import hashlib
@@ -28,6 +28,10 @@ TREE = ""  # the head of a range when it is the working tree, not a commit
 
 class Broken(Exception):
     """The one error; each caller turns it into its own refusal."""
+
+
+class Loop(Exception):
+    """A folder under a `**` part leads back into one on its own path, where a glob does not end (t-11785THK)."""
 
 
 Problem = namedtuple("Problem", "key text")  # key None: the file as a whole cannot be read
@@ -531,18 +535,70 @@ def covers(patterns, rel):
     return any(_match(pattern.replace("[", "[[]").split("/"), rel.split("/")) for pattern in patterns)
 
 
+def _descend(root, rel, above, clear):
+    """above: identity -> path of each folder from the walk's start down to here; clear: walked to the end, no loop."""
+    full = os.path.join(root, rel) or os.curdir
+    try:
+        at = os.stat(full)
+        here = (at.st_dev, at.st_ino)
+        if here in above:  # the entry met again may be a real folder under the link, so the last link is named
+            chain = [*above.values(), rel]
+            link = next((p for p in reversed(chain) if os.path.islink(os.path.join(root, p))), rel)
+            raise Loop("%s: a link loop: it leads back into a folder on its own path; door: remove the link, or name narrower paths"
+                       % link.replace(os.sep, "/"))
+        if here in clear:
+            return
+        with os.scandir(full) as held:
+            below = sorted(e.name for e in held if e.is_dir(follow_symlinks=False) or e.is_symlink() and os.path.isdir(e.path))
+    except OSError:  # absent, dangling or unlistable: the reader's own handling says what that is
+        return
+    above[here] = rel
+    for name in below:
+        _descend(root, os.path.join(rel, name), above, clear)
+    del above[here]
+    clear.add(here)
+
+
+def no_loop(root, patterns):
+    """Raise Loop where a `**` part would walk for ever; asked before a recursive glob, which follows links."""
+    clear = set()
+    for pattern in patterns:
+        parts = pattern.split("/")
+        if "**" not in parts:
+            continue
+        head = "/".join(parts[:parts.index("**")])  # only what these parts match is walked, never the whole root
+        for start in glob.glob(head, root_dir=root, include_hidden=True) if head else [""]:
+            _descend(root, start, {}, clear)
+
+
 def _there(root, path):
     if "*" not in path and "?" not in path:
         return os.path.exists(os.path.join(root, path))
-    matches = glob.iglob(path.replace("[", "[[]"), root_dir=root, recursive=True, include_hidden=True)
+    pattern = path.replace("[", "[[]")
+    try:
+        no_loop(root, [pattern])
+    except Loop:  # a file met through no link is there, whatever loops beside it; only an unfound one cannot be judged
+        want = path + "/*" if path.split("/")[-1] == "**" else path  # glob: what stands before a last `**` is a folder, never the file
+        for folder, _, names in os.walk(root):
+            at = os.path.relpath(folder, root).replace(os.sep, "/")
+            if any(covers([want], name if at == "." else at + "/" + name) and os.path.isfile(os.path.join(folder, name)) for name in names):
+                return True
+        raise
+    matches = glob.iglob(pattern, root_dir=root, recursive=True, include_hidden=True)
     return any(os.path.isfile(os.path.join(root, match)) for match in matches)
 
 
 def check(root, out=print):
     """Every problem of the data file and every lost path in one run; a lost path is red at the forge's home only."""
     data, problems = load(root)
-    lost = ["%s: key %s: not there: %s" % (REL, key, path) for key, paths in ON_DISK.items()
-            if data.get(key) is not None for path in paths(data[key]) if not _there(root, path)]
+    try:
+        lost = ["%s: key %s: not there: %s" % (REL, key, path) for key, paths in ON_DISK.items()
+                if data.get(key) is not None for path in paths(data[key]) if not _there(root, path)]
+    except Loop as exc:
+        for problem in problems:
+            out(problem.text)
+        out("project: cannot judge, %s" % exc)
+        return 2
     for line in [p.text for p in problems] + lost:
         out(line)
     red = len(problems) + (len(lost) if data.get("forge_home") else 0)
