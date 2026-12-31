@@ -1,0 +1,203 @@
+package free
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"factory/tools/knowledge"
+	"factory/tools/local"
+	"factory/tools/testpkg"
+)
+
+type world struct {
+	t *testing.T
+	s local.Store
+	r *runner
+	n int
+}
+
+func (w *world) know(want string, args ...string) string {
+	w.t.Helper()
+	var b strings.Builder
+	cs := w.s // the command line has no request
+	cs.Request = ""
+	err := knowledge.Run(cs, args, &b)
+	if want == "" && err != nil || want != "" && (err == nil || !strings.Contains(err.Error(), want)) {
+		w.t.Errorf("%v: want %q got %v", args, want, err)
+	}
+	return b.String()
+}
+func (w *world) live(want string) {
+	w.t.Helper()
+	got := []string{}
+	for _, l := range strings.Split(w.know("", "list"), "\n") {
+		if strings.Contains(l, "denied") || strings.Contains(l, "allowed") {
+			got = append(got, strings.TrimSuffix(strings.Fields(l)[1], ":"))
+		}
+	}
+	if strings.Join(got, ",") != want {
+		w.t.Errorf("live %v want %s\n%s", got, want, w.know("", "list"))
+	}
+}
+func (w *world) ask(reply string) string {
+	w.t.Helper()
+	w.n++
+	askedBy(w.t, w.s, w.r, "free_plan", w.n, reply)
+	return w.src(w.n)
+}
+func (w *world) src(n int) string { return "answer:" + w.r.rec.ID + "/" + string(rune('0'+n)) }
+func (w *world) status() string {
+	w.t.Helper()
+	return testpkg.Ok(say(w.t, w.s, "status", "--task", w.r.rec.ID))(w.t)
+}
+func neww(t *testing.T) *world {
+	r, s := saver(t, checked, map[string]string{})
+	return &world{t: t, s: s, r: r}
+}
+func sib(w *world) *world {
+	rec := setup(w.t, w.s, "live")
+	return &world{t: w.t, s: w.s, r: &runner{rec: rec}}
+}
+func (w *world) stop() string {
+	w.t.Helper()
+	return testpkg.Ok(say(w.t, w.s, "resume", "--task", w.r.rec.ID, "--choice", "stop"))(w.t)
+}
+func (w *world) prints(kept, ended int) string {
+	w.t.Helper()
+	o := w.status()
+	if k, e := strings.Count(o, "kept from your answer"), strings.Count(o, "no longer kept"); k != kept || e != ended {
+		w.t.Errorf("print kept %d ended %d want %d %d\n%s", k, e, kept, ended, o)
+	}
+	return o
+}
+
+func TestWalk1and6(t *testing.T) {
+	w := neww(t)
+	a1 := w.ask("never restart the stand")
+	w.know("", "set", "denied.restart stand", "--value", "restart the stand", "--source", a1)
+	w.live("KN-1")
+	a2 := w.ask("from now on you may")
+	w.know("", "stale", "KN-1", "--why", "they lifted it", "--source", a2)
+	w.know("", "set", "allowed.restart stand", "--value", "restart the stand", "--source", a2)
+	a3 := w.ask("no, never again")
+	w.know("only a new answer of theirs", "set", "allowed.restart stand", "--value", "other", "--source", a3)
+	w.know("", "set", "denied.restart stand", "--value", "restart the stand, never", "--source", a3)
+	w.live("KN-3,KN-4")
+	t.Log(w.prints(3, 1))
+	o := w.stop()
+	t.Log("STOP", o)
+	w.prints(3, 1)
+	w.know("only a new answer of theirs", "stale", "KN-4", "--why", "x", "--source", a2)
+	w.know("", "set", "denied.after", "--value", "after the end", "--source", a3)
+}
+
+func TestWalk2(t *testing.T) {
+	w := neww(t)
+	a1 := w.ask("never restart")
+	w.know("", "set", "denied.restart", "--value", "restart", "--source", a1)
+	a2 := w.ask("lifted")
+	w.know("", "stale", "KN-1", "--why", "lifted", "--source", a2)
+	saidQ(t, w.s, w.r.rec, 1, "no, never restart it")
+	w.know("", "set", "denied.restart", "--value", "restart", "--source", a1)
+	w.live("KN-3")
+	w.prints(2, 1)
+	w.know("no live entry", "stale", "KN-1", "--why", "again", "--source", a2)
+}
+
+func TestWalk3and4(t *testing.T) {
+	w := neww(t)
+	a1 := w.ask("never X")
+	a2 := w.ask("always X")
+	w.know("", "set", "allowed.x", "--value", "X", "--source", a2)
+	w.know("", "set", "denied.x", "--value", "X", "--source", a1)
+	w.live("KN-1,KN-2")
+	w.prints(2, 0)
+	b := sib(w)
+	b1 := b.ask("lift X for good")
+	w.know("", "stale", "KN-2", "--why", "sibling lifts", "--source", b1)
+	w.live("KN-1")
+	if o := w.prints(2, 1); !strings.Contains(o, "in request "+b.r.rec.ID) {
+		t.Error(o)
+	} else {
+		t.Log(o)
+	}
+	b.prints(0, 1)
+	// the sibling's end; a yes of the first stays
+	b.stop()
+	w.know("only a new answer of theirs", "stale", "KN-1", "--why", "y", "--source", b1)
+}
+
+func TestWalk5Story(t *testing.T) {
+	s := flowWorld(t, gather)
+	rec := told(t, s)
+	w := &world{t: t, s: s, r: &runner{rec: rec}}
+	old := setup(t, s, "live")
+	o := &world{t: t, s: s, r: &runner{rec: old}}
+	oa := o.ask("always do X")
+	w.know("", "set", "allowed.x", "--value", "do X", "--source", oa)
+	_, b := nextBrief(t, s, rec)
+	holdsAll(t, b, []string{"allowed.x", "These rows bind you"}, "answers changed for good")
+	nextBrief(t, s, rec)
+	testpkg.Ok(say(t, s, "said", "--task", rec.ID, "--question", "1", "--option", "go_on"))(t)
+	_, b = nextBrief(t, s, rec)
+	out := saidQ(t, s, rec, 1, "ask me each time about X")
+	holdsAll(t, out, []string{"stale command, with the id of that `allowed` row", "--source answer:" + rec.ID + "/1"})
+	w.know("", "stale", "KN-2", "--why", "asked each time", "--source", "answer:"+rec.ID+"/1")
+	w.live("")
+	testpkg.Ok(say(t, s, "said", "--task", rec.ID, "--page", "1", "--file", wordsFile(t, "did it")))(t)
+	_, b = nextBrief(t, s, rec)
+	if i := strings.Index(b, "Part 2 of 2"); i < 0 {
+		t.Error(b)
+	}
+	for range 3 {
+		var o string
+		o, b = nextBrief(t, s, rec)
+		_ = o
+		if strings.Contains(b, "I am tale_critic") {
+			testpkg.Ok(say(t, s, "said", "--task", rec.ID, "--checker", "2", "--page", "1", "--file", wordsFile(t, "did it")))(t)
+			nextBrief(t, s, rec)
+		}
+		holdsAll(t, b, nil, "These rows bind you")
+	}
+	holdsAll(t, b, []string{"I am tale_report", "answers changed for good", "no longer kept (your answer 1: asked each time)"})
+	i := strings.Index(b, "## What this request's answers")
+	t.Log(b[i:])
+}
+
+func TestWalkBadStore(t *testing.T) {
+	w := neww(t)
+	a1 := w.ask("never X")
+	w.know("", "set", "denied.x", "--value", "X", "--source", a1)
+	// an unreadable rows line: storing works, ending does not
+	f := filepath.Join(w.r.rec.Dir, rowsFile)
+	good := string(testpkg.Ok(os.ReadFile(f))(t))
+	testpkg.Must(t, os.WriteFile(f, []byte(good+"{broken\n{\"kind\":\"state\"}\n"), 0o600))
+	w.know("", "set", "denied.y", "--value", "Y", "--source", a1)
+	w.know("only a new answer of theirs", "stale", "KN-1", "--why", "z", "--source", a1)
+	testpkg.Must(t, os.WriteFile(f, []byte(good), 0o600))
+	k := filepath.Join(w.s.Work, "knowledge.yaml")
+	testpkg.Must(t, os.WriteFile(k, []byte("{broken"), 0o600))
+	t.Log(w.status())
+}
+
+func TestWalkList(t *testing.T) {
+	w := neww(t)
+	a1 := w.ask("never X")
+	a2 := w.ask("rule: always say hi; X lifted")
+	w.know("", "set", "denied.x", "--value", "X", "--source", a1)
+	w.know("", "add", "--text", "says hello", "--source", a1)
+	save := `{"answer":"x","path":[],"knowledge":[{"stale":"KN-1","why":"l","source":"` + a2 + `"},{"key":"Denied.z","value":"z","source":"` + a2 + `","scope":"project"},{"stale":"denied.x","why":"l","source":"` + a2 + `"},{"stale":"KN-2","why":"hm","source":"` + a2 + `"},{"text":"say hi","source":"` + a2 + `","scope":"project"}]}`
+	testpkg.Must(t, os.WriteFile(filepath.Join(w.r.rec.Dir, "save.json"), []byte(save), 0o600))
+	testpkg.Must(t, w.r.save())
+	w.live("KN-1")
+	rs := testpkg.Ok(readRows(w.s, w.r.rec))(t)
+	for _, r := range rs {
+		if strings.HasPrefix(str(r["kind"]), "knowledge") {
+			t.Log(r)
+		}
+	}
+	testpkg.Must(t, appendRow(w.s, w.r.rec, Row{"kind": "done"}))
+	t.Log(w.prints(3, 1))
+}

@@ -4,6 +4,8 @@
 
 designer: t-11795JKZ, 31.12.2026, for `forge/specs/20261231-access-denials-respec-brief.md` (its W, L and walks are cited by their ids) under the Architect's answer `forge/specs/20261231-access-denials-architect-answer.md` (invariants A to F).
 
+**State: blocked, not built.** The fourth plan review (`reviews/20261231-access-denials-plan-review-4.md`) found J1 and J2 in `part_lasting`; its ready texts J1 to J5 are not in here. `20261231-access-denials-scratch/` rebuilds the scratch copy and its tests from this file.
+
 **What changed and why.** Three reviews broke node N1 on the order of the person's answers, which the request does not record. Now each of their four words (a no, its lift, a yes for good, a yes taken back) reaches the store in the turn that hears it, by a command and by the row's id, so no text rebuilds an order. The price is code: the command may end a row of theirs on an answer of an open request, and each request prints what its answers changed. Of the old N1, only 1a, `actRow`, the reasons of `acts` and 1h stand unchanged; H3, H4 and H5 of the third review are in.
 
 **The spec is three files:** this one (scope, walks, N1), `forge/specs/20261231-access-denials-spec-n2-n3.md` (N2, N3), `forge/specs/20261231-access-denials-spec-readers.md` (two walks of section 1; sections 4 to 11: otherwise, edges, readers, seams, owner, measuring, forks, trail).
