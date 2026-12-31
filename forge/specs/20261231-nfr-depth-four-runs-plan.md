@@ -17,7 +17,7 @@ Planning, in a story and in a free request alike, takes the answers of the onboa
 4. The stand can show several devices: other screen sizes, font sizes, orientations and densities of the one emulator; other Android versions and a real phone cannot be shown. The onboarding reply says it, so that all four runs have it.
 
 ## The onboarding, once
-The answers name every type, so that no default hides a fault: performance a quick look; compatibility a manual check; accessibility written test cases; security autotests; privacy and localization not checked. Its store serves all four runs. The other answers are the words of `ao3-onboard-2`. The reply is numbered and lettered against the real ask. No run starts until the store holds a `depth.*` row for each of the six types, its source the answer.
+The answers name every type, so that no default hides a fault: performance a quick look; compatibility a manual check; accessibility written test cases; security autotests; privacy and localization not checked. Its store serves all four runs. The other answers are the words of `ao3-onboard-2`. The reply is numbered and lettered against the real ask. No run starts until the store holds a `depth.*` row for each of the six types, its source the answer, and a row that says what the one emulator can show, that there is no other Android version and no real phone, and that no other emulator is started.
 
 ## The four runs
 | Run | Request | Non-functional part is right when | Functional part is compared with |
