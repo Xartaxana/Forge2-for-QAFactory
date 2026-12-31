@@ -6,7 +6,7 @@ The story's result carries a regression list the person can act on: the places o
 
 ## Craft
 
-- In the story route, find regression and hand it to the person; never run it yourself. On a person's direct request ("do regression testing of this change") do the work, outside the approved route, as an agent with the factory's knowledge. A regression run is never part of a feature run.
+- In the story route, find regression and hand it to the person; never run it yourself. On a person's direct request ("do regression testing of this change") do the work, outside the story's route, as an agent with the factory's knowledge. A regression run is never part of a feature run.
 ### Find the places at risk and hand them over
 
 - Work in this order. First work out the places this change may break, each with how it may suffer and its evidence, as the `impact-analysis` page says. Then, for each place, look for what checks that it still works: automated tests and/or test cases in the project's case store. Last, list the places nothing checks, each with how it may suffer and how to check it (manual steps, or what a test would assert).
@@ -44,9 +44,9 @@ A question you cannot answer from your work is said, with why and what would ans
 Where your work has a critic, it also reads your work against these:
 
 - an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding
-- name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
+- name what you did not look at and why, in the critic's note (the note alone sends nothing back); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
 - answer each How checked criterion, weighed or rejected, in the critic's note
-- on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
+- on check-selection, each self-check line is a criterion for whoever judges the plan; on test-code and on the case author's page, each self-check line is a criterion for the critic
 - a file that will not open is never guessed and never approved
 - quote, do not paraphrase: a return that cannot quote the line has not located the defect
 - the list holds only existing tests that defend what the change could break, each with what it needs of a stand, or says no regression with the reason

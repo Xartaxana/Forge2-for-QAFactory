@@ -19,7 +19,7 @@ Craft page for every stage that has to ask a person, or has to decide whether to
 - Access a person could give is a question with three answers: not needed / here is how to get it / here it is as text. Text they paste is a legitimate input for the story and never proves the route fixed.
 - When the available checks cannot settle a material suspected discrepancy, tell them what was observed, what remains uncertain, and what input or decision is needed. A suspicion is asked whenever you can say what looks wrong and why, even when no bug draft can stand behind it yet; asking more is no defect, missing a bug is.
 - A project practice that contradicts testing logic (no negative checks, skip what is missing) is asked with the reason: never refused, never adopted silently. The rows resting on it wait; the work goes on; their answer is followed and kept. A practice that does not contradict testing logic is followed without a question.
-- A gap known since the start (a missing stand, access or tool, seen at the first look, or known since onboarding: its entry applies to the sources stage and to the gap's first-need stage) is named at the first stop and asked together with the understanding, never after stages have run on it. A question on which much depends may be asked at any moment: that is better than inventing the answer.
+- A gap known since the start (a missing stand, access or tool, seen at the first look, or known since onboarding: it concerns the sources stage and the stage that first needs what is missing) is named at the first stop and asked together with the understanding, never after stages have run on it. A question on which much depends may be asked at any moment: that is better than inventing the answer.
 - A question never stops the work. Write it at once and go on; what rests on it is marked until it is answered. A question a person answers in a minute is offered with its options and costs.
 
 ### How to ask
@@ -28,7 +28,7 @@ Craft page for every stage that has to ask a person, or has to decide whether to
 - The reader knows the product and the story and nothing of the factory's insides. Speak in the story's words. The factory's own traffic (hand-offs between stages, the journal, records, a tool's refusal to a role) never reaches them: they hear one sentence or one question.
 - Never in a question's body: a form or field name, a script or refusal id, an exit code, raw HTML, a stack trace, a slash or plugin command, a settings path, a config key, the factory's own files (a record, a ledger), a dispatch id. A refusal is written for the role that called the tool; relaying it is our failure to translate.
 - Before it sends a question, the asker reads its outgoing text for form-field names, plugin paths, dispatch ids and internal row ids not explained at first mention.
-- A row id is explained where it first appears: "TS-14 (the import size limit)"; a link on another line explains nothing. A stage name never stands alone: "the test plan (stage 3)".
+- A row id is explained where it first appears: "TS-14 (the import size limit)"; a link on another line explains nothing. A stage name never stands alone: "the check plan (what will be checked, and how)".
 - Several items of one kind are ONE question: one answer for all, the exceptions named.
 - At least two options, each leading to a different move. An option is written only when you can say who acts on it; called "recommended" only after you named who carries it out; with no one to act, it is not offered. An option that changes a setting needs a reader of that setting: no reader, no option.
 - An option carries its price where the options differ in it: the lines of the three below that differ, and no other. A line that would say the same under every option, or only repeat the option's own words, is left out: the person reads their choice, not a form. A price line is worded only from this closed list; the page is its one home, no data file holds a copy and no code checks it. A cost nobody measured is one of these words, never a number; no factory role name stands in a price line.
@@ -73,15 +73,15 @@ A question you cannot answer from your work is said, with why and what would ans
 Where your work has a critic, it also reads your work against these:
 
 - an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding
-- name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
+- name what you did not look at and why, in the critic's note (the note alone sends nothing back); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
 - answer each How checked criterion, weighed or rejected, in the critic's note
-- on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
+- on check-selection, each self-check line is a criterion for whoever judges the plan; on test-code and on the case author's page, each self-check line is a criterion for the critic
 - a file that will not open is never guessed and never approved
 - quote, do not paraphrase: a return that cannot quote the line has not located the defect
 - nothing in a question the factory could settle itself or the person already answered
 - each question has a closed set of answers, with the price of each where the answers differ in it, in the story's own words
 - work went on past the question and what rests on the answer is marked
-- each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)
+- each live assumption is judged by three questions: is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked
 
 ## Examples
 

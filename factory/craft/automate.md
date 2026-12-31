@@ -50,14 +50,14 @@ A question you cannot answer from your work is said, with why and what would ans
 Where your work has a critic, it also reads your work against these:
 
 - an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding
-- name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
+- name what you did not look at and why, in the critic's note (the note alone sends nothing back); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
 - answer each How checked criterion, weighed or rejected, in the critic's note
-- on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
+- on check-selection, each self-check line is a criterion for whoever judges the plan; on test-code and on the case author's page, each self-check line is a criterion for the critic
 - a file that will not open is never guessed and never approved
 - quote, do not paraphrase: a return that cannot quote the line has not located the defect
 - test code only for a check that runs many times, is red, is cheaper as code even once or was asked for as code, observable and deterministic, with an expected result that has a source; its reason said for each; every other check walked by hand, or handed to a person or set aside with why
 - a test, a parameter row counted as one, is a finding when other tests at the same or a lower level assert all it asserts and neither the code nor a look shows a wrong change that turns it red alone, and so is a second test body for the same setup and action, also when only the role, or the value and what it is to give, differs, and a second value of an equivalence class already tried, and a separate run of a value that could be data of one test: name the tests that already assert it, or the one it joins; a value of another class, an edge of a range among them, is no finding, also when one cause turns all of them red
-- each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)
+- each live assumption is judged by three questions: is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked
 - each check that substitutes a side names the side and the double, and the mock base beside the place tests go
 
 ## Examples

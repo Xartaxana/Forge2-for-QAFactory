@@ -72,7 +72,7 @@ The ways to narrow a failure down on this page serve every failure you meet: a r
 
 - A value the requirement fixes is never changed after a red run. The test stays red, and the red is handed on as a discrepancy with the requirement. A value the test's author invented may change only with a recorded reason.
 - Repair the mechanism, never the expected value. A fix that changes what is asserted goes back to analysis as a new candidate; weakening an assert to match the product is masking, whichever side looks right.
-- After a red, each change you make to its test files gets an entry saying what kind of change it is: the test brought to an expectation already approved (a test error); a new expected outcome, which needs a requirement newer than the red or the person's own answer; or another change, which you ground in words. A critic reads each against the diff, and a change with no ground is a finding.
+- After a red, each change you make to its test files gets an entry saying what kind of change it is: the test brought to an expectation already approved (a test error); a new expected outcome, which needs a requirement newer than the red or the person's own answer; or another change, which you ground in words. A critic reads each against the record and the files it names, and a change with no ground is a finding.
 
 ### Look around, then one bug per root cause
 
@@ -86,7 +86,7 @@ The ways to narrow a failure down on this page serve every failure you meet: a r
 
 ### Cases found missing
 
-- A case your analysis shows missing or wrong (a manifestation or neighbour no case walks, a step or an expected result that hid the cause) you write yourself, never sent back to the earlier stage. A rework is saved as a new version, so the version the critic judged keeps its own file. Take the case form from the earlier stage's road. A supplied case is never reworked: add your own beside it, and name any departure from its approved check. A behaviour no live check covers gets no case here: it is a late requirement. The report marks your cases as made by you and not critiqued.
+- A case your analysis shows missing or wrong (a manifestation or neighbour no case walks, a step or an expected result that hid the cause) you write yourself, never sent back to an earlier stage. A rework is saved as a new version, and the earlier one is kept, as the `test-case` page says. Take the case form from that page too. A supplied case is never reworked: add your own beside it, and name any departure from its approved check. A behaviour no live check covers gets no case here: it is a late requirement. The report marks your cases as made by you, and names those no critic looked at.
 
 ### When the budget runs out
 
@@ -106,9 +106,9 @@ A question you cannot answer from your work is said, with why and what would ans
 Where your work has a critic, it also reads your work against these:
 
 - an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding
-- name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
+- name what you did not look at and why, in the critic's note (the note alone sends nothing back); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
 - answer each How checked criterion, weighed or rejected, in the critic's note
-- on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
+- on check-selection, each self-check line is a criterion for whoever judges the plan; on test-code and on the case author's page, each self-check line is a criterion for the critic
 - a file that will not open is never guessed and never approved
 - quote, do not paraphrase: a return that cannot quote the line has not located the defect
 - a root cause names the readings weighed and the run, capture or control that rules each out
