@@ -23,7 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 WRAP, ASK = "mcp__ccd_turn__wrap_up", "AskUserQuestion"
 WORDS_MAX, SLUG_MAX = 6, 80
 ADDRESS = re.compile(r"[@/\\=_]|(?<!\.)\.\w|\w:\w")  # a mail or web address, a path, key=value, key:value, a file name
-DOOR = "write it yourself: python -B forge/tools/journal.py --event ask_owner --session %s --by lead --note=\"q:%s\""
+DOOR = "write it yourself: python -B forge/tools/journal.py --event ask_owner --session %s --by <lead or architect> --note=\"q:%s\""
 
 
 def show(msg):
@@ -78,7 +78,8 @@ def write(root, sid, question, tool):
     if closed(root, sid):
         return "ask_owner line NOT written: the session is closed (session_end); if it goes on with new work, " + DOOR % (sid, slug(question))
     s = slug(question)
-    why = HIO.journal(root, "ask_owner", "lead", sid, "q:%s written by the hook, tool %s" % (s, tool))
+    # `hook`, not a role: this runs in every session and reads none (t-11788THK); the hand door asks the session for its own
+    why = HIO.journal(root, "ask_owner", "hook", sid, "q:%s written by the hook, tool %s" % (s, tool))
     if not why:
         return "ask_owner written: q:%s" % s
     who = sid if isinstance(sid, str) and sid else "<your session id>"
