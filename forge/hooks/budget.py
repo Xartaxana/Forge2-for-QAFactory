@@ -49,7 +49,7 @@ L-142 (b): the handoff path matches in every printed form (backticks, absolute o
 L-104: a call whose command line holds `forge-long-run` is a declared long run: `long run: pid <p>, <age> s: <cmd>` per check
 instead of `hung?`, until its age passes 4 x hung_after_s; then `hung?` as any call.
 L-631EVD: main's first shell call of a session that runs `dispatch.py new` also gets forge/COORDINATOR.md, Dispatch form.
-F32: a foreground wait of main gets one advice line.
+F32: a foreground wait of main, or a foreground call it declares LONG_MS long, gets one advice line.
 """
 import contextlib
 import json
@@ -116,6 +116,11 @@ WAIT_SAID = ("foreground wait: the owner cannot talk to you until this command e
              " tell the owner in one line what runs, then do other work or end the turn: its end wakes you. Only a wait "
              "under a minute that the next step needs may hold the chat (the 3600 s cap of CLAUDE.md limits a wait's "
              "length; it does not let a coordinator hold the chat)")
+# L-759EIN: 494 foreground calls declared 590,000 ms or more, 322 held the chat 60 s or longer (the count:
+# forge/specs/reviews/20261230-notes-into-rules-plan-review.md)
+LONG_MS = 590000
+LONG_SAID = ("long foreground call: the owner cannot talk to you until it ends. Next time send such a call with"
+             " run_in_background and end the turn: its end wakes you. Do not run this one again for that.")
 SLEEP_HEADS = ("sleep", "timeout", "start-sleep")
 DISPATCHERS = ("Agent", "Task")  # the tools that start a worker
 COORD = re.compile(r"(?:^|[\\/])forge[\\/]+COORDINATOR\.md$", re.I)  # the general page alone, not the project's
@@ -545,14 +550,23 @@ def host_row(payload):
 
 
 def wait_line(payload):
-    """main only (row F32): WAIT_SAID beside a shell call that waits in the foreground, on a host that wakes the session at the
-    end of a background command. Text after `<<` is not read: it is mostly a file being written. Not beside `dispatch.py new`:
-    the form printed there fills the room. Never a refusal."""
-    tool, ti = call_of(payload)
-    cmd = ti.get("command")
-    if tool not in SHELLS or not isinstance(cmd, str) or ti.get("run_in_background") is True or not host_row(payload).get("wakes"):
+    """main only: one advice line beside a foreground shell call, on a host that wakes the session at the end of a background
+    command: WAIT_SAID when it waits (row F32; text after `<<` is not read: it is mostly a file being written), else LONG_SAID
+    when its declared timeout is LONG_MS or more. Not beside `dispatch.py new`: the form printed there fills the room. Never a
+    refusal; its own fault costs this line only, never budget's other lines or the state save."""
+    try:
+        tool, ti = call_of(payload)
+        cmd, ms = ti.get("command"), ti.get("timeout")
+        if tool not in SHELLS or not isinstance(cmd, str) or ti.get("run_in_background") is True or not host_row(payload).get("wakes"):
+            return []
+        if NEW_RUN.search(cmd):
+            return []
+        if WAITS.search(cmd[:READ_MAX].split("<<", 1)[0]):
+            return [WAIT_SAID]
+        return [LONG_SAID] if isinstance(ms, (int, float)) and ms >= LONG_MS else []
+    except Exception as exc:  # a print never fails a tool call
+        print("budget: wait line not judged: %r" % exc, file=sys.stderr)
         return []
-    return [WAIT_SAID] if WAITS.search(cmd[:READ_MAX].split("<<", 1)[0]) and not NEW_RUN.search(cmd) else []
 
 
 def keys(payload):

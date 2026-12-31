@@ -19,7 +19,7 @@ import clone_ratchet as clone
 import crap_ratchet as crap
 import lint_ratchet as lint
 import ratchets
-from helpers import data_file
+from helpers import data_file, symlink_to
 
 # expected from: card B15 edges (non-UTF-8 or BOM -> the refusal names file and byte offset; a clean file reads as before)
 @pytest.mark.parametrize("raw,word", [(b"ab\xff", "f.md: not UTF-8 at byte offset 2"), (b"\xef\xbb\xbfx", "at byte offset 0: BOM"), (b"ok", "")])
@@ -848,3 +848,38 @@ def test_coverage_child_in_a_subfolder(tmp_path):
         "    subprocess.run([sys.executable, root / 'forge/board/b.py'], cwd=root / 'forge', check=True)\n"})
     out = crap.run_coverage(str(tmp_path), "test_child.py -q -p no:cacheprovider", str(tmp_path / "tmp"))
     assert 1 in crap.read_cov(out, str(tmp_path))["forge/board/b.py"][0]
+
+
+# expected from: dispatch t-11785THK edges and test line (a link back into a folder on its own path under `**` -> refused
+# naming the link, never a hang; a link that closes no loop -> followed; only what the parts before `**` match is walked)
+WALK = """import sys; sys.path.insert(0, sys.argv[1])
+import product_docs, project, ratchets
+reader, root, pattern = sys.argv[2:]
+try:
+    print(project._there(root, pattern) if reader == "project" else sys.modules[reader].files_of(root, [pattern]))
+except (project.Loop, ratchets.Refuse) as exc:
+    print(type(exc).__name__, exc)
+"""
+UP = {"s/sub/l1": "..", "s/sub/l2": ".."}
+ASIDE = {"s/l1": "../u", "s/l2": "../u"}  # one folder reached twice is no loop
+FAR = {"s/a/back/l1": "..", "s/a/back/l2": ".."}  # beside what `s/*/t/**` matches
+
+
+@pytest.mark.parametrize("reader, links, pattern, said", [
+    ("ratchets", UP, "s/**", "Refuse s/sub/l1: a link loop"),
+    ("product_docs", UP, "s/**/*.md", "Refuse s/sub/l1: a link loop"),
+    ("project", UP, "s/**/no.x", "Loop s/sub/l1: a link loop"),
+    ("ratchets", {"s/a/x": "../b", "s/b/y": "../a"}, "s/**", "Refuse s/a/x/y: a link loop"),
+    ("ratchets", ASIDE, "s/**/*.md", "['s/a/t/f.md', 's/l1/f.md', 's/l2/f.md']"),
+    ("ratchets", FAR, "s/*/t/**/*.md", "['s/a/t/f.md']"),
+    ("product_docs", FAR, "s/*/t/**/*.md", "['s/a/t/f.md']"),
+    ("product_docs", UP, "s/su**/f.md", "[]"),  # `su**` is no `**` part
+])
+def test_a_link_loop_is_refused_not_walked_for_ever(tmp_path, reader, links, pattern, said):
+    put(str(tmp_path), {"u/f.md": "", "s/a/t/f.md": ""} if links is not UP else {"s/sub/f.txt": ""})
+    for rel, to in links.items():
+        os.makedirs((tmp_path / rel).parent, exist_ok=True)
+        symlink_to(tmp_path / rel, to, target_is_directory=True)
+    got = subprocess.run([sys.executable, "-B", "-c", WALK, os.path.dirname(ratchets.__file__), reader, str(tmp_path), pattern],
+                         capture_output=True, text=True, timeout=20)
+    assert got.stdout.startswith(said), got.stdout + got.stderr

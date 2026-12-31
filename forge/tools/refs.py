@@ -9,7 +9,8 @@ The base of `check` is read as every base job reads it: --base, else FORGE_BASE 
 Exit: 0 green, 1 red, 2 cannot judge (refs.json, SOURCES.md, plan copy, a file's encoding, no card headings at home, work list, a
 dead scanner, a key of the project data file).
 Importable: line_ref_tokens(text) (B11's add/repeat/set refuse a line reference by this one pattern), card_headings,
-card_states(root) -> (not built, not judged) and cards_not_built(root) (B15's `late`)."""
+card_states(root) -> (not built, not judged), cards_not_built(root) (B15's `late`) and record_hints(root, rel, ids) (worklist.py's
+stderr hints after a write)."""
 import argparse
 import fnmatch
 import hashlib
@@ -42,6 +43,7 @@ L_DOOR = words.id_expect("L") + ", or fix the token " + DOOR  # the expectation 
 # one door per family of the id refusals below (L-162JGZ, re-review t-9748 D): a heading family, a plan-key family, a status family
 HEAD_DOOR = "(door: give the id exactly one heading under forge/specs, or an allow row in forge/refs.json, or in its twin in forge/project for the project's own files and records)"
 PLAN_DOOR = "(door: cite a plan key that stands exactly once in the plan copy, or an allow row in forge/refs.json, or in its twin in forge/project for the project's own files and records)"
+REWORD = "; or reword so that the number does not follow the word plan"
 STATUS_DOOR = "(door: keep one `- status:` line per card; delete or move the second)"
 OWNS = re.compile(r"^- owns\b[^:]*:(.*)")  # `- owns:` and `- owns (inside accepted cards):` (t-2104 F5)
 POINTER = re.compile(r"^- `[^`]+`(: .*)?$")
@@ -510,15 +512,21 @@ def owes_card(own, rel):
     return not shipped(own, rel) and project.covers([p + "/**" for p in project.paths(own["code"], "refs")], rel)
 
 
+def file_hits(ctx, own, rel, text):
+    """key_findings of one scanned text as check keeps them: outside the home a file of the forge is judged for lines alone."""
+    hits = key_findings(ctx, rel, text)
+    if shipped(own, rel) and any(h[0] != "line" for h in hits):
+        hits = [h for h in hits if h[0] == "line"]
+        ctx.notes.append("%s: keys not judged: a file of the forge (a page of your own: name it in project_files)" % rel)
+    return hits
+
+
 def scan_findings(ctx, own, scan, status, legacy):
     """(found, seen, red): every finding of the scanned texts before any allow row; the old tokens of each edited copy; the
     edited copies that hold tokens and have no legacy row (red, with their door)."""
     found, seen, red = [], {}, []
     for rel in scan:
-        hits = key_findings(ctx, rel, ratchets.text_file(ctx.root, rel))
-        if shipped(own, rel) and any(h[0] != "line" for h in hits):
-            hits = [h for h in hits if h[0] == "line"]
-            ctx.notes.append("%s: keys not judged: a file of the forge (a page of your own: name it in project_files)" % rel)
+        hits = file_hits(ctx, own, rel, ratchets.text_file(ctx.root, rel))
         if status.get(rel) == "edited":
             seen[rel] = {h[1] for h in hits if legacy_kind(h[0])}
             if seen[rel] and rel not in legacy:
@@ -542,24 +550,58 @@ def judged_reds(ctx, found, open_ids, status, legacy):
     return red
 
 
-def check(root, base=None):
-    """base: a commit already resolved by ratchets.base_of (--base, else FORGE_BASE as ci.py passes it), or None."""
+def allow_reds(ctx, rels, found, status, legacy, scanned, msgs):
+    """The reds left of `found` after the allow rows; msgs gets the stale and reasonless rows."""
+    rows = ctx.cfg["allow"]
+    # B20: ONE rule for every allow list (ratchets.judge_list): a dead scanner is exit 2 before stale, then stale, then no reason
+    open_sites, _, _ = named_judge("allow", allow_sites(ctx.root, rels, rows, found), rows, scanned, msgs)
+    return judged_reds(ctx, found, {s[0] for s in open_sites}, status, legacy)
+
+
+def begun(root):
+    """(ctx, own, tracked files, notes) as check starts; ctx None when the project has nothing to judge."""
     cfg, notes = load_cfg(root), []
     own = ratchets.settings(root, KEYS, notes.append)
     forms = Forms(cfg["card_id"])
     rels = tracked(root)
     heads = card_headings(root, rels, forms)
     if not something_to_judge(root, own, heads, notes):
+        return None, own, rels, notes
+    return Ctx(root, cfg, heads, forms, own["forge_home"], notes, own["plan_page"]), own, rels, notes
+
+
+def record_hints(root, rel, ids):
+    """[(record id, message)]: what check would say of these records of the work list `rel`, each on its stored line."""
+    root = os.path.abspath(root)
+    ctx, own, rels, _ = begun(root)
+    if ctx is None or rel not in matching(root, rels, [row["glob"] for row in ctx.cfg["scan"]]):
+        return []
+    lines = enumerate(ratchets.text_file(root, rel).split("\n"), 1)
+    at = {json.loads(s.rstrip(","))["id"]: (n, s) for n, s in lines if s.startswith("  {")}
+    out = []
+    for rid in ids:
+        n, line = at[rid]
+        found = [(rel, tok, kind, n, msg) for kind, tok, _, msg in file_hits(ctx, own, rel, line)]
+        if found:  # none is no dead scanner: one record is not the scope
+            reds = allow_reds(ctx, rels, found, {}, {}, 1, [])  # stale rows are check's to say
+            out += [(rid, m + REWORD if m.endswith(PLAN_DOOR) else m) for m in reds]
+    return out
+
+
+def check(root, base=None):
+    """base: a commit already resolved by ratchets.base_of (--base, else FORGE_BASE as ci.py passes it), or None."""
+    ctx, own, rels, notes = begun(root)
+    if ctx is None:
         return None, notes
+    cfg = ctx.cfg
     status = sources_status(root, rels)
-    ctx = Ctx(root, cfg, heads, forms, own["forge_home"], notes, own["plan_page"])
     legacy = {r["file"]: set(r["tokens"]) for r in cfg["legacy"]}
     scan = [r for r in matching(root, rels, [row["glob"] for row in cfg["scan"]]) if status.get(r) != "frozen"]
     found, seen, red = scan_findings(ctx, own, scan, status, legacy)
-    red += status_findings(root, rels, forms) + words_findings(ctx)
+    red += status_findings(root, rels, ctx.forms) + words_findings(ctx)
     for rel, comment in code_files(root, cfg, rels).items():
         if status.get(rel) != "frozen" and owes_card(own, rel):
-            found += card_line_findings(rel, ratchets.text_file(root, rel), comment, heads, forms, ctx.list_has)
+            found += card_line_findings(rel, ratchets.text_file(root, rel), comment, ctx.heads, ctx.forms, ctx.list_has)
     a_red, a_notes = agents_findings(ctx, rels)
     red += a_red
     notes += a_notes
@@ -567,11 +609,8 @@ def check(root, base=None):
     for rel in matching(root, rels, cfg["path_scan"]):
         p_red, p_notes = path_findings(judge, rel, ratchets.text_file(root, rel))
         found, notes = found + p_red, notes + p_notes
-    # B20: ONE rule for every allow list (ratchets.judge_list): a dead scanner is exit 2 before stale, then stale, then no reason
     msgs = []
-    sites = allow_sites(root, rels, cfg["allow"], found)
-    open_sites, _, _ = named_judge("allow", sites, cfg["allow"], len(scan), msgs)
-    red += judged_reds(ctx, found, {s[0] for s in open_sites}, status, legacy)
+    red += allow_reds(ctx, rels, found, status, legacy, len(scan), msgs)
     rows = [{"file": r["file"], "token": t, "reason": r.get("reason", "")} for r in cfg["legacy"] for t in r["tokens"]]
     old = [((r, t), "") for r in seen for t in seen[r]]
     named_judge("legacy", old, rows, len(seen), msgs)

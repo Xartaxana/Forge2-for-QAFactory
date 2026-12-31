@@ -24,6 +24,7 @@ Read with forge/calibration.md at every weekly reading, down to the readings; th
 | K6 | 11 of 141 on 02.12.2026 |
 | K24 | the first reading takes `--since f3683ee4`, the merge that brought the `docs:` line into main |
 | K26 | each untrue one is named with its cause (the five of section 1 of `forge/specs/20261227-board-freshness-spec.md`); baseline 54 of 96 on 27.12.2026 |
+| K29 | baseline, five weeks to 30.12.2026, before the hint: 16,759 foreground shell calls; 322 long holds (19 per 1,000); 900 holds of 60 s or longer with any timeout (54 per 1,000) (`forge/specs/reviews/20261230-notes-into-rules-plan-review.md`, N4 and its Trail) |
 
 ## Classes of entries (row B9)
 

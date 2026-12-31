@@ -31,7 +31,7 @@ ROWS = [
     (ASK, two("Is the well-known branch - ready?", "5000?"), {}, ["is-the-well-known-branch-ready", "question"], "written: q:question"),
     (WRAP, {"ask": "Merge it?"}, {"agent_id": "ab12"}, [], None),
     (WRAP, {}, {}, [], None),
-    (WRAP, {"ask": "Merge it?"}, {}, [], '--event ask_owner --session s-1 --by lead --note="q:merge-it"'),
+    (WRAP, {"ask": "Merge it?"}, {}, [], '--event ask_owner --session s-1 --by <lead or architect> --note="q:merge-it"'),
     (WRAP, {"ask": " \n" + chr(0x200B)}, {}, [], None),
     (ASK, two("Merge it?", None), {}, [], "form not known"),
     (ASK, two(LONG, LONG + "b"), {}, [LONG.replace(" ", "-"), "a" * 39], "written"),
@@ -53,7 +53,7 @@ def test_payload_table(tmp_path, tool, ti, extra, slugs, told):
     f = tmp_path / "logs" / "journal" / "s-1.jsonl"
     got = [json.loads(x) for x in f.read_text(encoding="utf-8").splitlines()] if f.exists() else []
     assert r.returncode == 0
-    assert [(x["event"], x["note"]) for x in got] == [("ask_owner", "q:%s written by the hook, tool %s" % (s, tool)) for s in slugs]
+    assert [(x["event"], x["by"], x["note"]) for x in got] == [("ask_owner", "hook", "q:%s written by the hook, tool %s" % (s, tool)) for s in slugs]
     if told is None:
         assert r.stdout == b""
     else:

@@ -1392,7 +1392,7 @@ def prepared(a, loaded, carry, bases, ctx, said):
         print(out, end="")
     if code or clash:
         return code or 1
-    ns = argparse.Namespace(root=a.root, event="prepare", note="prepared: %s %s" % (a.role, task), task=a.task, by="lead",
+    ns = argparse.Namespace(root=a.root, event="prepare", note="prepared: %s %s" % (a.role, task), task=a.task, by="dispatch",
                             session=a.session, role=a.role, owns=rels, dod=dod, work=a.work)
     code = journal.write(ns, held=True, issued=(task, extra))
     if code == 0:
