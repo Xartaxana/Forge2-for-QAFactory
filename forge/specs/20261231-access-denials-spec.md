@@ -2,7 +2,9 @@
 
 Память: not searched: cloud host
 
-designer: t-11785SSG, draft of 31.12.2026 for `forge/specs/20261231-access-denials-brief.md` (its R, F and edges are cited by their ids). The plan review `forge/specs/reviews/20261231-access-denials-plan-review.md` (t-11786SSG, blocker) gave F1 to F9; the Lead put all nine in. The designer had no shell; what the critic measured is marked so. A figure marked `estimate` was not measured.
+designer: t-11785SSG, draft of 31.12.2026 for `forge/specs/20261231-access-denials-brief.md` (its R, F and edges are cited by their ids). The plan review `forge/specs/reviews/20261231-access-denials-plan-review.md` (t-11786SSG, blocker) gave F1 to F9; the Lead put all nine in. The designer had no shell; what the critic measured is marked so.
+
+**State on 31.12.2026: blocked, no code written.** The re-review `forge/specs/reviews/20261231-access-denials-plan-review-2.md` (t-11787SSG) found two holes that the first review's own fix texts opened: G1, a no said again after a lift in the same request is lost; G2, the last stage's `denied` row is refused by the saver. Its G1 to G7, each with ready texts, are NOT in this file yet: put them in and have them read before any node is dispatched. A figure marked `estimate` was not measured.
 
 ## 1. Scope, invariants, variety
 
