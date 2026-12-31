@@ -235,6 +235,8 @@ def test_refs_hint(box, monkeypatch, allowed):
     assert box("set", b, "--note", "n")[0] == 0 and box.err == "hint: refs not checked: division by zero\n"
     monkeypatch.setattr(sys, "stderr", open(os.devnull))  # nobody reads the hint, here a write that fails: the exit stays the write's
     assert box("set", b, "--note", "n")[0] == 0
+    monkeypatch.setattr(sys, "stderr", None)  # closed: the hint goes nowhere, never into stdout
+    assert box("set", b, "--note", "n") == (0, "set %s\n" % b)
 
 
 def test_owner_value_closed_to_agents(box):  # K12: agent writes a free field, never her value (her `none` included); she overrides
