@@ -299,21 +299,12 @@ func (d Story) Chain() []string {
 	return append(head, body...)
 }
 
-// noCase is why a case row names no case; a row with its file has none to give.
-func noCase(row Item) string {
-	if row.Text("path") != "" {
-		return ""
-	}
-	return flat(row.Text("why"))
-}
-
-// uncased is those reasons, each once, in the order of the case rows, of the rows whose checks print a line. One reason
-// repeated on every line filled the report of a story (L-767CWD).
+// uncased is why there is no case, each reason once, in the order of the case rows: of those with no file whose checks print
+// a line. One reason repeated on every line filled the report of a story (L-767CWD).
 func (d Story) uncased() (out []string) {
-	expected := d.Expected()
 	for _, row := range d.Live("cases") {
-		printed := slices.ContainsFunc(expected, func(e Expectation) bool { return d.names(row.List("checks"), e.Check) })
-		if why := noCase(row); why != "" && printed {
+		prints := func(check Item) bool { return len(check.List("then")) > 0 }
+		if why := flat(row.Text("why")); why != "" && row.Text("path") == "" && slices.ContainsFunc(d.standing(row.List("checks")), prints) {
 			out = append(out, why)
 		}
 	}
@@ -475,7 +466,7 @@ func (c chain) cased(check string) string {
 	for _, row := range c.d.Live("cases") {
 		if c.d.names(row.List("checks"), check) {
 			where := row.Text("path")
-			if i := slices.Index(c.whys, noCase(row)); i >= 0 {
+			if i := slices.Index(c.whys, flat(row.Text("why"))); where == "" && i >= 0 {
 				where = c.numbered("none", i)
 			}
 			out = append(out, strings.TrimSuffix(where+", "+row.Text("name"), ", "))

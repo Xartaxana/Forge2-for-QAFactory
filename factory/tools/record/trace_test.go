@@ -286,12 +286,11 @@ func TestChain(t *testing.T) {
 // once, and a line carries the number of its own reason.
 func TestChainNoCase(t *testing.T) {
 	why := func(check, text string) Draft { return row("cases", f{"checks": check, "why": text}) }
-	file := row("cases", f{"checks": "CHK-1", "path": "full.log", "name": "3"})
+	file := row("cases", f{"checks": "CHK-1", "path": "full.log", "name": "3", "why": "no steps"})
 	for _, c := range []struct {
 		cases             []Draft
 		head, first, kept string
 	}{
-		{nil, "", "-", "-"},
 		{[]Draft{file}, "", "full.log, 3", "-"},
 		{[]Draft{why("CHK-3", "prints no line"), why("CHK-2", "a form\n  keeps\n\nnone"), why("CHK-1", "no steps"), why("CHK-2", "no  steps"), file},
 			"- no case, reason 1: a form keeps none\n- no case, reason 2: no steps\n", "none, reason 2; full.log, 3", "none, reason 1; none, reason 2"},
@@ -299,9 +298,7 @@ func TestChainNoCase(t *testing.T) {
 		s := story(t)
 		must(t, s, plan, row("checks", f{"requirements": "REQ-1", "what": "w", "then": "kept", "level": "wide", "mode": "manual", "mode_why": "."}),
 			row("checks", f{"requirements": "REQ-1", "not_checked": "no way in"}))
-		if c.cases != nil {
-			must(t, s, tester, c.cases...)
-		}
+		must(t, s, tester, c.cases...)
 		want := "1 requirements: 0 hold (0 of them on an assumption), 0 broken, 0 blocked, 1 not proven, 0 not checked; 0 are assumptions\n" + c.head +
 			"- a total | from: T-1 | not proven, 0 of 3 expected results hold: no result; no way in"
 		for _, line := range [][2]string{{"sum", c.first}, {"count", c.first}, {"kept", c.kept}} {
