@@ -266,7 +266,12 @@ def judge_raises(root, base, rel, keys, out, refuse=None):
 
 
 def files_of(root, patterns):
-    """The ONE file-set reader: files under root matching the globs, '/'-separated, sorted, never __pycache__ (t-1991 Q6)."""
+    """The ONE file-set reader: files under root matching the globs, '/'-separated, sorted, never __pycache__ (t-1991 Q6).
+    A link loop under `**` is a Refuse, never a hang or a shortened list."""
+    try:
+        project.no_loop(root, patterns)
+    except project.Loop as exc:
+        raise Refuse(str(exc))
     found = set()
     for pat in patterns:
         for rel in glob.glob(pat, root_dir=root, recursive=True, include_hidden=True):
