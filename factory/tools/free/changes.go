@@ -122,13 +122,27 @@ func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage
 		err = nil
 	}
 	work, perr := paths.WorkRel(s.Project, s.Work, "")
-	list, skipped, unread := opened.Read(s)
-	places := opened.Standing(list, opened.Branch(s.Project))
 	pl, _ := planOf(s, rec, rs) // no plan or record, or one that does not read, names no place: all is asked
 	if err = errors.Join(err, perr); err != nil {
 		return nil, nil, "", "", err
 	}
 	got, unlisted := changes.Since(s.Project, b)
+	left, made = sortChanges(s, got, work, pl, qs)
+	if unlisted = cmp.Or(unlisted, tooMany(left)); unlisted == nil {
+		return left, made, "", "", nil
+	}
+	// a keep of this stage's "cannot list" question goes on: it is her word that this exit is not checked
+	if slices.ContainsFunc(qs, func(q Q) bool { return q.Stage == stage && q.kept() && len(q.Changes) == 0 }) {
+		return nil, made, "", "", nil
+	}
+	return nil, made, "", unlisted.Error(), nil
+}
+
+// sortChanges is exitChanges' two lists out of the files changed. An allow whose refusal may stand in a line that does not read
+// passes nothing either (A39).
+func sortChanges(s local.Store, got []changes.Change, work string, pl Plan, qs []Q) (left, made []changes.Change) {
+	list, skipped, unread := opened.Read(s)
+	places := opened.Standing(list, opened.Branch(s.Project))
 	for _, c := range got {
 		switch {
 		case opened.Match(work+"/**", c.Rel): // the factory's own folder
@@ -138,14 +152,7 @@ func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage
 			left = append(left, c)
 		}
 	}
-	if unlisted = cmp.Or(unlisted, tooMany(left)); unlisted == nil {
-		return left, made, "", "", nil
-	}
-	// a keep of this stage's "cannot list" question goes on: it is her word that this exit is not checked
-	if slices.ContainsFunc(qs, func(q Q) bool { return q.Stage == stage && q.kept() && len(q.Changes) == 0 }) {
-		return nil, made, "", "", nil
-	}
-	return nil, made, "", unlisted.Error(), nil
+	return left, made
 }
 
 // byPath is the `changes` of a question: every path with its hash.
