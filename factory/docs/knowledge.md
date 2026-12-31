@@ -81,6 +81,8 @@ The keys come from the table `.light-factory/factory/data/knowledge-keys.yaml` o
 | secret_patterns |  | person |
 | areas |  | person |
 | stops | story_sources, story_plan_check | person |
+| denied | \* | person |
+| allowed | \* | person |
 
 <!-- /generated -->
 

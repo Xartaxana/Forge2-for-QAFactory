@@ -453,8 +453,12 @@ func (r *runner) writeFact(i int, f fact, liveText []string) error {
 	if reason := r.factReason(f, liveText); reason != "" {
 		return r.reject(i, reason, f.place)
 	}
-	ended, hers, same := r.ending(f)
-	if same { // a value they confirm stays; writing it again would read as ending theirs
+	old, ended := r.ending(f)
+	_, _, hers := knowledge.Cited(old.Source)
+	switch {
+	case knowledge.ActKey(f.key) || f.ends() && old.Act(): // the gate could not see it: a mixed row, or an end by its id
+		return r.reject(i, lastingDoor, f.place)
+	case hers && old.Text == f.value: // a value they confirm stays; writing it again would read as ending theirs
 		return r.reject(i, "the same value is a live row from the person's answer", f.place)
 	}
 	row, id, err := r.put(f)
@@ -492,19 +496,16 @@ func (r *runner) put(f fact) (row Row, id string, err error) {
 	return row, id, err
 }
 
-// ending is what writing f would end: the line of that row ("" when f ends none), whether it cites their answer, and whether f holds
-// its very value. The row is a stale row's target, else a key row's slot; a mixed row (a checker's block passes no shape check) is
-// written in its other form, so its `stale` is no target.
-func (r *runner) ending(f fact) (line string, hers, same bool) {
-	var old knowledge.Entry
+// ending is what writing f would end: that row and its line ("" when f ends none). The row is a stale row's target, else a key
+// row's slot; a mixed row (a checker's block passes no shape check) is written in its other form, so its `stale` is no target.
+func (r *runner) ending(f fact) (old knowledge.Entry, line string) {
 	switch {
 	case f.ends():
-		old, line = knowledge.Ending(r.s, f.stale, "", "")
+		return knowledge.Ending(r.s, f.stale, "", "")
 	case f.key != "":
-		old, line = knowledge.Ending(r.s, "", f.key, f.scope)
+		return knowledge.Ending(r.s, "", f.key, f.scope)
 	}
-	_, _, hers = knowledge.Cited(old.Source)
-	return line, hers, hers && old.Text == f.value
+	return old, ""
 }
 
 // factReason is why a row is not written ("" when it may be): empty, a secret, a duplicate of a live row. Size, their answer

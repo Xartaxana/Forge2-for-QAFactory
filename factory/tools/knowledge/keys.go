@@ -115,6 +115,7 @@ var Answers func(s local.Store, task string, n int) (AnsweredQuestion, error)
 // AnsweredQuestion is a question's replies in order; the key and options of an old question file are not read (r7 item 1).
 type AnsweredQuestion struct {
 	Replies []string
+	Open    bool // its request has not ended; false also when that cannot be read
 }
 
 func checkKeys(s local.Store, d *document) error {

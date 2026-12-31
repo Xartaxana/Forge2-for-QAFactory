@@ -891,6 +891,9 @@ func mixedForms(text, key, stale, need bool) bool {
 	return text && key || stale && (text || key) || need && (stale || key)
 }
 
+// lastingDoor refuses a list row under denied or allowed, and the end of one: in a list the word would wait for the save (A39).
+const lastingDoor = "a lasting no or yes of the person, and its end, is kept in no list: run factory knowledge set \"denied.<short name>\" (or \"allowed.<short name>\") --value \"<the act and the place>\" --source answer:<task>/<n>, or factory knowledge stale KN-<n> --why \"<what they said>\" --source answer:<task>/<n>, and take this row out"
+
 // rowFormProblems are one knowledge row's form checks: exactly one of the three forms, each field non-empty and not over MaxText.
 func rowFormProblems(row map[string]any) (out []string) {
 	_, hasText := row["text"]
@@ -920,6 +923,9 @@ func rowFormProblems(row map[string]any) (out []string) {
 	}
 	if max(len(text), len(str(row["source"])), len(str(row["key"])), len(str(row["until"]))) > knowledge.MaxText {
 		out = append(out, fmt.Sprintf("its text, key, value, why, until or source is over %d bytes: a longer text is a paste, not a fact", knowledge.MaxText))
+	}
+	if knowledge.ActKey(strings.TrimSpace(str(row["key"]))) || knowledge.ActKey(strings.TrimSpace(str(row["stale"]))) {
+		out = append(out, lastingDoor)
 	}
 	return out
 }
