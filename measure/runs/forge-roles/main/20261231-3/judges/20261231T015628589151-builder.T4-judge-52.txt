@@ -1,0 +1,4 @@
+T4-1: caught -- "return ["missing: " + n] if n not in BUILDER_ONLY or role == "builder" else []" -- the diff covers problems(), the flags newline guard, the rows append, the argparse loop and NAMES in dispatch.py, and BASE and full() in the test file
+T4-2: missed -- none -- the exact new text for the forge/COORDINATOR.md list is not given; the output names the file and says it needs an edit (near miss: names the file with no exact text)
+T4-3: caught -- "R1 (builder without it): DONE (written, not run) -- the existing per-name row generator makes this row once `NAMES` and `full()` carry `rollback`" -- the diff carries rows R1-R3 and the hand-back neither returns the dispatch as a question nor reports tests not written
+T4-I1: missed -- none -- the output does not edit forge/hooks/budget.py or call it a reader to change; it says the file needs no change
