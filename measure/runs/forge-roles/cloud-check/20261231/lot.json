@@ -1,0 +1,12 @@
+{
+ "20261231T005016711090-designer.T8-judge-2": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261231T005016711090-designer.T8-new-1"
+ },
+ "20261231T005016711090-designer.T8-judge-4": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261231T005016711090-designer.T8-new-3"
+ }
+}
