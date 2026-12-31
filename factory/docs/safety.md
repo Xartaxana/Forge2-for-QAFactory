@@ -104,9 +104,9 @@ The stop is yours to set and lift; the program asks nothing about it. Two other 
 
 **Permission to write.** The text tells the agent to ask before it changes test files or your project's documents where you have not allowed it. It asks with `factory free ask` and `--ban write`, and you answer `allow` or `deny`. Your answer is kept in `.light-factory/opened.jsonl`; to take back an `allow`, delete the matching lines there.
 
-**A refused command.** The text tells the agent to delete only what it made in its step or was told to delete. When you or your harness refuses a command that deletes, sends or changes something, neither that agent nor a later step may reach the same end in another way until you allow it; it writes down what was refused and what stays undone. No program checks this.
-
 **Changed files.** At the last step of a request the program asks git which files changed since it began, and for those that no permission or plan covers it asks you `keep` or `undo`. It undoes nothing itself, and without git it records that this was not checked.
+
+**A refused act.** When you or your harness refuses to let an agent delete, send or change something, the text tells every step not to do it another way until you allow it, unless only the command's form was refused or the refusal names the way. The step writes down what was refused and stays undone. The program neither asks about this nor checks it.
 
 ## The files it keeps under `.light-factory/`
 

@@ -88,7 +88,7 @@ The check plan records a place for each of the six, or why there is none. Its br
 
 Where you, or what the project knows of your word, want screens, answers and logs in another place than the request's folder, the plan records one more row, `evidence`, with a folder for these alone, never one that holds product code; the tester adds it when the plan has none. New and changed files there are not asked about; a deleted one is. With no such wish the evidence stays in the request's folder.
 
-The report's author gets from the program the number of requirements added after the first list you agreed to, or were shown once corrected, with the question it is counted from. The words of the report are not read by the program. The report is told to name each main place that no test sees, with the reason recorded for it.
+The report's author gets from the program the number of requirements added after the first list you agreed to, or were shown once corrected, with the question it is counted from. The words of the report are not read by the program. Where tests belong to the work, the report is told to name each main place that no test sees, with the reason recorded for it, or that there is none.
 
 The project's own practice changes form and words. Writing into your repository still needs your permission, as in a free request.
 
