@@ -1,0 +1,55 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="6" failures="2" errors="0" skipped="1" time="64.817" timestamp="2026-12-31T05:17:09" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.AutoReadMarkTest" tests="3" failures="1" errors="0" skipped="1" time="20.744" timestamp="2026-12-31T05:17:09" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="workAddressWithNextChapterLinkIsNotMarked" classname="com.example.ao3_wrapper.AutoReadMarkTest" time="0.062">
+      <skipped />
+    </testcase>
+    <testcase name="lastChapterIsMarkedAndKeepsNoteAndTags" classname="com.example.ao3_wrapper.AutoReadMarkTest" time="12.286" />
+    <testcase name="oneScreenLastChapterIsMarked" classname="com.example.ao3_wrapper.AutoReadMarkTest" time="8.396">
+      <failure>java.lang.AssertionError:
+Then 6: a last chapter that fits one screen becomes Read, got null
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.AutoReadMarkTest.oneScreenLastChapterIsMarked(AutoReadTest.kt:68)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.AutoReadNeverReplacesRatingTest" tests="1" failures="0" errors="0" skipped="0" time="21.35" timestamp="2026-12-31T05:17:09" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="anExistingRatingStays" classname="com.example.ao3_wrapper.AutoReadNeverReplacesRatingTest" time="21.35" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RemovedRatingStaysRemovedTest" tests="1" failures="1" errors="0" skipped="0" time="16.715" timestamp="2026-12-31T05:17:09" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="removedRatingDoesNotComeBackAtTheEnd" classname="com.example.ao3_wrapper.RemovedRatingStaysRemovedTest" time="16.715">
+      <failure>java.lang.AssertionError:
+Then 3: an automatic rating, removed, after reload and scroll to the end: expected &lt;null&gt;, got &lt;READ&gt;
+Then 3: a chosen rating, with a note, removed, after reload and scroll to the end: expected &lt;null&gt;, got &lt;READ&gt;
+Then 3: a chosen rating, nothing else, removed, after reload and scroll to the end: expected &lt;null&gt;, got &lt;READ&gt;
+Then 3: cleared by Clear all ratings, with a note, after reload and scroll to the end: expected &lt;null&gt;, got &lt;READ&gt;
+Then 3: cleared by Clear all ratings, nothing else, after reload and scroll to the end: expected &lt;null&gt;, got &lt;READ&gt;
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.RemovedRatingStaysRemovedTest.removedRatingDoesNotComeBackAtTheEnd(AutoReadTest.kt:153)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.PersonalTagsOnListingTest" tests="1" failures="0" errors="0" skipped="0" time="3.59" timestamp="2026-12-31T05:17:09" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="highlightAndTagButton" classname="com.example.ao3_wrapper.PersonalTagsOnListingTest" time="3.59" />
+  </testsuite>
+</testsuites>

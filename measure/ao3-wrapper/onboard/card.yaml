@@ -29,7 +29,7 @@ env:                              # RUN-INSTRUCTIONS section 3; past run, 24.11.
   KEYSTORE: 'C:\QAFactory\android-stand\debug.keystore'
   PATH: 'C:\QAFactory\android-stand\sdk\platform-tools;C:\QAFactory\android-stand\jdk\bin;{env:PATH}'
   PYTHONUNBUFFERED: "1"
-  CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: "3600000"   # the default cut a run (measure/free-path/LOCAL-1/runbook.md)
+  CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: "14400000"  # the default and one hour each cut a run (measure/free-path/LOCAL-1/runbook.md, measure/runs/20261230-ao3-1)
 model: claude-sonnet-5-6             # the exact id the harness reports; the past run's alias cannot pass the model check
 profile: claude-code
 factory_mode: live                   # a stop waits for the operator

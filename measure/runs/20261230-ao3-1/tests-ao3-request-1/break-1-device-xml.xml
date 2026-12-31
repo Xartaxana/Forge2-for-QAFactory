@@ -1,0 +1,73 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="7" failures="5" errors="0" skipped="0" time="49.819" timestamp="2026-12-31T05:26:36" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.RatingFlowTest" tests="7" failures="5" errors="0" skipped="0" time="47.585" timestamp="2026-12-31T05:26:36" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="removingRating_withNothingElse_deletesTheRow" classname="com.example.ao3_wrapper.RatingFlowTest" time="2.185" />
+    <testcase name="savingAndRemovingANote_onARatedWork_keepsTheRating" classname="com.example.ao3_wrapper.RatingFlowTest" time="7.18">
+      <failure>java.lang.AssertionError: rating after all note actions expected:&lt;READ&gt; but was:&lt;null&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingFlowTest.then$lambda$1(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest$$ExternalSyntheticLambda0.call(D8$$SyntheticClass:0)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at com.example.ao3_wrapper.RatingFlowTest.then(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest.savingAndRemovingANote_onARatedWork_keepsTheRating(RatingFlowTest.kt:176)
+</failure>
+    </testcase>
+    <testcase name="removingRating_keepsNoteAndTags" classname="com.example.ao3_wrapper.RatingFlowTest" time="1.391" />
+    <testcase name="closingThePanel_keepsTheTypedNote_onARatedWork" classname="com.example.ao3_wrapper.RatingFlowTest" time="3.403">
+      <failure>java.lang.AssertionError: rating after closing the panel expected:&lt;READ&gt; but was:&lt;null&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingFlowTest.then$lambda$1(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest$$ExternalSyntheticLambda0.call(D8$$SyntheticClass:0)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at com.example.ao3_wrapper.RatingFlowTest.then(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest.closingThePanel_keepsTheTypedNote_onARatedWork(RatingFlowTest.kt:269)
+</failure>
+    </testcase>
+    <testcase name="listingMetadata_carriesRatingNoteAndTags" classname="com.example.ao3_wrapper.RatingFlowTest" time="2.988">
+      <failure>java.lang.AssertionError: ratings for the page expected:&lt;{1001=DISLIKE}&gt; but was:&lt;{}&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingFlowTest.then$lambda$1(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest$$ExternalSyntheticLambda0.call(D8$$SyntheticClass:0)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at com.example.ao3_wrapper.RatingFlowTest.then(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest.listingMetadata_carriesRatingNoteAndTags(RatingFlowTest.kt:402)
+</failure>
+    </testcase>
+    <testcase name="removingOneOfTwoTags_keepsTheOther" classname="com.example.ao3_wrapper.RatingFlowTest" time="2.254">
+      <failure>java.lang.AssertionError: rating after a tag edit expected:&lt;READ&gt; but was:&lt;null&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingFlowTest.then$lambda$1(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest$$ExternalSyntheticLambda0.call(D8$$SyntheticClass:0)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at com.example.ao3_wrapper.RatingFlowTest.then(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest.removeTagAndExpect(RatingFlowTest.kt:208)
+at com.example.ao3_wrapper.RatingFlowTest.removingOneOfTwoTags_keepsTheOther(RatingFlowTest.kt:194)
+</failure>
+    </testcase>
+    <testcase name="ratingAnUnratedWork_storesEachRatingWithTheWorkDetails" classname="com.example.ao3_wrapper.RatingFlowTest" time="28.184">
+      <failure>java.lang.AssertionError: stored rating after tapping Dislike expected:&lt;DISLIKE&gt; but was:&lt;null&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingFlowTest.then$lambda$1(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest$$ExternalSyntheticLambda0.call(D8$$SyntheticClass:0)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at com.example.ao3_wrapper.RatingFlowTest.then(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest.ratingAnUnratedWork_storesEachRatingWithTheWorkDetails(RatingFlowTest.kt:142)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

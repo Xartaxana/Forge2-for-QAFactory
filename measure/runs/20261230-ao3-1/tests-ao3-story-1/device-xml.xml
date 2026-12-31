@@ -1,0 +1,301 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="25" failures="17" errors="0" skipped="0" time="414.411" timestamp="2026-12-31T05:11:33" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.AutoReadTest" tests="1" failures="1" errors="0" skipped="0" time="0.157" timestamp="2026-12-31T05:11:33" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="initializationError" classname="com.example.ao3_wrapper.AutoReadTest" time="0.157">
+      <failure>java.lang.RuntimeException: Failed loading specified test class 'com.example.ao3_wrapper.AutoReadTest'
+at androidx.test.internal.runner.DirectTestLoader.doCreateRunner(DirectTestLoader.java:50)
+at androidx.test.internal.runner.TestLoader.getRunnersFor(TestLoader.java:64)
+at androidx.test.internal.runner.TestRequestBuilder.build(TestRequestBuilder.java:842)
+at androidx.test.runner.AndroidJUnitRunner.buildRequest(AndroidJUnitRunner.java:672)
+at androidx.test.runner.AndroidJUnitRunner.onStart(AndroidJUnitRunner.java:453)
+at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2597)
+Caused by: java.lang.ClassNotFoundException: com.example.ao3_wrapper.AutoReadTest
+at java.lang.Class.classForName(Native Method)
+at java.lang.Class.forName(Class.java:597)
+at androidx.test.internal.runner.DirectTestLoader.doCreateRunner(DirectTestLoader.java:44)
+... 5 more
+Caused by: java.lang.ClassNotFoundException: Didn't find class "com.example.ao3_wrapper.AutoReadTest" on path: DexPathList[[zip file "/data/app/~~4i41Brk2ftqiRgs1iDLi_A==/com.example.ao3_wrapper.test-OuA_tjs0nP1pQvd9tcmTWA==/base.apk", zip file "/data/app/~~dbp2d-ZXq54T2ErvTvH_lw==/com.example.ao3_wrapper-6FoF5stdaWwC7mQb32uvEg==/base.apk"],nativeLibraryDirectories=[/data/app/~~4i41Brk2ftqiRgs1iDLi_A==/com.example.ao3_wrapper.test-OuA_tjs0nP1pQvd9tcmTWA==/lib/x86_64, /data/app/~~dbp2d-ZXq54T2ErvTvH_lw==/com.example.ao3_wrapper-6FoF5stdaWwC7mQb32uvEg==/lib/x86_64, /data/app/~~4i41Brk2ftqiRgs1iDLi_A==/com.example.ao3_wrapper.test-OuA_tjs0nP1pQvd9tcmTWA==/base.apk!/lib/x86_64, /data/app/~~dbp2d-ZXq54T2ErvTvH_lw==/com.example.ao3_wrapper-6FoF5stdaWwC7mQb32uvEg==/base.apk!/lib/x86_64, /system/lib64, /system_ext/lib64]]
+at dalvik.system.BaseDexClassLoader.findClass(BaseDexClassLoader.java:259)
+at java.lang.ClassLoader.loadClass(ClassLoader.java:637)
+at java.lang.ClassLoader.loadClass(ClassLoader.java:573)
+... 8 more
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.ClearAllRatingsKeepsNotesTagsFilesTest" tests="1" failures="1" errors="0" skipped="0" time="1.802" timestamp="2026-12-31T05:11:33" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="clearAllRatingsRemovesOnlyTheRatings" classname="com.example.ao3_wrapper.ClearAllRatingsKeepsNotesTagsFilesTest" time="1.802">
+      <failure>java.lang.AssertionError: Clear all ratings:
+note of work 1 (rated) is kept: expected &lt;note of 1&gt;, got &lt;null&gt;
+note of work 3 (unrated) is kept: expected &lt;note of 3&gt;, got &lt;null&gt;
+tags of work 1 (rated) are kept: expected &lt;[tag1]&gt;, got &lt;null&gt;
+tags of work 4 (unrated) are kept: expected &lt;[tag4]&gt;, got &lt;null&gt;
+download record of work 1 is kept: expected &lt;/data/user/0/com.example.ao3_wrapper/cache/clear-all-1240341458277151540.html&gt;, got &lt;null&gt;
+reading position of work 2 is kept: expected &lt;40&gt;, got &lt;null&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at com.example.ao3_wrapper.ClearAllRatingsKeepsNotesTagsFilesTest$clearAllRatingsRemovesOnlyTheRatings$1.invokeSuspend(ClearAllRatingsKeepsNotesTagsFilesTest.kt:82)
+at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:94)
+at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:70)
+at kotlinx.coroutines.BuildersKt.runBlocking(Unknown Source:1)
+at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:48)
+at kotlinx.coroutines.BuildersKt.runBlocking$default(Unknown Source:1)
+at com.example.ao3_wrapper.ClearAllRatingsKeepsNotesTagsFilesTest.clearAllRatingsRemovesOnlyTheRatings(ClearAllRatingsKeepsNotesTagsFilesTest.kt:53)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.FandomFilterOffersDislikedFandomsTest" tests="1" failures="1" errors="0" skipped="0" time="4.701" timestamp="2026-12-31T05:11:33" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="filterOffersEveryRatedFandom" classname="com.example.ao3_wrapper.FandomFilterOffersDislikedFandomsTest" time="4.701">
+      <failure>java.lang.AssertionError:
+Then 2: the fandom only Disliked works have is offered, got [Liked only, Shared]
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.FandomFilterOffersDislikedFandomsTest.filterOffersEveryRatedFandom(FandomFilterOffersDislikedFandomsTest.kt:27)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.HideAndDimBridgeTest" tests="1" failures="0" errors="0" skipped="0" time="25.607" timestamp="2026-12-31T05:11:33" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="hiddenRatingHidesOrDims" classname="com.example.ao3_wrapper.HideAndDimBridgeTest" time="25.607" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.KudosOnlyOnTransitionTest" tests="1" failures="0" errors="0" skipped="0" time="139.358" timestamp="2026-12-31T05:11:33" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="clickOnlyOnBecomingFavoriteOrKudosed" classname="com.example.ao3_wrapper.KudosOnlyOnTransitionTest" time="139.358" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.ListingRatingWritesRowTest" tests="1" failures="0" errors="0" skipped="0" time="0.666" timestamp="2026-12-31T05:11:33" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="tapStoresOneRatingWithCardData" classname="com.example.ao3_wrapper.ListingRatingWritesRowTest" time="0.666" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.PanelDoesNotResurrectRatingTest" tests="1" failures="1" errors="0" skipped="0" time="59.396" timestamp="2026-12-31T05:11:33" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="removedRatingStaysRemoved" classname="com.example.ao3_wrapper.PanelDoesNotResurrectRatingTest" time="59.396">
+      <failure>java.lang.AssertionError:
+Then 1: after Clear all ratings the panel still shows a selected rating ((i) collapse)
+Then 1: after Clear all ratings the panel still shows a selected rating ((ii) type a note and collapse)
+Then 2: rating after Clear all ratings then (ii) type a note and collapse: expected &lt;null&gt;, got &lt;SAVE&gt;
+Then 1: after Clear all ratings the panel still shows a selected rating ((iii) Save note)
+Then 2: rating after Clear all ratings then (iii) Save note: expected &lt;null&gt;, got &lt;SAVE&gt;
+Then 1: after Library Delete work the panel still shows a selected rating ((i) collapse)
+Then 1: after Library Delete work the panel still shows a selected rating ((ii) type a note and collapse)
+Then 2: rating after Library Delete work then (ii) type a note and collapse: expected &lt;null&gt;, got &lt;SAVE&gt;
+Then 1: after Library Delete work the panel still shows a selected rating ((iii) Save note)
+Then 2: rating after Library Delete work then (iii) Save note: expected &lt;null&gt;, got &lt;SAVE&gt;
+Then 2: note after removal from a listing tab then (ii) type a note and collapse: expected &lt;typed after&gt;, got &lt;null&gt;
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.PanelDoesNotResurrectRatingTest.removedRatingStaysRemoved(PanelDoesNotResurrectRatingTest.kt:76)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.PanelFirstRatingAfterReadingKeepsMetadataTest" tests="1" failures="1" errors="0" skipped="0" time="13.879" timestamp="2026-12-31T05:11:33" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="metadataStoredWhateverCameBeforeTheFirstRating" classname="com.example.ao3_wrapper.PanelFirstRatingAfterReadingKeepsMetadataTest" time="13.879">
+      <failure>java.lang.AssertionError:
+Then 5: (b) rated after reading part of the work: fandoms: expected &lt;[Fandom One, Fandom Two]&gt;, got &lt;null&gt;
+Then 5: (b) rated after reading part of the work: word count: expected &lt;12345&gt;, got &lt;null&gt;
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.PanelFirstRatingAfterReadingKeepsMetadataTest.metadataStoredWhateverCameBeforeTheFirstRating(PanelFirstRatingAfterReadingKeepsMetadataTest.kt:45)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.PanelSavesTypedNoteOnCloseTest" tests="4" failures="4" errors="0" skipped="0" time="62.739" timestamp="2026-12-31T05:11:33" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="switchingToAnotherWorkTab" classname="com.example.ao3_wrapper.PanelSavesTypedNoteOnCloseTest" time="6.376">
+      <failure>java.lang.AssertionError:
+Then 3: rating of the work the note was typed on: expected &lt;LIKE&gt;, got &lt;PENDING&gt;
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.PanelSavesTypedNoteOnCloseTest.switchingToAnotherWorkTab(PanelSavesTypedNoteOnCloseTest.kt:85)
+</failure>
+    </testcase>
+    <testcase name="ratedWork" classname="com.example.ao3_wrapper.PanelSavesTypedNoteOnCloseTest" time="22.133">
+      <failure>java.lang.AssertionError:
+Then 1: rating after opening another work: expected &lt;LIKE&gt;, got &lt;PENDING&gt;
+Then 5: erased note, rating LIKE, after opening another work: expected &lt;null&gt;, got &lt;saved note&gt;
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.PanelSavesTypedNoteOnCloseTest.ratedWork(PanelSavesTypedNoteOnCloseTest.kt:93)
+</failure>
+    </testcase>
+    <testcase name="unratedWork" classname="com.example.ao3_wrapper.PanelSavesTypedNoteOnCloseTest" time="21.21">
+      <failure>java.lang.AssertionError:
+Then 2: note after collapsing the panel: expected &lt;typed note&gt;, got &lt;null&gt;
+Then 2: note after switching to Library: expected &lt;typed note&gt;, got &lt;null&gt;
+Then 2: rating after opening another work: expected &lt;null&gt;, got &lt;PENDING&gt;
+Then 5: erased note, rating null, after collapsing the panel: expected &lt;null&gt;, got &lt;saved note&gt;
+Then 5: erased note, rating null, after switching to Library: expected &lt;null&gt;, got &lt;saved note&gt;
+Then 5: erased note, rating null, after opening another work: expected &lt;null&gt;, got &lt;saved note&gt;
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.PanelSavesTypedNoteOnCloseTest.unratedWork(PanelSavesTypedNoteOnCloseTest.kt:101)
+</failure>
+    </testcase>
+    <testcase name="tagTypedWithoutAdd" classname="com.example.ao3_wrapper.PanelSavesTypedNoteOnCloseTest" time="13.02">
+      <failure>java.lang.AssertionError:
+Then 4: tag after collapsing the panel: expected &lt;[typed tag]&gt;, got &lt;null&gt;
+Then 4: tag after switching to Library: expected &lt;[typed tag]&gt;, got &lt;null&gt;
+Then 4: tag after opening another work: expected &lt;[typed tag]&gt;, got &lt;null&gt;
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.PanelSavesTypedNoteOnCloseTest.tagTypedWithoutAdd(PanelSavesTypedNoteOnCloseTest.kt:110)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.PersonalTagsTest" tests="5" failures="2" errors="0" skipped="0" time="32.243" timestamp="2026-12-31T05:11:33" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="tagsSurviveDeselectRerateAndAdd" classname="com.example.ao3_wrapper.PersonalTagsTest" time="6.826" />
+    <testcase name="unratedWorkShowsItsSavedTags" classname="com.example.ao3_wrapper.PersonalTagsTest" time="3.248" />
+    <testcase name="tagsSurviveDeselectAndRerateInTheOpenPanel" classname="com.example.ao3_wrapper.PersonalTagsTest" time="6.19">
+      <failure>java.lang.AssertionError:
+Then 5: panel: tap off, re-rate, add: expected &lt;[first, second, third]&gt;, got &lt;[third]&gt;
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.PersonalTagsTest.tagsSurviveDeselectAndRerateInTheOpenPanel(PersonalTagsTest.kt:103)
+</failure>
+    </testcase>
+    <testcase name="addDuplicateBlankAndRemoveOne" classname="com.example.ao3_wrapper.PersonalTagsTest" time="10.588" />
+    <testcase name="removingTheLastTag" classname="com.example.ao3_wrapper.PersonalTagsTest" time="5.391">
+      <failure>java.lang.AssertionError:
+Then 6: the last tag is removed, got [only]
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.PersonalTagsTest.removingTheLastTag(PersonalTagsTest.kt:65)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingMenuOffersFiveRatingsTest" tests="1" failures="0" errors="0" skipped="0" time="4.064" timestamp="2026-12-31T05:11:33" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="fiveRatingsEachSendingItsOwnValue" classname="com.example.ao3_wrapper.RatingMenuOffersFiveRatingsTest" time="4.064" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RemoveRatingKeepsOtherStateTest" tests="2" failures="2" errors="0" skipped="0" time="1.239" timestamp="2026-12-31T05:11:33" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="fromThePanel" classname="com.example.ao3_wrapper.RemoveRatingKeepsOtherStateTest" time="0.613">
+      <failure>java.lang.AssertionError:
+Then 6: reading position kept: expected &lt;40&gt;, got &lt;null&gt;
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.RemoveRatingKeepsOtherStateTest.run(RemoveRatingKeepsOtherStateTest.kt:41)
+at com.example.ao3_wrapper.RemoveRatingKeepsOtherStateTest.fromThePanel(RemoveRatingKeepsOtherStateTest.kt:19)
+</failure>
+    </testcase>
+    <testcase name="fromTheSheet" classname="com.example.ao3_wrapper.RemoveRatingKeepsOtherStateTest" time="0.626">
+      <failure>java.lang.AssertionError:
+Then 6: reading position kept: expected &lt;40&gt;, got &lt;null&gt;
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.RemoveRatingKeepsOtherStateTest.run(RemoveRatingKeepsOtherStateTest.kt:41)
+at com.example.ao3_wrapper.RemoveRatingKeepsOtherStateTest.fromTheSheet(RemoveRatingKeepsOtherStateTest.kt:12)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.NoteSavedAndErasedTest" tests="1" failures="0" errors="0" skipped="0" time="8.177" timestamp="2026-12-31T05:11:33" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="saveKeepAndEraseANote" classname="com.example.ao3_wrapper.NoteSavedAndErasedTest" time="8.177" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.ErasedNoteIsDeletedTest" tests="1" failures="1" errors="0" skipped="0" time="7.542" timestamp="2026-12-31T05:11:33" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="allCharactersDeletedAndSavedOnUnratedWork" classname="com.example.ao3_wrapper.ErasedNoteIsDeletedTest" time="7.542">
+      <failure>java.lang.AssertionError:
+Then 6: unrated, nothing else: the row is removed: expected &lt;null&gt;, got &lt;WorkRating(ao3Id=1, title=Title 1, author=Author 1, url=http://fixture.invalid/works/1, rating=null, timestamp=1, fandoms=null, wordCount=null, comment=old one, downloadPath=null, tags=null, readProgressUrl=null, readProgressPercent=null, readProgressChapter=null, readProgressChapterTotal=null, readProgressAt=null, sendRequestedAt=null, sendHandledAt=null)&gt;
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.ErasedNoteIsDeletedTest.allCharactersDeletedAndSavedOnUnratedWork(NoteTests.kt:106)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingSheetSavesTypedNoteOnDismissTest" tests="2" failures="2" errors="0" skipped="0" time="43.112" timestamp="2026-12-31T05:11:33" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="librarySheet" classname="com.example.ao3_wrapper.RatingSheetSavesTypedNoteOnDismissTest" time="10.44">
+      <failure>java.lang.AssertionError:
+Then 3: Library sheet closed by Back: expected &lt;typed in Library&gt;, got &lt;null&gt;
+Then 6: note erased in the Library sheet, closed by Back: expected &lt;null&gt;, got &lt;saved note&gt;
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.RatingSheetSavesTypedNoteOnDismissTest.librarySheet(RatingSheetDismissTests.kt:93)
+</failure>
+    </testcase>
+    <testcase name="listingSheet" classname="com.example.ao3_wrapper.RatingSheetSavesTypedNoteOnDismissTest" time="32.672">
+      <failure>java.lang.AssertionError:
+Then 1: new note, rating LIKE, closed by scrim: expected &lt;typed note&gt;, got &lt;null&gt;
+Then 1: edited note, rating LIKE, closed by scrim: expected &lt;typed note&gt;, got &lt;saved note&gt;
+Then 1: new note, rating LIKE, closed by Back: expected &lt;typed note&gt;, got &lt;null&gt;
+Then 1: edited note, rating LIKE, closed by Back: expected &lt;typed note&gt;, got &lt;saved note&gt;
+Then 6: erased note, rating LIKE, closed by scrim: expected &lt;null&gt;, got &lt;saved note&gt;
+Then 2: new note, rating null, closed by scrim: expected &lt;typed note&gt;, got &lt;null&gt;
+Then 2: edited note, rating null, closed by scrim: expected &lt;typed note&gt;, got &lt;saved note&gt;
+Then 2: new note, rating null, closed by Back: expected &lt;typed note&gt;, got &lt;null&gt;
+Then 2: edited note, rating null, closed by Back: expected &lt;typed note&gt;, got &lt;saved note&gt;
+Then 6: erased note, rating null, closed by scrim: expected &lt;null&gt;, got &lt;saved note&gt;
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.RatingSheetSavesTypedNoteOnDismissTest.listingSheet(RatingSheetDismissTests.kt:54)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingSheetKeepsTypedTagTest" tests="1" failures="1" errors="0" skipped="0" time="6.541" timestamp="2026-12-31T05:11:33" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="tagTypedWithoutAdd" classname="com.example.ao3_wrapper.RatingSheetKeepsTypedTagTest" time="6.541">
+      <failure>java.lang.AssertionError:
+Then 5: tag after closing the listing sheet: expected &lt;[typed tag]&gt;, got &lt;null&gt;
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.RatingSheetKeepsTypedTagTest.tagTypedWithoutAdd(RatingSheetDismissTests.kt:118)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

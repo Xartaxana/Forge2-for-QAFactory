@@ -12,6 +12,11 @@ By the Lead, 29.12.2026, 20:50Z to 21:20Z; no paid run, no other timed run. Clon
 | M4, card 5 of the truth table | all five hide switches off, no filter, one work rated Dislike | the notice "Some works may be hidden by your visibility settings" is **not shown** and the rated work stays in the list; with `hide_disliked` on again the work is gone and the notice is there. The switches were set in the application's settings file before its start; a switch turned while a page is open was not tried |
 | M5 | `prepare` and `launch --dry-run` of both factory cards on package main-6b with the empty knowledge store | exit 0 each, about 10 s each; no `--mcp-config` in the command; ADB, JAVA_HOME, ANDROID_HOME, ANDROID_SDK_ROOT, KEYSTORE in the environment; the command's page is in `.claude/skills`; the prompts begin `/qa-story` and `/qa-factory` and their common part has one fingerprint. The copied cards and the run folders are removed |
 
+**The emulator runs without its window (30.12.2026).** With a window it hung in its first two minutes in 5 starts of 5 while the
+Windows screen was locked (LogonUI running); the proxy variables were ruled out by a start without them. Without a window it booted
+in 124 s with software graphics and in 128 s on the host's graphics card. `stand.ps1` and `clean.ps1` therefore start it with
+`-no-window -gpu host`, alike for the onboarding, the three runs and the checks after them.
+
 What the screen reader of the emulator (`uiautomator dump`) sees: the application's own controls only, not the page inside the WebView; the listing is judged by a screenshot.
 
 For N5: one broken build costs one `assembleDebug` (much less than the first 370 s once the caches are warm; not measured apart) and one device run of 20 to 100 s plus the arm's own tests.

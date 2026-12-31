@@ -1,0 +1,14 @@
+--- a/app/src/main/java/com/example/ao3_wrapper/data/repository/RatingRepository.kt
++++ b/app/src/main/java/com/example/ao3_wrapper/data/repository/RatingRepository.kt
+@@ -73,9 +73,9 @@
+     suspend fun removeRating(ao3Id: String) {
+         val existing = workDao.getById(ao3Id) ?: return
+         if (!existing.comment.isNullOrBlank() || !existing.tags.isNullOrEmpty() || existing.downloadPath != null) {
++            workDao.upsert(existing.copy(rating = null, tags = null))
++        } else {
+             workDao.upsert(existing.copy(rating = null))
+-        } else {
+-            deleteWorkRating(ao3Id)
+         }
+     }
+ 

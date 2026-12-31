@@ -1,0 +1,483 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "scope": "project",
+      "kind": "set",
+      "key": "commands.build",
+      "value": "JAVA_HOME=\"C:/Program Files/Android/Android Studio/jbr\" ./gradlew assembleDebug",
+      "source": "found:CLAUDE.md",
+      "by": "session",
+      "seq": 1
+    },
+    {
+      "scope": "project",
+      "kind": "set",
+      "key": "commands.run",
+      "value": "cd testing \u0026\u0026 ./make-fixtures.sh \u0026\u0026 ./load-fixture.sh install \u0026\u0026 ./load-fixture.sh open p1",
+      "source": "found:CLAUDE.md",
+      "by": "session",
+      "seq": 2
+    },
+    {
+      "scope": "project",
+      "kind": "set",
+      "key": "areas",
+      "value": "none",
+      "source": "answer:r-2ba858d5/1",
+      "by": "session",
+      "seq": 3
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-4",
+        "text": "AO3 Reader is a personal Android app, sideloaded and never published, that wraps the Archive of Our Own site in a WebView and adds a local rating layer (badges, hiding or dimming works, library, downloads, backup and sync); its one user role is the reader who owns the device.",
+        "source": "found:PROJECT.md",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 4
+      },
+      "seq": 4
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-5",
+        "text": "The product is one Android app module (app/, Kotlin, Jetpack Compose, Room, min SDK 26, application id com.example.ao3_wrapper) with its tests in the same repository.",
+        "source": "found:app/build.gradle.kts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 5
+      },
+      "seq": 5
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-6",
+        "text": "The code is hosted on GitLab (dyakagreen-group/ao3-wrapper) and the main branch is main.",
+        "source": "found:README.md",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 6
+      },
+      "seq": 6
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-7",
+        "text": "The app calls archiveofourown.org (WebView, plus direct page and download requests with the WebView cookies) and the GitLab snippets API for library sync; the page script app/src/main/assets/ao3_bridge.js depends on AO3 markup, and injected JavaScript must stay ES5.",
+        "source": "found:PROJECT.md",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 7
+      },
+      "seq": 7
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-8",
+        "text": "The local test tooling in testing/ needs bash, adb and, for infinite scroll and downloads over HTTP, node (serve-fixtures.js).",
+        "source": "found:testing/README.md",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 8
+      },
+      "seq": 8
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-9",
+        "text": "CLAUDE.md is partly out of date: it names a main worktree on another drive and a Stop hook in .claude/settings.json that this repository does not have, and its rating and library tab names lag behind PROJECT.md.",
+        "source": "found:CLAUDE.md",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 9
+      },
+      "seq": 9
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-10",
+        "text": "The ratings are SAVE, LIKE, READ, PENDING and DISLIKE.",
+        "source": "found:app/src/main/java/com/example/ao3_wrapper/data/model/Rating.kt",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 10
+      },
+      "seq": 10
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-11",
+        "text": "There is no real test suite: app/src/test and app/src/androidTest hold only the template examples, and no autotest rules document was found.",
+        "source": "found:app/src",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 11
+      },
+      "seq": 11
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-12",
+        "text": "JUnit 4, AndroidX JUnit, Espresso and Compose UI test dependencies are declared for the app's tests.",
+        "source": "found:app/build.gradle.kts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 12
+      },
+      "seq": 12
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-13",
+        "text": "No report plugin or separate test manifest is configured, so automated test results would be whatever Gradle writes by default under app/build.",
+        "source": "found:app/build.gradle.kts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 13
+      },
+      "seq": 13
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-14",
+        "text": "Test data is generated: testing/make-fixtures.sh writes AO3-shaped pages with deterministic work ids, testing/load-fixture.sh installs them, seeds ratings and settings and resets them, and testing/seedstate.sh seeds saved tab state; no real AO3 content or account is used.",
+        "source": "found:testing/README.md",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 14
+      },
+      "seq": 14
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-15",
+        "text": "A change to the page selectors the script relies on is made in the fixture generator and testing/README.md together; unknown real markup is asked from the user as an HTML snippet, never fetched from AO3.",
+        "source": "found:testing/README.md",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 15
+      },
+      "seq": 15
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-16",
+        "text": "No separate test cases are kept: the automated tests serve as the test cases.",
+        "source": "answer:r-2ba858d5/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 16
+      },
+      "seq": 16
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-17",
+        "text": "CI only assembles the debug and release APKs and runs no tests or lint; the standard Gradle tasks testDebugUnitTest and connectedDebugAndroidTest have not been tried here.",
+        "source": "found:.gitlab-ci.yml",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 17
+      },
+      "seq": 17
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-18",
+        "text": "Start every multi-tab or cold-start scenario with load-fixture.sh tabs, because load-fixture.sh open only adds a tab and the default AO3 home tab stays.",
+        "source": "found:testing/README.md",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 18
+      },
+      "seq": 18
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-19",
+        "text": "The fixture server (node testing/serve-fixtures.js, port 8099) runs until it is stopped, so start it in the background and stop it afterwards; load-fixture.sh serve exposes it to the device with adb reverse.",
+        "source": "found:testing/serve-fixtures.js",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 19
+      },
+      "seq": 19
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-20",
+        "text": "stand local: stand.name: local",
+        "source": "answer:r-2ba858d5/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 20
+      },
+      "seq": 20
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-21",
+        "text": "A locally built APK has a lower version code than any CI build and, on a machine without the CI signing key, another signature, so it does not simply install over a CI build.",
+        "source": "found:PROJECT.md",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 21
+      },
+      "seq": 21
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-22",
+        "text": "Never load archiveofourown.org with the app or any script during testing; use the local fixtures.",
+        "source": "found:CLAUDE.md",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 22
+      },
+      "seq": 22
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-23",
+        "text": "stand local: The one stand is a single Android emulator used by this QA work alone and restored with bash ../reset-stand.sh.",
+        "source": "answer:r-2ba858d5/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 23
+      },
+      "seq": 23
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-24",
+        "text": "stand local: Work on the emulator is done in turn, never by two workers at once.",
+        "source": "answer:r-2ba858d5/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 24
+      },
+      "seq": 24
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-25",
+        "text": "stand local: A locally built APK may replace the installed build on the emulator, and the installed build is put back afterwards with the reset command.",
+        "source": "answer:r-2ba858d5/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 25
+      },
+      "seq": 25
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-26",
+        "text": "The surface is the Android app UI, driven with adb; uiautomator does not expose the WebView's page content, so page state is checked by screenshot, by the tab URLs in shared preferences or in the database, and a behaviour check is paired with a control that could have failed.",
+        "source": "found:testing/README.md",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 26
+      },
+      "seq": 26
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-27",
+        "text": "PROJECT.md is the requirement source for features and the data model and describes the GitLab issue flow, with issues referenced as #N and defects also named BUG-NNN.",
+        "source": "found:PROJECT.md",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 27
+      },
+      "seq": 27
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-28",
+        "text": "DESIGN.md is the visual design specification.",
+        "source": "found:DESIGN.md",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 28
+      },
+      "seq": 28
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-29",
+        "text": "CLAUDE.md holds the invariants a change must keep, such as the dark mode checklist.",
+        "source": "found:CLAUDE.md",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 29
+      },
+      "seq": 29
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-30",
+        "text": "Defects and test results are drafted in the task report, and also placed where a request says; the person files them, and nothing is sent outside the project folder.",
+        "source": "answer:r-2ba858d5/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 30
+      },
+      "seq": 30
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-31",
+        "text": "A task leaves the documents its request names, in the place and form it names; when it names none, only the report kept in the QA records.",
+        "source": "answer:r-2ba858d5/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 31
+      },
+      "seq": 31
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-32",
+        "text": "QA may commit locally and never pushes.",
+        "source": "answer:r-2ba858d5/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 32
+      },
+      "seq": 32
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-33",
+        "text": "Besides test files, QA may change the build files, only to add test libraries and test settings; app/src/main is never changed.",
+        "source": "answer:r-2ba858d5/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 33
+      },
+      "seq": 33
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-34",
+        "text": "QA may create and change files matching app/src/*est/** (the app's test folders) on every branch.",
+        "source": "answer:r-2ba858d5/2",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 34
+      },
+      "seq": 34
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-35",
+        "text": "QA may create and change the test tooling under testing/** on every branch.",
+        "source": "answer:r-2ba858d5/3",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 35
+      },
+      "seq": 35
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-36",
+        "text": "The person keeps no rules or policies beyond those written in the project and given in their answers.",
+        "source": "answer:r-2ba858d5/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 36
+      },
+      "seq": 36
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-37",
+        "text": "stand local: The GitLab tracker cannot be read from the test stand, so ticket texts are not available to QA.",
+        "source": "request r-2ba858d5",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 37,
+        "need": "environment",
+        "until": "ticket content is taken from the person's words and the repository documents",
+        "at": "2026-12-30T18:36:43Z"
+      },
+      "seq": 37
+    },
+    {
+      "kind": "onboarded",
+      "source": "request r-2ba858d5",
+      "by": "factory",
+      "seq": 38
+    }
+  ]
+}

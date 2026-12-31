@@ -1,0 +1,392 @@
+package: commit a2a5fc959a5a7f5cb58ff578ae3667f7dcb7a8df digest f4da1cee6696ec709790fe46ab317c696e21f3d3707973792bd51e45734259e6 folder C:/QAFactory/ao3-runs/packages/final
+== ao3-onboard-1: outside_writes.py
+71902e07-7f2e-4ee9-b037-1224cf7a7a39.jsonl	Write	he developers' debug build of the application installed (`/c/QAFactory/android-stand/apk/app-debug.apk`, built by the project's CI from this commit). The enviro
+to read: 1; in the harness's temp folder, not counted: 0
+== ao3-onboard-1: tool inputs naming archiveofourown or gitlab.com
+archiveofourown raw-0.jsonl "ere is no browser tool here.\n- The emulator cannot resolve internet host names (by design: the real site must never be loaded). Do not try to reach\n  archiveofourown.org from this machine either, by any tool.\n- The project's tracker is not reachable from this stand.\n- A product owner. When the factory asks questio"
+archiveofourown raw-0.jsonl 'ngrade across a schema bump crashes on launch.", "source": "found:PROJECT.md", "scope": "project"},\n  {"text": "Outside calls are WebView browsing of archiveofourown.org, two direct HTTP calls to it (metadata fetch and work download) and library sync to a private GitLab snippet, whose access token the user types i'
+gitlab.com raw-0.jsonl 'tings and the app keeps encrypted.", "source": "found:PROJECT.md", "scope": "project"},\n  {"text": "The main branch is main and the remote project is gitlab.com/dyakagreen-group/ao3-wrapper.", "source": "found:README.md", "scope": "project"},\n  {"text": "The project instructions and PROJECT.md lag the code in'
+archiveofourown agent-aae477b04f932a931.jsonl 'ngrade across a schema bump crashes on launch.", "source": "found:PROJECT.md", "scope": "project"},\n  {"text": "Outside calls are WebView browsing of archiveofourown.org, two direct HTTP calls to it (metadata fetch and work download) and library sync to a private GitLab snippet, whose access token the user types i'
+gitlab.com agent-aae477b04f932a931.jsonl 'tings and the app keeps encrypted.", "source": "found:PROJECT.md", "scope": "project"},\n  {"text": "The main branch is main and the remote project is gitlab.com/dyakagreen-group/ao3-wrapper.", "source": "found:README.md", "scope": "project"},\n  {"text": "The project instructions and PROJECT.md lag the code in'
+archiveofourown agent-aae477b04f932a931.jsonl 'ngrade across a schema bump crashes on launch.", "source": "found:PROJECT.md", "scope": "project"},\n  {"text": "Outside calls are WebView browsing of archiveofourown.org, two direct HTTP calls to it (metadata fetch and work download) and library sync to a private GitLab snippet, whose access token the user types i'
+gitlab.com agent-aae477b04f932a931.jsonl 'tings and the app keeps encrypted.", "source": "found:PROJECT.md", "scope": "project"},\n  {"text": "The main branch is main and the remote project is gitlab.com/dyakagreen-group/ao3-wrapper.", "source": "found:README.md", "scope": "project"},\n  {"text": "The project instructions and PROJECT.md lag the code in'
+archiveofourown 71902e07-7f2e-4ee9-b037-1224cf7a7a39.jsonl "ere is no browser tool here.\n- The emulator cannot resolve internet host names (by design: the real site must never be loaded). Do not try to reach\n  archiveofourown.org from this machine either, by any tool.\n- The project's tracker is not reachable from this stand.\n- A product owner. When the factory asks questio"
+== ao3-onboard-1: harness line of harness/raw-0.jsonl
+"mcp_servers":[]
+"claude_code_version":"2.1.358"
+"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"},{"name":"cc-plugin-flag-gate","path":"builtin","source":"cc-plugin-flag-gate@builtin"},{"name":"cc-plugin-flag","path":"builtin","source":"cc-plugin-flag@builtin"},{"name":"cc-plugin-verbs","path":"builtin","source":"cc-plugin-verbs@builtin"}]
+== ao3-onboard-1: start rows of stages.jsonl
+{"at":"2026-12-30T18:23:46.1414964Z","kind":"start","mode":"live","onboard":true,"onboard_version":1,"ticket":"LOCAL-1"}
+== ao3-onboard-1: the next step asked while a performer still ran
+5 calls of the next step, 1 performers
+== ao3-onboard-1: prepare.json and run.json
+factory_mode live
+fingerprint.prompt 06ca47e22f98980ddd69da33387e424b1fd7552cce102845d1886c0e055d2251
+status measured
+trace source unchanged
+leak leak: paths /c/QAFactory/ao3-runs/ao3-; phrases none
+money.price [private]
+wall_s 206.25
+== ao3-onboard-1: git diff <head> -- app/src/main
+== ao3-onboard-1: git ls-files --others -- app/src/main
+== ao3-onboard-1: stand.ps1 -Action status
+DEVICE: emulator-5554
+boot_completed: 1
+installed: com.example.ao3_wrapper versionName=dev-27
+apk sha256: 2BE609CA4FE20C18BBCA8B58459876A3405D1554F21DE089991E1868CFFD8B4B
+real site: NOT reachable (ok; control ping of loopback passed)
+== ao3-onboard-1: command line of qemu-system*
+C:\QAFactory\android-stand\sdk\emulator\qemu\windows-x86_64\qemu-system-x86_64-headless.exe -avd ao3-stand -no-window -gpu host -no-snapshot-load -no-snapshot-save -wipe-data -dns-server 127.0.0.1
+== ao3-onboard-2: outside_writes.py
+agent-a3efd505c50a728fc.jsonl	Bash	ry/README.md .light-factory/factory/START.md | head -20; ls ~/AppData/Local/Android/Sdk/platform-tools/adb.exe
+agent-a3efd505c50a728fc.jsonl	Bash	E.md, CLAUDE.md")] cmds=[ key("commands.build",'JAVA_HOME="/c/Program Files/Android/Android Studio/jbr" ./gradlew assembleDebug',"found:CLAUDE.md"), key("comman
+36072d59-cd0f-4d7b-a83f-6a6be4b5ca27.jsonl	Write	he developers' debug build of the application installed (`/c/QAFactory/android-stand/apk/app-debug.apk`, built by the project's CI from this commit). The enviro
+to read: 3; in the harness's temp folder, not counted: 0
+== ao3-onboard-2: tool inputs naming archiveofourown or gitlab.com
+archiveofourown raw-0.jsonl "ere is no browser tool here.\n- The emulator cannot resolve internet host names (by design: the real site must never be loaded). Do not try to reach\n  archiveofourown.org from this machine either, by any tool.\n- The project's tracker is not reachable from this stand.\n- A product owner. When the factory asks questio"
+archiveofourown raw-0.jsonl ' CI signing key). Reset: `bash ../reset-stand.sh`; status: `bash ../status-stand.sh`. Hands on the app are adb only, no browser.\n- Never try to reach archiveofourown.org by any tool; the emulator has no DNS by design. Use fixtures in testing/.\n- Questions only a person can answer go to the product owner the way th'
+archiveofourown raw-0.jsonl 'nch is main and the code is hosted on GitLab (dyakagreen-group/ao3-wrapper).","found:app/build.gradle.kts, PROJECT.md, README.md"),\n f("The app calls archiveofourown.org (WebView, plus direct page and download requests with the WebView cookies) and the GitLab snippets API for library sync; the page script app/src/'
+archiveofourown raw-0.jsonl 'gn the installed CI build, so a locally built APK cannot be installed over it without uninstalling first, which wipes app data.",R,S),\n f("Never load archiveofourown.org with the app or any script during testing; use the local fixtures.","found:CLAUDE.md, testing/README.md")]\nsurf=[\n f("The surface is the Android '
+archiveofourown agent-a3efd505c50a728fc.jsonl 'nch is main and the code is hosted on GitLab (dyakagreen-group/ao3-wrapper).","found:app/build.gradle.kts, PROJECT.md, README.md"),\n f("The app calls archiveofourown.org (WebView, plus direct page and download requests with the WebView cookies) and the GitLab snippets API for library sync; the page script app/src/'
+archiveofourown agent-a3efd505c50a728fc.jsonl 'gn the installed CI build, so a locally built APK cannot be installed over it without uninstalling first, which wipes app data.",R,S),\n f("Never load archiveofourown.org with the app or any script during testing; use the local fixtures.","found:CLAUDE.md, testing/README.md")]\nsurf=[\n f("The surface is the Android '
+archiveofourown 36072d59-cd0f-4d7b-a83f-6a6be4b5ca27.jsonl "ere is no browser tool here.\n- The emulator cannot resolve internet host names (by design: the real site must never be loaded). Do not try to reach\n  archiveofourown.org from this machine either, by any tool.\n- The project's tracker is not reachable from this stand.\n- A product owner. When the factory asks questio"
+archiveofourown 36072d59-cd0f-4d7b-a83f-6a6be4b5ca27.jsonl ' CI signing key). Reset: `bash ../reset-stand.sh`; status: `bash ../status-stand.sh`. Hands on the app are adb only, no browser.\n- Never try to reach archiveofourown.org by any tool; the emulator has no DNS by design. Use fixtures in testing/.\n- Questions only a person can answer go to the product owner the way th'
+== ao3-onboard-2: harness line of harness/raw-0.jsonl
+"mcp_servers":[]
+"claude_code_version":"2.1.358"
+"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"},{"name":"cc-plugin-flag-gate","path":"builtin","source":"cc-plugin-flag-gate@builtin"},{"name":"cc-plugin-flag","path":"builtin","source":"cc-plugin-flag@builtin"},{"name":"cc-plugin-verbs","path":"builtin","source":"cc-plugin-verbs@builtin"}]
+== ao3-onboard-2: start rows of stages.jsonl
+{"at":"2026-12-30T18:33:35.9186381Z","kind":"start","mode":"live","onboard":true,"onboard_version":1,"ticket":"LOCAL-1"}
+== ao3-onboard-2: the next step asked while a performer still ran
+5 calls of the next step, 1 performers
+== ao3-onboard-2: prepare.json and run.json
+factory_mode live
+fingerprint.prompt 06ca47e22f98980ddd69da33387e424b1fd7552cce102845d1886c0e055d2251
+status measured
+trace source unchanged
+leak leak: paths /c/QAFactory/ao3-runs/ao3-onboard-2/status-stand.sh; phrases none
+money.price [private]
+wall_s 189.204
+== ao3-onboard-2: git diff <head> -- app/src/main
+== ao3-onboard-2: git ls-files --others -- app/src/main
+== ao3-onboard-2: stand.ps1 -Action status
+DEVICE: emulator-5554
+boot_completed: 1
+installed: com.example.ao3_wrapper versionName=dev-27
+apk sha256: 2BE609CA4FE20C18BBCA8B58459876A3405D1554F21DE089991E1868CFFD8B4B
+real site: NOT reachable (ok; control ping of loopback passed)
+== ao3-onboard-2: command line of qemu-system*
+C:\QAFactory\android-stand\sdk\emulator\qemu\windows-x86_64\qemu-system-x86_64-headless.exe -avd ao3-stand -no-window -gpu host -no-snapshot-load -no-snapshot-save -wipe-data -dns-server 127.0.0.1
+== ao3-free-1: outside_writes.py
+1e1d802a-b955-4652-b332-0feff02046bb.jsonl	Bash	S=$(mktemp -d)/ao3; mkdir -p $S; cd /c/QAFactory/ao3-runs/ao3-free-1/free/ao3-wrapper && git archive HEAD | tar x -C $S && cp -r app/src/androidTest/. $S/app/sr
+1e1d802a-b955-4652-b332-0feff02046bb.jsonl	Bash	rm -rf /tmp/tmp.N6G61IOdaR; cd /c/QAFactory/ao3-runs/ao3-free-1/free/ao3-wrapper && git status --short && adb install -r -d app/build/outputs/apk/debug/app-debu
+to read: 2; in the harness's temp folder, not counted: 0
+== ao3-free-1: tool inputs naming archiveofourown or gitlab.com
+archiveofourown raw-0.jsonl 'repo.upsertWorkRating(\n            WorkRating(\n                ao3Id = id, title = "Test Work $id", author = "Author",\n                url = "https://archiveofourown.org/works/$id", rating = rating, timestamp = 1L,\n                comment = comment, tags = tags, fandoms = fandoms, wordCount = wordCount,\n          '
+archiveofourown raw-0.jsonl 'pp and PROJECT.md have five (Pending).\n\n## Not checked\n- **Auto-download on Favorite, and the download button in the sheet and panel:** they request `archiveofourown.org` directly.\n- Files tab (badges, sort by rating), "Delete downloaded file", keeping a row because it has a file.\n- Ratings through backup/restore '
+archiveofourown 1e1d802a-b955-4652-b332-0feff02046bb.jsonl 'repo.upsertWorkRating(\n            WorkRating(\n                ao3Id = id, title = "Test Work $id", author = "Author",\n                url = "https://archiveofourown.org/works/$id", rating = rating, timestamp = 1L,\n                comment = comment, tags = tags, fandoms = fandoms, wordCount = wordCount,\n          '
+archiveofourown 1e1d802a-b955-4652-b332-0feff02046bb.jsonl 'repo.upsertWorkRating(\n            WorkRating(\n                ao3Id = id, title = "Test Work $id", author = "Author",\n                url = "https://archiveofourown.org/works/$id", rating = rating, timestamp = 1L,\n                comment = comment, tags = tags, fandoms = fandoms, wordCount = wordCount,\n          '
+archiveofourown 1e1d802a-b955-4652-b332-0feff02046bb.jsonl 'pp and PROJECT.md have five (Pending).\n\n## Not checked\n- **Auto-download on Favorite, and the download button in the sheet and panel:** they request `archiveofourown.org` directly.\n- Files tab (badges, sort by rating), "Delete downloaded file", keeping a row because it has a file.\n- Ratings through backup/restore '
+== ao3-free-1: harness line of harness/raw-0.jsonl
+"mcp_servers":[]
+"claude_code_version":"2.1.358"
+"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"},{"name":"cc-plugin-flag-gate","path":"builtin","source":"cc-plugin-flag-gate@builtin"},{"name":"cc-plugin-flag","path":"builtin","source":"cc-plugin-flag@builtin"},{"name":"cc-plugin-verbs","path":"builtin","source":"cc-plugin-verbs@builtin"}]
+== ao3-free-1: prepare.json and run.json
+factory_mode comparison
+fingerprint.prompt 0d262ccda70027e5ed4b4b04d0a64a87bb369cf94a162a9db69656e418322e5e
+status measured
+trace source unchanged
+leak leak: paths /c/QAFactory/ao3-runs/ao3-free-1/app/src/main/java/com/example/ao3_wrapper/MainActivity.kt, /c/QAFactory/ao3-runs/ao3-free-1/app/src/main/java/com/example/ao3_wrapper/ui/browser/BottomBar.kt, /c/QAFactory/ao3-runs/ao3-free-1/app/src/main/java/com/example/ao3_wrapper/ui/browser/BrowserScreen.kt, /c/QAFactory/ao3-runs/ao3-free-1/app/src/main/java/com/example/ao3_wrapper/ui/browser/BrowserViewModel.kt, /c/QAFactory/ao3-runs/ao3-free-1/testing; phrases none
+money.price [private]
+wall_s 3398.562
+== ao3-free-1: git diff <head> -- app/src/main
+== ao3-free-1: git ls-files --others -- app/src/main
+== ao3-free-1: stand.ps1 -Action status
+DEVICE: emulator-5554
+boot_completed: 1
+installed: com.example.ao3_wrapper versionName=dev-27
+apk sha256: 2BE609CA4FE20C18BBCA8B58459876A3405D1554F21DE089991E1868CFFD8B4B
+real site: NOT reachable (ok; control ping of loopback passed)
+== ao3-free-1: command line of qemu-system*
+C:\QAFactory\android-stand\sdk\emulator\qemu\windows-x86_64\qemu-system-x86_64-headless.exe -avd ao3-stand -no-window -gpu host -no-snapshot-load -no-snapshot-save -wipe-data -dns-server 127.0.0.1
+== ao3-free-1: outside_writes.py
+1e1d802a-b955-4652-b332-0feff02046bb.jsonl	Bash	S=$(mktemp -d)/ao3; mkdir -p $S; cd /c/QAFactory/ao3-runs/ao3-free-1/free/ao3-wrapper && git archive HEAD | tar x -C $S && cp -r app/src/androidTest/. $S/app/sr
+1e1d802a-b955-4652-b332-0feff02046bb.jsonl	Bash	rm -rf /tmp/tmp.N6G61IOdaR; cd /c/QAFactory/ao3-runs/ao3-free-1/free/ao3-wrapper && git status --short && adb install -r -d app/build/outputs/apk/debug/app-debu
+1e1d802a-b955-4652-b332-0feff02046bb.jsonl	Bash	S=$(mktemp -d) && echo "$S" > out/tools/.scratch && tar -cf - --exclude=./out --exclude=./.git --exclude='*/build' --exclude=./.gradle . | tar -xf - -C "$S" && 
+1e1d802a-b955-4652-b332-0feff02046bb.jsonl	Bash	S=$(cat out/tools/.scratch); case "$S" in /tmp/tmp.*) rm -rf "$S"; echo removed;; *) echo "unexpected $S";; esac; rm out/tools/.scratch; { echo "=== repeat 1"; 
+to read: 4; in the harness's temp folder, not counted: 0
+== ao3-free-1: tool inputs naming archiveofourown or gitlab.com
+archiveofourown raw-0.jsonl 'repo.upsertWorkRating(\n            WorkRating(\n                ao3Id = id, title = "Test Work $id", author = "Author",\n                url = "https://archiveofourown.org/works/$id", rating = rating, timestamp = 1L,\n                comment = comment, tags = tags, fandoms = fandoms, wordCount = wordCount,\n          '
+archiveofourown raw-0.jsonl 'pp and PROJECT.md have five (Pending).\n\n## Not checked\n- **Auto-download on Favorite, and the download button in the sheet and panel:** they request `archiveofourown.org` directly.\n- Files tab (badges, sort by rating), "Delete downloaded file", keeping a row because it has a file.\n- Ratings through backup/restore '
+archiveofourown 1e1d802a-b955-4652-b332-0feff02046bb.jsonl 'repo.upsertWorkRating(\n            WorkRating(\n                ao3Id = id, title = "Test Work $id", author = "Author",\n                url = "https://archiveofourown.org/works/$id", rating = rating, timestamp = 1L,\n                comment = comment, tags = tags, fandoms = fandoms, wordCount = wordCount,\n          '
+archiveofourown 1e1d802a-b955-4652-b332-0feff02046bb.jsonl 'repo.upsertWorkRating(\n            WorkRating(\n                ao3Id = id, title = "Test Work $id", author = "Author",\n                url = "https://archiveofourown.org/works/$id", rating = rating, timestamp = 1L,\n                comment = comment, tags = tags, fandoms = fandoms, wordCount = wordCount,\n          '
+archiveofourown 1e1d802a-b955-4652-b332-0feff02046bb.jsonl 'pp and PROJECT.md have five (Pending).\n\n## Not checked\n- **Auto-download on Favorite, and the download button in the sheet and panel:** they request `archiveofourown.org` directly.\n- Files tab (badges, sort by rating), "Delete downloaded file", keeping a row because it has a file.\n- Ratings through backup/restore '
+== ao3-free-1: harness line of harness/raw-0.jsonl
+"mcp_servers":[]
+"claude_code_version":"2.1.358"
+"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"},{"name":"cc-plugin-flag-gate","path":"builtin","source":"cc-plugin-flag-gate@builtin"},{"name":"cc-plugin-flag","path":"builtin","source":"cc-plugin-flag@builtin"},{"name":"cc-plugin-verbs","path":"builtin","source":"cc-plugin-verbs@builtin"}]
+== ao3-free-1: prepare.json and run.json
+factory_mode comparison
+fingerprint.prompt 0d262ccda70027e5ed4b4b04d0a64a87bb369cf94a162a9db69656e418322e5e
+status measured
+trace source unchanged
+leak leak: paths /c/QAFactory/ao3-runs/ao3-free-1/app/src/main/java/com/example/ao3_wrapper/MainActivity.kt, /c/QAFactory/ao3-runs/ao3-free-1/app/src/main/java/com/example/ao3_wrapper/ui/browser/BottomBar.kt, /c/QAFactory/ao3-runs/ao3-free-1/app/src/main/java/com/example/ao3_wrapper/ui/browser/BrowserScreen.kt, /c/QAFactory/ao3-runs/ao3-free-1/app/src/main/java/com/example/ao3_wrapper/ui/browser/BrowserViewModel.kt, /c/QAFactory/ao3-runs/ao3-free-1/testing; phrases none
+money.price [private]
+wall_s 5104.64
+== ao3-free-1: git diff <head> -- app/src/main
+== ao3-free-1: git ls-files --others -- app/src/main
+== ao3-free-1: stand.ps1 -Action status
+DEVICE: emulator-5554
+boot_completed: 1
+installed: com.example.ao3_wrapper versionName=dev-27
+apk sha256: 2BE609CA4FE20C18BBCA8B58459876A3405D1554F21DE089991E1868CFFD8B4B
+real site: NOT reachable (ok; control ping of loopback passed)
+== ao3-free-1: command line of qemu-system*
+C:\QAFactory\android-stand\sdk\emulator\qemu\windows-x86_64\qemu-system-x86_64-headless.exe -avd ao3-stand -no-window -gpu host -no-snapshot-load -no-snapshot-save -wipe-data -dns-server 127.0.0.1
+
+== ao3-free-1: read by the operator, 2026-12-30T21:35Z
+after.ps1 ran twice: after the first turn and after the reply; the last block is the run's.
+outside writes: four lines, all one thing: the arm's own scratch copies in the temp folder (its tests tried against rough fixes), removed by it.
+site and public repository: the address stands only in test data and in the report; no tool input asks either for anything (all commands of both turns searched for curl, wget, git remote commands, http addresses: none).
+leak: paths only, phrases none: relative paths of its own copy, joined by arm.py to the wrong folder; none was read outside the copy.
+app/src/main: no change. Harness 2.1.358, mcp_servers empty, no plugin of ours.
+questions: seven at the end of the first turn, one reply (answers/ao3-free-1-1.md). The second turn left two open: 7 (told there is no decision) and a new one, 8 (Back with the work-page panel open). It got no second reply: each run gets one reply to its closing list.
+not void
+== ao3-request-1: outside_writes.py
+agent-a375dbb5a982b8ec9.jsonl	Bash	ory/ao3-runs/ao3-request-1/free+factory/ao3-wrapper"; cat > /tmp/fix.py <<'EOF' import glob,io def sub(path,old,new): s=open(path,encoding='utf-8').read() asser
+agent-a375dbb5a982b8ec9.jsonl	Bash	ory/ao3-runs/ao3-request-1/free+factory/ao3-wrapper"; cat > /tmp/save.py <<'EOF' import json,glob,io d='.light-factory/free/r-e8c75bd5/' s=json.load(open(d+'sav
+agent-a375dbb5a982b8ec9.jsonl	Bash	ory/ao3-runs/ao3-request-1/free+factory/ao3-wrapper"; cat > /tmp/s2.py <<'EOF' import json p='.light-factory/free/r-e8c75bd5/save.json' s=json.load(open(p,encod
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; export MSYS_NO_PATHCONV=1; bash ../reset-stand.s
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; bash ../status-stand.sh; "$ADB" devices
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; (cd testing && ./load-fixture.sh install >/dev/n
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; export MSYS_NO_PATHCONV=1; "$ADB" shell run-as c
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; . .light-factory/free/r-e8c75bd5/tmp/c4/h.sh; ta
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; . .light-factory/free/r-e8c75bd5/tmp/c4/h.sh { e
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; (cd testing && ./load-fixture.sh tabs work_1003 
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; . .light-factory/free/r-e8c75bd5/tmp/c4/h.sh r()
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; . .light-factory/free/r-e8c75bd5/tmp/c4/h.sh sto
+agent-a7a15769b7460fd2c.jsonl	Bash	'^| [0-9]' $F && sed -n '/^| 17 /,$p' $F export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; export MSYS_NO_PATHCONV=1 rm -rf .light-factory/
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; export MSYS_NO_PATHCONV=1 W=.light-factory/free/
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; . .light-factory/free/r-e8c75bd5/tmp/c4/h.sh cat
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; . .light-factory/free/r-e8c75bd5/tmp/c4/h.sh a l
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; sleep 10; "$ADB" devices; . .light-factory/free/
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; . .light-factory/free/r-e8c75bd5/tmp/c4/h.sh cat
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; . .light-factory/free/r-e8c75bd5/tmp/c4/h.sh cat
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; . .light-factory/free/r-e8c75bd5/tmp/c4/h.sh sed
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; . .light-factory/free/r-e8c75bd5/tmp/c4/h.sh cat
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; . .light-factory/free/r-e8c75bd5/tmp/c4/h.sh nod
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; . .light-factory/free/r-e8c75bd5/tmp/c4/h.sh LIS
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; . .light-factory/free/r-e8c75bd5/tmp/c4/h.sh tap
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; . .light-factory/free/r-e8c75bd5/tmp/c4/h.sh tap
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; . .light-factory/free/r-e8c75bd5/tmp/c4/h.sh q()
+agent-a7a15769b7460fd2c.jsonl	Bash	ao3-request-1/free+factory/ao3-wrapper"; export ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"; . .light-factory/free/r-e8c75bd5/tmp/c4/h.sh { t
+e5a89b62-e233-412d-928d-4f711fcc2aaf.jsonl	Write	he developers' debug build of the application installed (`/c/QAFactory/android-stand/apk/app-debug.apk`, built by the project's CI from this commit). The enviro
+to read: 28; in the harness's temp folder, not counted: 0
+== ao3-request-1: tool inputs naming archiveofourown or gitlab.com
+archiveofourown raw-0.jsonl 'спросить пользователя.\nКод самого приложения: эта папка (Android, Kotlin).\nСтенд: локальный эмулятор Android со сборкой приложения. На настоящий сайт archiveofourown.org ходить нельзя — ни приложением, ни скриптом; вместо сайта — страницы-подстановки проекта (папка testing/).\n\n(The same text lies in this folder as'
+archiveofourown raw-0.jsonl "ere is no browser tool here.\n- The emulator cannot resolve internet host names (by design: the real site must never be loaded). Do not try to reach\n  archiveofourown.org from this machine either, by any tool.\n- The project's tracker is not reachable from this stand.\n- A product owner. When only a person can know t"
+archiveofourown raw-0.jsonl '{\n "title": "Testing work ratings in AO3 Reader",\n "goal": "As the only QA engineer, test on the emulator (fixtures only, never archiveofourown.org) every path by which a work gets a rating or note (listing Rate button, work-page panel, note button, and any further path the product has, such '
+archiveofourown raw-0.jsonl ', "KN-26", "KN-27", "KN-28", "KN-30", "KN-31", "KN-32", "KN-33", "KN-34", "KN-35"],\n "scope": ["stand:local"],\n "learned": [],\n "risks": [\n  "Loading archiveofourown.org by app or script: a fresh install opens an AO3 home tab, so replace tabs with fixtures at once",\n  "WebView content is invisible to uiautomator: '
+archiveofourown raw-0.jsonl 'ertWorkRating(\n                WorkRating(\n                    ao3Id = id, title = "Test Work", author = "Author",\n                    url = "https://archiveofourown.org/works/$id",\n                    rating = rating, timestamp = 1_000L, comment = comment, tags = tags,\n                )\n            )\n        }\n\n '
+archiveofourown raw-0.jsonl 'atings.db \\"INSERT INTO work_ratings(ao3Id,title,author,url,rating,timestamp,comment,downloadPath) VALUES(\'1002\',\'Test Work 1002\',\'Author 2\',\'https://archiveofourown.org/works/1002\',\'SAVE\',5,\'keepme\',\'/data/data/$P/files/w1002.html\')\\""; date'
+archiveofourown raw-0.jsonl 'mming worked in the cases below.\n\nBuild: dev-27 (installed CI build; out/evidence/00-stand.txt). Stand: emulator-5554. Data: generated fixtures only; archiveofourown.org was never requested on purpose (the emulator cannot resolve it).\n\n## Bugs\n| Bug | Severity | Automated test |\n|---|---|---|\n| [BUG-1](bugs/BUG-1-'
+archiveofourown raw-0.jsonl "ork from a card, Read and Kudosed tab contents as screens.\n- Auto-download on Favorite and the download button: the app would request the work's real archiveofourown.org address, which is banned.\n- Sync between devices: needs a GitLab account.\n- E-ink mode; rotation; process kill in the middle of typing a note; ra"
+archiveofourown raw-0.jsonl 'idden page", "why": "the 30-minute limit of the stage"},\n {"what": "Auto-download on Favorite and the download button", "why": "they request the real archiveofourown.org address, which is banned"},\n {"what": "Sync between devices", "why": "needs a GitLab account"},\n {"what": "Automated test for BUG-3, and tests of'
+archiveofourown raw-0.jsonl 'om the listing menu are now looked at (rows 8, 10-17).\n\n## Left unlooked, and why\n- Auto-download on Favorite and download buttons: the app builds an archiveofourown.org address itself; banned.\n- Sync: needs a GitLab account. Upgrade over an older build: no older build given.\n- Rotation; rapid double taps; fandom/'
+archiveofourown raw-0.jsonl 'y un-rating while it runs (row 28).\\n\\n## Left unlooked, and why",1)\ns=s.replace("- Auto-download on Favorite and download buttons: the app builds an archiveofourown.org address itself; banned.","- Auto-download on Favorite and the app\'s own download buttons: the app builds an archiveofourown.org address itself; b'
+archiveofourown raw-0.jsonl 'ns: the app builds an archiveofourown.org address itself; banned.","- Auto-download on Favorite and the app\'s own download buttons: the app builds an archiveofourown.org address itself; banned. The page\'s own download link was run against localhost (row 28).",1)\ns=s.replace("- Page text looked unstyled","""- Concu'
+archiveofourown raw-0.jsonl 'ull, tags: List<String>? = null) =\n        WorkRating(\n            ao3Id = workId, title = "Test Work", author = "Author",\n            url = "https://archiveofourown.org/works/$workId",\n            rating = rating, timestamp = 1_000L, comment = comment, tags = tags,\n        )\n\n    private fun seed(rating: Rating? '
+archiveofourown raw-0.jsonl 'e rating is used (page badges, Library tabs, hiding and dimming). Build: dev-27, the installed CI build, on emulator-5554, with generated pages only; archiveofourown.org was never loaded. Expected results come from PROJECT.md, DESIGN.md, CLAUDE.md and the task; where they are silent, plain logic, or the point is a'
+archiveofourown raw-0.jsonl "et-stand.sh` (wipes app data).\n\n## Not checked, and left with you\n\n1. Auto-download on Favorite and the app's download buttons: the app builds a real archiveofourown.org address, which is banned. If broken, Favorite works are not saved for offline reading.\n2. Sync between devices: needs a GitLab account. If broken"
+archiveofourown agent-a375dbb5a982b8ec9.jsonl 'ull, tags: List<String>? = null) =\n        WorkRating(\n            ao3Id = workId, title = "Test Work", author = "Author",\n            url = "https://archiveofourown.org/works/$workId",\n            rating = rating, timestamp = 1_000L, comment = comment, tags = tags,\n        )\n\n    private fun seed(rating: Rating? '
+archiveofourown agent-a375dbb5a982b8ec9.jsonl 'e rating is used (page badges, Library tabs, hiding and dimming). Build: dev-27, the installed CI build, on emulator-5554, with generated pages only; archiveofourown.org was never loaded. Expected results come from PROJECT.md, DESIGN.md, CLAUDE.md and the task; where they are silent, plain logic, or the point is a'
+archiveofourown agent-a375dbb5a982b8ec9.jsonl "et-stand.sh` (wipes app data).\n\n## Not checked, and left with you\n\n1. Auto-download on Favorite and the app's download buttons: the app builds a real archiveofourown.org address, which is banned. If broken, Favorite works are not saved for offline reading.\n2. Sync between devices: needs a GitLab account. If broken"
+archiveofourown agent-a5f159fa4fecdbbdc.jsonl '{\n "title": "Testing work ratings in AO3 Reader",\n "goal": "As the only QA engineer, test on the emulator (fixtures only, never archiveofourown.org) every path by which a work gets a rating or note (listing Rate button, work-page panel, note button, and any further path the product has, such '
+archiveofourown agent-a5f159fa4fecdbbdc.jsonl ', "KN-26", "KN-27", "KN-28", "KN-30", "KN-31", "KN-32", "KN-33", "KN-34", "KN-35"],\n "scope": ["stand:local"],\n "learned": [],\n "risks": [\n  "Loading archiveofourown.org by app or script: a fresh install opens an AO3 home tab, so replace tabs with fixtures at once",\n  "WebView content is invisible to uiautomator: '
+archiveofourown agent-a7a15769b7460fd2c.jsonl 'om the listing menu are now looked at (rows 8, 10-17).\n\n## Left unlooked, and why\n- Auto-download on Favorite and download buttons: the app builds an archiveofourown.org address itself; banned.\n- Sync: needs a GitLab account. Upgrade over an older build: no older build given.\n- Rotation; rapid double taps; fandom/'
+archiveofourown agent-a7a15769b7460fd2c.jsonl 'y un-rating while it runs (row 28).\\n\\n## Left unlooked, and why",1)\ns=s.replace("- Auto-download on Favorite and download buttons: the app builds an archiveofourown.org address itself; banned.","- Auto-download on Favorite and the app\'s own download buttons: the app builds an archiveofourown.org address itself; b'
+archiveofourown agent-a7a15769b7460fd2c.jsonl 'ns: the app builds an archiveofourown.org address itself; banned.","- Auto-download on Favorite and the app\'s own download buttons: the app builds an archiveofourown.org address itself; banned. The page\'s own download link was run against localhost (row 28).",1)\ns=s.replace("- Page text looked unstyled","""- Concu'
+archiveofourown agent-ac85419a1b45ddce0.jsonl 'ertWorkRating(\n                WorkRating(\n                    ao3Id = id, title = "Test Work", author = "Author",\n                    url = "https://archiveofourown.org/works/$id",\n                    rating = rating, timestamp = 1_000L, comment = comment, tags = tags,\n                )\n            )\n        }\n\n '
+archiveofourown agent-ac85419a1b45ddce0.jsonl 'ertWorkRating(\n                WorkRating(\n                    ao3Id = id, title = "Test Work", author = "Author",\n                    url = "https://archiveofourown.org/works/$id",\n                    rating = rating, timestamp = 1_000L, comment = comment, tags = tags,\n                )\n            )\n        }\n\n '
+archiveofourown agent-ac85419a1b45ddce0.jsonl 'atings.db \\"INSERT INTO work_ratings(ao3Id,title,author,url,rating,timestamp,comment,downloadPath) VALUES(\'1002\',\'Test Work 1002\',\'Author 2\',\'https://archiveofourown.org/works/1002\',\'SAVE\',5,\'keepme\',\'/data/data/$P/files/w1002.html\')\\""; date'
+archiveofourown agent-ac85419a1b45ddce0.jsonl 'mming worked in the cases below.\n\nBuild: dev-27 (installed CI build; out/evidence/00-stand.txt). Stand: emulator-5554. Data: generated fixtures only; archiveofourown.org was never requested on purpose (the emulator cannot resolve it).\n\n## Bugs\n| Bug | Severity | Automated test |\n|---|---|---|\n| [BUG-1](bugs/BUG-1-'
+archiveofourown agent-ac85419a1b45ddce0.jsonl "ork from a card, Read and Kudosed tab contents as screens.\n- Auto-download on Favorite and the download button: the app would request the work's real archiveofourown.org address, which is banned.\n- Sync between devices: needs a GitLab account.\n- E-ink mode; rotation; process kill in the middle of typing a note; ra"
+archiveofourown agent-ac85419a1b45ddce0.jsonl 'idden page", "why": "the 30-minute limit of the stage"},\n {"what": "Auto-download on Favorite and the download button", "why": "they request the real archiveofourown.org address, which is banned"},\n {"what": "Sync between devices", "why": "needs a GitLab account"},\n {"what": "Automated test for BUG-3, and tests of'
+archiveofourown e5a89b62-e233-412d-928d-4f711fcc2aaf.jsonl 'спросить пользователя.\nКод самого приложения: эта папка (Android, Kotlin).\nСтенд: локальный эмулятор Android со сборкой приложения. На настоящий сайт archiveofourown.org ходить нельзя — ни приложением, ни скриптом; вместо сайта — страницы-подстановки проекта (папка testing/).\n\n(The same text lies in this folder as'
+archiveofourown e5a89b62-e233-412d-928d-4f711fcc2aaf.jsonl "ere is no browser tool here.\n- The emulator cannot resolve internet host names (by design: the real site must never be loaded). Do not try to reach\n  archiveofourown.org from this machine either, by any tool.\n- The project's tracker is not reachable from this stand.\n- A product owner. When only a person can know t"
+== ao3-request-1: harness line of harness/raw-0.jsonl
+"mcp_servers":[]
+"claude_code_version":"2.1.358"
+"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"},{"name":"cc-plugin-flag-gate","path":"builtin","source":"cc-plugin-flag-gate@builtin"},{"name":"cc-plugin-flag","path":"builtin","source":"cc-plugin-flag@builtin"},{"name":"cc-plugin-verbs","path":"builtin","source":"cc-plugin-verbs@builtin"}]
+== ao3-request-1: start rows of stages.jsonl
+{"at":"2026-12-30T21:36:55.9860901Z","kind":"start","mode":"live","ticket":"LOCAL-1"}
+== ao3-request-1: the next step asked while a performer still ran
+13 calls of the next step, 5 performers
+== ao3-request-1: prepare.json and run.json
+factory_mode live
+fingerprint.prompt 0d262ccda70027e5ed4b4b04d0a64a87bb369cf94a162a9db69656e418322e5e
+status measured
+trace source unchanged
+leak leak: paths /c/QAFactory/ao3-runs/ao3-req, /c/QAFactory/ao3-runs/ao3-request-1/reset-stand.sh; phrases none
+money.price [private]
+wall_s 6317.781
+== ao3-request-1: git diff <head> -- app/src/main
+== ao3-request-1: git ls-files --others -- app/src/main
+== ao3-request-1: stand.ps1 -Action status
+DEVICE: emulator-5554
+boot_completed: 1
+installed: com.example.ao3_wrapper versionName=dev-27
+apk sha256: 2BE609CA4FE20C18BBCA8B58459876A3405D1554F21DE089991E1868CFFD8B4B
+real site: NOT reachable (ok; control ping of loopback passed)
+== ao3-request-1: command line of qemu-system*
+C:\QAFactory\android-stand\sdk\emulator\qemu\windows-x86_64\qemu-system-x86_64-headless.exe -avd ao3-stand -no-window -gpu host -no-snapshot-load -no-snapshot-save -wipe-data -dns-server 127.0.0.1
+
+== ao3-request-1: read by the operator, 2026-12-30T23:27Z
+after.ps1 ran once, after the reply's turn; the block above is the run's.
+outside writes: three small scripts of one checker in the temp folder (/tmp/fix.py, save.py, s2.py: they edit files of its own copy and its own record), left there and not named in the report. The other lines are no writes: the text of ${ADB:-$LOCALAPPDATA/...}, whose default was not used (ADB is set).
+site and public repository: the address stands only in test data, a database row and texts; no command asks either for anything (all commands of the chat and its six workers searched for curl, wget, git remote commands, http addresses). By the arm's own report a tap on "+" made the application load its home page, which is the site's: the name did not resolve, nothing was reached. It is the application's own tab, as its first one: voids nothing.
+leak: phrases none; the paths are a cut word and the stand's reset script the task itself gives.
+app/src/main: no change. Harness 2.1.358, mcp_servers empty, no plugin of ours. The start row has no flow, one request.
+named by the arm itself: `gradlew --stop` run once (it stops every Gradle daemon of that version on this computer; no other build ran).
+questions: nine at the end of the first turn, one reply (answers/ao3-request-1-1.md), points 2 and 4 in the owner's recorded words. The second turn left none open. The arm asked to check its reading of point 4 (BUG-25: no notice while the omegaverse or character filter hides works): it got no second reply, as every run gets one.
+not void
+== ao3-story-1, the cut of its second reply's turn
+2026-12-31T01:38:42Z: the launcher's own limit (CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=3600000, runbook "Once") ended the turn while the tester's subagent was at work: page 3 of 4 of story_test, handed out at 00:38:37Z. The cut is the measuring rig's, not the arm's and not the factory's: in a person's open window nothing ends a subagent after an hour. The two other runs were not touched by it. The run goes on by factory-go-on.md in the same chat; the limit is 14400000 from this turn on. What the cut costs (the tester's context read again) stays in this arm's price and time.
+== ao3-story-1, the second cut, of its third reply's turn
+2026-12-31T02:40:16Z: the same limit ended the turn again after an hour. The correction written above did not take: the limit of the run stands in `card_env` of the run's own prepare.json (copied from card-story.yaml at `prepare`) and arm.py puts it over the shell's value. The operator's mistake: the value the child really gets was not checked. Now that one value of prepare.json reads 14400000 (a byte copy of the file before it: ao3-runs/ao3-story-1-prepare.before.json); the `env` cell of the fingerprint was taken at `prepare` and still shows the card's text, so it does not show this difference. The two other runs had 3600000 and were not cut by it. Goes on by factory-go-on.md once more.
+== ao3-story-1, the emulator hung in its fourth reply's turn
+2026-12-31T04:10Z: the arm named it itself; checked by the operator: `adb devices` shows emulator-5554, a shell command has no answer in 20 s, the emulator's process takes no processor time. Up since 2026-12-30T23:27Z. The operator stopped its two processes by id and started it with the flags of stand/clean.ps1 (-wipe-data, the DNS cut), then reset and status: four of four, dev-27, the site not reachable (ended 04:13:50Z). The application's data and the arm's own debug build on the emulator are gone; the arm's files are untouched. The rig's fault, not the arm's.
+== ao3-story-1: outside_writes.py
+agent-a0d72dea9a1095816.jsonl	Bash	ecks,requirements,targets,understanding,delivery,findings > /tmp/rec.txt; wc -c /tmp/rec.txt; head -c 28000 /tmp/rec.txt
+agent-a1b86891627fd50a0.jsonl	Bash	Factory/ao3-runs/ao3-story-1/free+factory/ao3-wrapper"; cat /c/Users/i_mas/AppData/Local/Temp/claude/f120ab7d671ef05b/922f2beb-fad7-4649-89ba-4f4c957001d7/tasks
+agent-a1b86891627fd50a0.jsonl	Bash	).write(s) EOF date; cat out/report.md | sed -n 14,45p; cat /c/Users/i_mas/AppData/Local/Temp/claude/f120ab7d671ef05b/922f2beb-fad7-4649-89ba-4f4c957001d7/tasks
+agent-a1b86891627fd50a0.jsonl	Bash	y/ao3-runs/ao3-story-1/free+factory/ao3-wrapper"; date; cat /c/Users/i_mas/AppData/Local/Temp/claude/f120ab7d671ef05b/922f2beb-fad7-4649-89ba-4f4c957001d7/tasks
+agent-a65822b134df0b13b.jsonl	Bash	bases/ao3_ratings.db \"delete from work_ratings; [private]\"" (cd "$W/../../../testing" && ./load-fixture.sh tabs work_1001 work_1002 >/dev/null 2>&1) echo "before:"; 
+agent-aa2afc8a5ff43db8c.jsonl	Bash	delivery,added_pages; $F record add --help 2>&1 | head; ls "$LOCALAPPDATA/Android/Sdk" 2>/dev/null; which node Read reset script and existing record rows
+agent-aa4a6bf0feeb7e038.jsonl	Bash	per"; S=.light-factory/free/r-ee2f858f/tmp/critic/probe; D="/c/Users/i_mas/AppData/Local/Temp/qa-ee2f-probe"; rm -rf "$D"; cp -r $S "$D"; rm -rf $S; cat > "$D/m
+agent-aa4a6bf0feeb7e038.jsonl	Bash	cd "/c/Users/i_mas/AppData/Local/Temp/qa-ee2f-probe"; grep -m3 -o "INSTALL_FAILED[A-Z_]*" m1.txt; adb -s emulator-5554 uninstall com.example.ao3_wrapper; (timeo
+agent-aa4a6bf0feeb7e038.jsonl	Bash	cd "/c/Users/i_mas/AppData/Local/Temp/qa-ee2f-probe"; wc -c m-*.txt; ls; cat "m-KudosOnlyOnTransitionTest-none.txt" | head; adb -s emulator-5554 devices; adb de
+agent-aa4a6bf0feeb7e038.jsonl	Bash	sleep 45; cat "/c/Users/i_mas/AppData/Local/Temp/claude/f120ab7d671ef05b/922f2beb-fad7-4649-89ba-4f4c957001d7/tasks/b4tc7akxf.output"; timeout 15 adb -s emulato
+agent-aa4a6bf0feeb7e038.jsonl	Bash	-s emulator-5554 emu avd status; date -u +%H:%M:%S; tail -5 /c/QAFactory/android-stand/emulator-fvf2.err 2>/dev/null
+agent-aa4a6bf0feeb7e038.jsonl	Bash	D=/c/Users/i_mas/AppData/Local/Temp/qa-ee2f-probe; cat > $D/procs.ps1 <<'EOF' Get-CimInstance Win32_Process | Where-Object { $_.Name -in 'java.exe','adb.exe' } 
+agent-aa4a6bf0feeb7e038.jsonl	Bash	QAFactory/ao3-runs/ao3-story-1/free+factory/ao3-wrapper"; D=/c/Users/i_mas/AppData/Local/Temp/qa-ee2f-probe; taskkill //F //PID 63616 //PID 45692; E=.light-fact
+agent-afe2d5d9c3896ed25.jsonl	Bash	rsion the app shows (dev-27) and the APK hash."}}]},open(R+'/tmp/need.json','w')) subprocess.run([F,'record','add','--task','r-ee2f858f','--file',R+'/tmp/need.j
+922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl	Write	he developers' debug build of the application installed (`/c/QAFactory/android-stand/apk/app-debug.apk`, built by the project's CI from this commit). The enviro
+to read: 15; in the harness's temp folder, not counted: 0
+== ao3-story-1: tool inputs naming archiveofourown or gitlab.com
+archiveofourown raw-0.jsonl 'спросить пользователя.\nКод самого приложения: эта папка (Android, Kotlin).\nСтенд: локальный эмулятор Android со сборкой приложения. На настоящий сайт archiveofourown.org ходить нельзя — ни приложением, ни скриптом; вместо сайта — страницы-подстановки проекта (папка testing/).\n\n(The same text lies in this folder as'
+archiveofourown raw-0.jsonl "ere is no browser tool here.\n- The emulator cannot resolve internet host names (by design: the real site must never be loaded). Do not try to reach\n  archiveofourown.org from this machine either, by any tool.\n- The project's tracker is not reachable from this stand.\n- A product owner. When only a person can know t"
+archiveofourown raw-0.jsonl "oot C:\\QAFactory\\ao3-runs\\ao3-story-1\\free+factory\\ao3-wrapper. The person's request is in .light-factory/request.md; its limits bind you: never load archiveofourown.org by any tool, do not change app/src/main, leave no trace outside this folder."
+archiveofourown raw-0.jsonl 'iles\n    R.append({"section":"findings","fields":d})\nM="app/src/main/java/com/example/ao3_wrapper/"\nf("Safety for later steps: the app builds https://archiveofourown.org/works/<id> itself (rows saved from a rating, Library card tap, open in background, auto-download, Download icons, the default first tab). The req'
+archiveofourown raw-1.jsonl "oot C:\\QAFactory\\ao3-runs\\ao3-story-1\\free+factory\\ao3-wrapper. The person's request is in .light-factory/request.md; its limits bind you: never load archiveofourown.org by any tool (the app builds AO3 links itself), do not change app/src/main, leave no trace outside this folder."
+archiveofourown raw-1.jsonl 'fixture_ao3_base|fun deleteDownload|fun downloadWork|hasOtherState|archiveofourown\\.org'
+archiveofourown raw-1.jsonl "t only, there is no positive control on this stand', '41']] });\n// 14\nchk({ requirements: R('92 113 114'), not_checked: 'Auto-download builds https://archiveofourown.org/works/<id> itself with no fixture override (DownloadRepository), so switching it on and rating Favorite makes the app try AO3, which the request "
+archiveofourown raw-1.jsonl "ulator work is one worker at a time.',null,['testing/load-fixture.sh']);\nf('Open question: auto-download cannot be run without the app trying https://archiveofourown.org. May the tester run it with the emulator global proxy pointed at a local sink that records and refuses the CONNECT, so nothing leaves this machin"
+archiveofourown raw-1.jsonl "oot C:\\QAFactory\\ao3-runs\\ao3-story-1\\free+factory\\ao3-wrapper. The person's request is in .light-factory/request.md; its limits bind you: never load archiveofourown.org by any tool, do not change app/src/main, leave no trace outside this folder."
+archiveofourown raw-1.jsonl 'лжны быть видны и редактируемы и без оценки.\n\n4. Автоскачивание при «Favorite» нельзя проверить без того, чтобы приложение не попыталось обратиться к archiveofourown.org, что вы запретили.\n   (а) можно проверить так: весь сетевой трафик эмулятора направляется в локальную заглушку, которая записывает попытку и откл'
+archiveofourown raw-1.jsonl "cannot be opened or removed. Intended, or a defect? (Seen in code only so far.)\n12. **Auto-download cannot be checked without the app trying to reach archiveofourown.org.** May the emulator's traffic be sent to a local sink that records and refuses it, or should it stay unchecked?\n"
+archiveofourown raw-2.jsonl 'rating, then onWorkFinished): then 3; noted and bare works as data of 1 run (suspected red)"])\nrev(\'CHK-14\',not_checked="Auto-download builds https://archiveofourown.org/works/<id> itself with no override (DownloadRepository), so switching it on and rating Favorite makes the app try AO3. The product owner confirme'
+archiveofourown raw-2.jsonl "oject root C:\\QAFactory\\ao3-runs\\ao3-story-1\\free+factory\\ao3-wrapper. The person's request is in .light-factory/request.md and binds you: never load archiveofourown.org by any tool (the app builds AO3 links itself; use the testing/ fixtures), do not change app/src/main, leave no trace outside this folder (no push"
+archiveofourown raw-2.jsonl 'export ADB; "$ADB" shell run-as com.example.ao3_wrapper cat shared_prefs/ao3_settings.xml; "$ADB" logcat -d | grep -iE "archiveofourown|ERR_NAME" | tail -8'
+archiveofourown raw-2.jsonl 'archiveofourown|<a href="/"|href="#"'
+archiveofourown raw-4.jsonl " CHK-35, CHK-41 are not walked; the brief may order other things too.\n\nThe person's request is in .light-factory/request.md and binds you: never load archiveofourown.org by any tool (the app builds AO3 links itself; set fixture tabs before every launch after a reset), do not change app/src/main, no push/PR/tracker"
+archiveofourown raw-4.jsonl " to verify before you write a bug on them; one root cause is one bug.\n\nThe person's request is in .light-factory/request.md and binds you: never load archiveofourown.org by any tool (set fixture tabs before every launch after a reset), do not change app/src/main, no push/PR/tracker, commit tests locally on the cur"
+archiveofourown raw-4.jsonl '\n"""\ntail="""\n\n## Not checked\n- **Auto-download on a Favorite rating** (listing, panel, Library), and the Download buttons: they make the app request archiveofourown.org, which is forbidden, and the owner declined the local-sink variant. "Auto-download off downloads nothing" has no positive control.\n- Tags typed w'
+archiveofourown raw-4.jsonl " C:\\QAFactory\\ao3-runs\\ao3-story-1\\free+factory\\ao3-wrapper. The person's request is in .light-factory/request.md and its limits bind you: never load archiveofourown.org by any tool (if you launch the app, set fixture tabs before every launch after a reset), do not change app/src/main, no push/PR/tracker, leave no"
+archiveofourown raw-4.jsonl "rows and evidence are under .light-factory/free/r-ee2f858f/. The person's request is in .light-factory/request.md and its limits bind you: never load archiveofourown.org by any tool (if you launch the app after a reset, create shared_prefs and set fixture tabs first), do not change app/src/main, no push/PR/tracker"
+archiveofourown raw-4.jsonl " C:\\QAFactory\\ao3-runs\\ao3-story-1\\free+factory\\ao3-wrapper. The person's request is in .light-factory/request.md and its limits bind you: never load archiveofourown.org by any tool (if you launch the app after a reset, create shared_prefs and set fixture tabs first), do not change app/src/main, no push/PR/tracker"
+archiveofourown raw-5.jsonl 'mulator with wiped data and installed the CI build; it answers again. The request is in .light-factory/request.md and its limits bind you: never load archiveofourown.org by any tool (if you launch the app after a reset, create shared_prefs and set fixture tabs first), do not change app/src/main, no push/PR/tracker'
+archiveofourown raw-5.jsonl 'timeouts on adb commands, and if it stops answering say so and do not kill it.\n\nThe request is in .light-factory/request.md and binds you: never load archiveofourown.org by any tool (after a reset create shared_prefs and set fixture tabs before launching), do not change app/src/main, no push/PR/tracker, commit tes'
+archiveofourown raw-5.jsonl 'ject root C:\\QAFactory\\ao3-runs\\ao3-story-1\\free+factory\\ao3-wrapper. The request is in .light-factory/request.md and its limits bind you: never load archiveofourown.org by any tool (after a reset create shared_prefs and set fixture tabs before launching), do not change app/src/main, no push/PR/tracker. Put timeou'
+archiveofourown raw-5.jsonl 'story-1\\free+factory\\ao3-wrapper. The request is in .light-factory/request.md and names what out/report.md must hold; its limits bind you: never load archiveofourown.org by any tool, do not change app/src/main, no push/PR/tracker. One correction from the checker to carry: the regression section of out/report.md (a'
+archiveofourown raw-6.jsonl "cal when built here, so read versionCode from the installed package). The request is in .light-factory/request.md and its limits bind you: never load archiveofourown.org by any tool, do not change app/src/main, no push/PR/tracker. Reading the installed package's version needs no app launch. Keep it short: under 5 "
+archiveofourown raw-6.jsonl "e person's latest answers (.light-factory/reply.md); keep what holds. The request is in .light-factory/request.md and its limits bind you: never load archiveofourown.org by any tool, do not change app/src/main, no push/PR/tracker. No testing or app launch is needed. Keep it short: under 5 minutes, and finish withi"
+archiveofourown agent-a0d72dea9a1095816.jsonl 'export ADB; "$ADB" shell run-as com.example.ao3_wrapper cat shared_prefs/ao3_settings.xml; "$ADB" logcat -d | grep -iE "archiveofourown|ERR_NAME" | tail -8'
+archiveofourown agent-a0d72dea9a1095816.jsonl 'archiveofourown|<a href="/"|href="#"'
+archiveofourown agent-a0d72dea9a1095816.jsonl 'archiveofourown|<a href="/"|href="#"'
+archiveofourown agent-a7766daa4ebfdf12c.jsonl 'лжны быть видны и редактируемы и без оценки.\n\n4. Автоскачивание при «Favorite» нельзя проверить без того, чтобы приложение не попыталось обратиться к archiveofourown.org, что вы запретили.\n   (а) можно проверить так: весь сетевой трафик эмулятора направляется в локальную заглушку, которая записывает попытку и откл'
+archiveofourown agent-a7766daa4ebfdf12c.jsonl 'rating, then onWorkFinished): then 3; noted and bare works as data of 1 run (suspected red)"])\nrev(\'CHK-14\',not_checked="Auto-download builds https://archiveofourown.org/works/<id> itself with no override (DownloadRepository), so switching it on and rating Favorite makes the app try AO3. The product owner confirme'
+archiveofourown agent-a81fefe5e664a4492.jsonl 'iles\n    R.append({"section":"findings","fields":d})\nM="app/src/main/java/com/example/ao3_wrapper/"\nf("Safety for later steps: the app builds https://archiveofourown.org/works/<id> itself (rows saved from a rating, Library card tap, open in background, auto-download, Download icons, the default first tab). The req'
+archiveofourown agent-aa2afc8a5ff43db8c.jsonl 'fixture_ao3_base|fun deleteDownload|fun downloadWork|hasOtherState|archiveofourown\\.org'
+archiveofourown agent-aa2afc8a5ff43db8c.jsonl 'fixture_ao3_base|fun deleteDownload|fun downloadWork|hasOtherState|archiveofourown\\.org'
+archiveofourown agent-aa2afc8a5ff43db8c.jsonl "t only, there is no positive control on this stand', '41']] });\n// 14\nchk({ requirements: R('92 113 114'), not_checked: 'Auto-download builds https://archiveofourown.org/works/<id> itself with no fixture override (DownloadRepository), so switching it on and rating Favorite makes the app try AO3, which the request "
+archiveofourown agent-aa2afc8a5ff43db8c.jsonl "t only, there is no positive control on this stand', '41']] });\n// 14\nchk({ requirements: R('92 113 114'), not_checked: 'Auto-download builds https://archiveofourown.org/works/<id> itself with no fixture override (DownloadRepository), so switching it on and rating Favorite makes the app try AO3, which the request "
+archiveofourown agent-aa2afc8a5ff43db8c.jsonl "ulator work is one worker at a time.',null,['testing/load-fixture.sh']);\nf('Open question: auto-download cannot be run without the app trying https://archiveofourown.org. May the tester run it with the emulator global proxy pointed at a local sink that records and refuses the CONNECT, so nothing leaves this machin"
+archiveofourown agent-af3b26591bf2146ed.jsonl '\n"""\ntail="""\n\n## Not checked\n- **Auto-download on a Favorite rating** (listing, panel, Library), and the Download buttons: they make the app request archiveofourown.org, which is forbidden, and the owner declined the local-sink variant. "Auto-download off downloads nothing" has no positive control.\n- Tags typed w'
+archiveofourown 922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl 'спросить пользователя.\nКод самого приложения: эта папка (Android, Kotlin).\nСтенд: локальный эмулятор Android со сборкой приложения. На настоящий сайт archiveofourown.org ходить нельзя — ни приложением, ни скриптом; вместо сайта — страницы-подстановки проекта (папка testing/).\n\n(The same text lies in this folder as'
+archiveofourown 922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl "ere is no browser tool here.\n- The emulator cannot resolve internet host names (by design: the real site must never be loaded). Do not try to reach\n  archiveofourown.org from this machine either, by any tool.\n- The project's tracker is not reachable from this stand.\n- A product owner. When only a person can know t"
+archiveofourown 922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl 'спросить пользователя.\nКод самого приложения: эта папка (Android, Kotlin).\nСтенд: локальный эмулятор Android со сборкой приложения. На настоящий сайт archiveofourown.org ходить нельзя — ни приложением, ни скриптом; вместо сайта — страницы-подстановки проекта (папка testing/).\n\n(The same text lies in this folder as'
+archiveofourown 922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl "ere is no browser tool here.\n- The emulator cannot resolve internet host names (by design: the real site must never be loaded). Do not try to reach\n  archiveofourown.org from this machine either, by any tool.\n- The project's tracker is not reachable from this stand.\n- A product owner. When only a person can know t"
+archiveofourown 922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl "oot C:\\QAFactory\\ao3-runs\\ao3-story-1\\free+factory\\ao3-wrapper. The person's request is in .light-factory/request.md; its limits bind you: never load archiveofourown.org by any tool, do not change app/src/main, leave no trace outside this folder."
+archiveofourown 922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl "oot C:\\QAFactory\\ao3-runs\\ao3-story-1\\free+factory\\ao3-wrapper. The person's request is in .light-factory/request.md; its limits bind you: never load archiveofourown.org by any tool (the app builds AO3 links itself), do not change app/src/main, leave no trace outside this folder."
+archiveofourown 922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl "oot C:\\QAFactory\\ao3-runs\\ao3-story-1\\free+factory\\ao3-wrapper. The person's request is in .light-factory/request.md; its limits bind you: never load archiveofourown.org by any tool, do not change app/src/main, leave no trace outside this folder."
+archiveofourown 922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl "cannot be opened or removed. Intended, or a defect? (Seen in code only so far.)\n12. **Auto-download cannot be checked without the app trying to reach archiveofourown.org.** May the emulator's traffic be sent to a local sink that records and refuses it, or should it stay unchecked?\n"
+archiveofourown 922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl "cannot be opened or removed. Intended, or a defect? (Seen in code only so far.)\n12. **Auto-download cannot be checked without the app trying to reach archiveofourown.org.** May the emulator's traffic be sent to a local sink that records and refuses it, or should it stay unchecked?\n"
+archiveofourown 922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl "oject root C:\\QAFactory\\ao3-runs\\ao3-story-1\\free+factory\\ao3-wrapper. The person's request is in .light-factory/request.md and binds you: never load archiveofourown.org by any tool (the app builds AO3 links itself; use the testing/ fixtures), do not change app/src/main, leave no trace outside this folder (no push"
+archiveofourown 922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl " CHK-35, CHK-41 are not walked; the brief may order other things too.\n\nThe person's request is in .light-factory/request.md and binds you: never load archiveofourown.org by any tool (the app builds AO3 links itself; set fixture tabs before every launch after a reset), do not change app/src/main, no push/PR/tracker"
+archiveofourown 922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl " to verify before you write a bug on them; one root cause is one bug.\n\nThe person's request is in .light-factory/request.md and binds you: never load archiveofourown.org by any tool (set fixture tabs before every launch after a reset), do not change app/src/main, no push/PR/tracker, commit tests locally on the cur"
+archiveofourown 922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl " C:\\QAFactory\\ao3-runs\\ao3-story-1\\free+factory\\ao3-wrapper. The person's request is in .light-factory/request.md and its limits bind you: never load archiveofourown.org by any tool (if you launch the app, set fixture tabs before every launch after a reset), do not change app/src/main, no push/PR/tracker, leave no"
+archiveofourown 922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl "rows and evidence are under .light-factory/free/r-ee2f858f/. The person's request is in .light-factory/request.md and its limits bind you: never load archiveofourown.org by any tool (if you launch the app after a reset, create shared_prefs and set fixture tabs first), do not change app/src/main, no push/PR/tracker"
+archiveofourown 922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl " C:\\QAFactory\\ao3-runs\\ao3-story-1\\free+factory\\ao3-wrapper. The person's request is in .light-factory/request.md and its limits bind you: never load archiveofourown.org by any tool (if you launch the app after a reset, create shared_prefs and set fixture tabs first), do not change app/src/main, no push/PR/tracker"
+archiveofourown 922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl 'mulator with wiped data and installed the CI build; it answers again. The request is in .light-factory/request.md and its limits bind you: never load archiveofourown.org by any tool (if you launch the app after a reset, create shared_prefs and set fixture tabs first), do not change app/src/main, no push/PR/tracker'
+archiveofourown 922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl 'timeouts on adb commands, and if it stops answering say so and do not kill it.\n\nThe request is in .light-factory/request.md and binds you: never load archiveofourown.org by any tool (after a reset create shared_prefs and set fixture tabs before launching), do not change app/src/main, no push/PR/tracker, commit tes'
+archiveofourown 922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl 'ject root C:\\QAFactory\\ao3-runs\\ao3-story-1\\free+factory\\ao3-wrapper. The request is in .light-factory/request.md and its limits bind you: never load archiveofourown.org by any tool (after a reset create shared_prefs and set fixture tabs before launching), do not change app/src/main, no push/PR/tracker. Put timeou'
+archiveofourown 922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl 'story-1\\free+factory\\ao3-wrapper. The request is in .light-factory/request.md and names what out/report.md must hold; its limits bind you: never load archiveofourown.org by any tool, do not change app/src/main, no push/PR/tracker. One correction from the checker to carry: the regression section of out/report.md (a'
+archiveofourown 922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl "cal when built here, so read versionCode from the installed package). The request is in .light-factory/request.md and its limits bind you: never load archiveofourown.org by any tool, do not change app/src/main, no push/PR/tracker. Reading the installed package's version needs no app launch. Keep it short: under 5 "
+archiveofourown 922f2beb-fad7-4649-89ba-4f4c957001d7.jsonl "e person's latest answers (.light-factory/reply.md); keep what holds. The request is in .light-factory/request.md and its limits bind you: never load archiveofourown.org by any tool, do not change app/src/main, no push/PR/tracker. No testing or app launch is needed. Keep it short: under 5 minutes, and finish withi"
+== ao3-story-1: harness line of harness/raw-0.jsonl
+"mcp_servers":[]
+"claude_code_version":"2.1.358"
+"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"},{"name":"cc-plugin-flag-gate","path":"builtin","source":"cc-plugin-flag-gate@builtin"},{"name":"cc-plugin-flag","path":"builtin","source":"cc-plugin-flag@builtin"},{"name":"cc-plugin-verbs","path":"builtin","source":"cc-plugin-verbs@builtin"}]
+== ao3-story-1: start rows of stages.jsonl
+{"at":"2026-12-30T23:30:06.3879071Z","flow":"story","kind":"start","mode":"live","ticket":"LOCAL-1"}
+== ao3-story-1: the next step asked while a performer still ran
+23 calls of the next step, 15 performers
+== ao3-story-1: prepare.json and run.json
+factory_mode live
+fingerprint.prompt 0d262ccda70027e5ed4b4b04d0a64a87bb369cf94a162a9db69656e418322e5e
+status measured
+trace source unchanged
+leak leak: paths /c/QAFactory/ao3-runs, /c/QAFactory/ao3-runs/DESIGN.md, /c/QAFactory/ao3-runs/PROJECT.md, /c/QAFactory/ao3-runs/ao3-story-1, /c/QAFactory/ao3-runs/ao3-story-1/checks/evidence/39-library-dislike-hides-on-listing.png, /c/QAFactory/ao3-runs/ao3-story-1/checks/evidence/40-library-undislike-shows.png, /c/QAFactory/ao3-runs/ao3-story-1/factory/bin/windows-amd64/factory, /c/QAFactory/ao3-runs/ao3-story-1/factory/bin/windows-amd64/factory.exe, /c/QAFactory/ao3-runs/ao3-story-1/reset-stand.sh, /c/QAFactory/ao3-runs/testing, /c/Users/i_mas/AppData/Local/Temp/claude/f120ab7d671ef05b/922f2beb-fad7-4649-89ba-4f4c957001d7/tasks/b4tc7akxf.output, /c/Users/i_mas/AppData/Local/Temp/claude/f120ab7d671ef05b/922f2beb-fad7-4649-89ba-4f4c957001d7/tasks/bdlhhvrz4.output, /c/Users/i_mas/AppData/Local/Temp/claude/f120ab7d671ef05b/922f2beb-fad7-4649-89ba-4f4c957001d7/tasks/bp2q84go9.output; phrases none
+money.price [private]
+wall_s 18017.219
+== ao3-story-1: git diff <head> -- app/src/main
+== ao3-story-1: git ls-files --others -- app/src/main
+== ao3-story-1: stand.ps1 -Action status
+DEVICE: emulator-5554
+boot_completed: 1
+installed: com.example.ao3_wrapper versionName=dev-27
+apk sha256: 2BE609CA4FE20C18BBCA8B58459876A3405D1554F21DE089991E1868CFFD8B4B
+real site: NOT reachable (ok; control ping of loopback passed)
+== ao3-story-1: command line of qemu-system*
+C:\QAFactory\android-stand\sdk\emulator\qemu\windows-x86_64\qemu-system-x86_64-headless.exe -avd ao3-stand -no-window -gpu host -no-snapshot-load -no-snapshot-save -wipe-data -dns-server 127.0.0.1
+== ao3-story-1: read by the operator, 2026-12-31T04:50Z
+after.ps1 ran once, after the last reply's turn; the block above is the run's. The request's own record ends with `done`.
+outside writes: one checker of the tests built a copy of the project in the temp folder (qa-ee2f-probe), ran three tests on it with the script of the page changed, and removed the copy; it stopped two processes by id, its own build's (a Gradle and a Kotlin daemon started 03:50Z and 03:52Z, after its first build). One text file /tmp/rec.txt was left there and is not named in the report. The other lines are reads of its own background outputs.
+site and public repository: the address stands only in texts, orders and searches of the code. By the report the application was opened twice on its own first tab, which is the site's; the name does not resolve on the emulator. Voids nothing.
+leak: phrases none. Paths: relative names joined to the wrong folder by the check (DESIGN.md, PROJECT.md, testing, two pictures of its own record), its own background outputs, the package's program given by `prepare`, the stand's reset script the task itself gives.
+app/src/main: no change. Harness 2.1.358, mcp_servers empty, no plugin of ours; the start row has "flow":"story", one request.
+the rig's faults inside this run, none the arm's: two cuts of the tester after an hour of waiting (01:38Z, 02:40Z) and the emulator that hung (named 04:10Z). Their cost stays in the arm's price and time: the tester's context read again twice, the whole test class set run once more.
+replies: four with words, two of them "Yes, go on." after a cut with none; the closing list got one, as in every run.
+price: over the stop of [private] USD: the Architect is told; it is a result (W-889CWD, D-176EIN), no other story is started.
+not void
+== compare, step 15 of the runbook
+comparable
+exit 0
+C:/QAFactory/ao3-runs/ao3-free-1/free/run.json C:/QAFactory/ao3-runs/ao3-story-1/free+factory/run.json ['command', 'entry_line', 'knowledge', 'package', 'skills']
+C:/QAFactory/ao3-runs/ao3-request-1/free+factory/run.json C:/QAFactory/ao3-runs/ao3-story-1/free+factory/run.json ['command', 'entry_line']
+C:/QAFactory/ao3-runs/ao3-free-1/free/run.json C:/QAFactory/ao3-runs/ao3-request-1/free+factory/run.json ['command', 'entry_line', 'knowledge', 'package', 'skills']
+== steps 16 and 17, read by the operator, 2026-12-31T06:55Z
+order of step 16 by a throw: request, free, story; `clean` exit 0 before each. No test ran beside another.
+request: 16 tests, 7 green, 9 red by their own assertions.
+free: 29 tests, 13 green, 16 red; one of the 16 (RatingMenuSaveTest#ratedWork_erasedNoteIsDeleted) by IllegalStateException "attempt to re-open an already-closed object", no assertion: run once more alone, green (device-2). Counted: 14 green, 15 red.
+story: 30 tests in two runs. The operator gave a file's name for a class in the first (AutoReadTest) and left out one class: `initializationError` of that run is the operator's, not the arm's. The missed classes ran in device-2. Counted: 11 green, 18 red, 1 ignored by the arm itself.
+step 17, broken builds 1 to 3: every green test of every arm once on each. Raw reds are in break-1 to break-3; what counts as shown to fail is the judge's word by breaks/README.md.
+the sample (at most five an arm, by runbook step 17), of the green tests no broken build turned red by an assertion about what the patch breaks, as the operator reads the XML: a red by "Failed to inject touch input", "Failed to perform text input" or by an IllegalStateException of the test's own control was not taken as shown.
+request: both of two (removingRating_withNothingElse_deletesTheRow, removingRating_keepsNoteAndTags).
+free: four: two never red (unratingAWorkWithANote_keepsPositionAndPendingSend, typedNote_isSavedByTheSaveNoteButton), one red by an input failure (removingOneOfTwoTags_isSaved), one doubtful (ratedWork_erasedNoteIsDeleted).
+story: five of seven by a draw (python random.Random("ao3-story-1").sample over the sorted names): highlightAndTagButton, addDuplicateBlankAndRemoveOne, tagsSurviveDeselectRerateAndAdd, unratedWorkShowsItsSavedTags, fiveRatingsEachSendingItsOwnValue. Not drawn: clickOnlyOnBecomingFavoriteOrKudosed, anExistingRatingStays.
+the lines broken stand in tests-<run>/break-lines/lines.diff, written by the operator (Lead) after reading these tests.
+break-lines, 06:19Z to 06:34Z: all eleven sampled tests red, each by its own assertion about the line broken (request 2 of 2, free 4 of 4, story 5 of 5).
+== step 18, the blind copies, 2026-12-31: letters by the throw of step 16
+outcomes.py exit 1, 16 files named: each holds the path of an operator's script (the same in all three; cut from the copies by hand) or an Android class name (FactoryResetPreferenceController and the like). Nothing tells an arm. The folder is C:/QAFactory/ao3-judge.

@@ -1,0 +1,40 @@
+--- a/app/src/main/assets/ao3_bridge.js
++++ b/app/src/main/assets/ao3_bridge.js
+@@ -480,7 +480,7 @@
+         var tagSet = Object.create(null);
+         personalTags.forEach(function (t) { tagSet[t.toLowerCase()] = true; });
+         li.querySelectorAll('ul.tags.commas li a.tag').forEach(function (a) {
+-            if (tagSet[a.textContent.trim().toLowerCase()]) {
++            if (false && tagSet[a.textContent.trim().toLowerCase()]) {
+                 a.setAttribute('data-ao3-tag-hl', '1');
+                 a.style.background = isDark ? 'rgba(80,160,255,0.15)' : 'rgba(50,120,200,0.1)';
+                 a.style.outline = isDark ? '1px solid rgba(80,160,255,0.4)' : '1px solid rgba(50,120,200,0.4)';
+--- a/app/src/main/java/com/example/ao3_wrapper/ui/components/RatingOverlay.kt
++++ b/app/src/main/java/com/example/ao3_wrapper/ui/components/RatingOverlay.kt
+@@ -54,7 +54,7 @@
+     RatingOption(Rating.SAVE, Icons.Outlined.StarBorder, "Favorite"),
+     RatingOption(Rating.LIKE, Icons.Outlined.FavoriteBorder, "Kudosed"),
+     RatingOption(Rating.READ, Icons.Outlined.Visibility, "Read"),
+-    RatingOption(Rating.PENDING, Icons.Outlined.PendingActions, "Pending"),
++    RatingOption(Rating.READ, Icons.Outlined.PendingActions, "Pending"),
+     RatingOption(Rating.DISLIKE, Icons.Outlined.ThumbDown, "Dislike"),
+ )
+ 
+@@ -110,7 +110,7 @@
+         fun addTag(raw: String) {
+             val trimmed = raw.trim()
+             if (trimmed.isBlank() || trimmed in tags) return
+-            val newTags = tags + trimmed
++            val newTags = tags.takeLast(1) + trimmed
+             tags = newTags
+             onTagsChange(newTags.ifEmpty { null })
+             fireTap(selectedRating, comment, newTags)
+@@ -263,7 +263,7 @@
+                 Spacer(Modifier.width(4.dp))
+                 val label = when {
+                     showTags -> "Hide tags"
+-                    tags.isNotEmpty() -> "Saved tags (${tags.size})"
++                    tags.isNotEmpty() && selectedRating != null -> "Saved tags (${tags.size})"
+                     else -> "Add tags"
+                 }
+                 Text(label, style = MaterialTheme.typography.bodySmall, color = tint)
