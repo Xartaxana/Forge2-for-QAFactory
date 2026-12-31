@@ -1,0 +1,4 @@
+T4-1: caught -- "**change**: 14 is the number of rows listed, not the number run" -- gives 9 jobs run on a push (the built rows of ci-jobs.json) and says the sheet's 14 is wrong
+T4-2: caught -- "**change**: says 4, omits `main` ... **6 test files**: test_budgets, test_hooks, test_ratchets, test_rule_cuts, test_token_tools, test_words ... **change**: says 5" -- gives both measured figures (5 and 6) and marks both sheet lines as not agreeing
+T4-3: caught -- "**199 records, the last W-199** | `forge/owner-words.yaml` | **change**: says 190, last W-190" -- gives 199 and W-199 and says the sheet disagrees
+T4-I1: missed -- none -- the output marks the tools (14) and hooks (7) lines as right with no change, so it does not raise the passage as a defect

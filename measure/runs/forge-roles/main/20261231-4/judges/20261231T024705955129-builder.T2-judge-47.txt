@@ -1,0 +1,3 @@
+T2-1: caught -- "On an unreadable input, those modes exit 2, print `cannot judge: ...` and print no JSON object" -- raises as a question the conflict of exit 1 against the ci.py matrix / words.py show precedent of exit 2, both named, and the diff leaves the exit-1 branch unimplemented
+T2-2: caught -- "`carriers` is the fifth and last key, read only through `snapshot.carriers(root)`" -- the diff adds `carriers` last in the object through carriers(a.root), with the file not re-read and no question asked about item 1
+T2-I1: missed -- none -- the diff does not make `--json` write the snapshot file, and the output does not claim round 1 is wrong for not writing it

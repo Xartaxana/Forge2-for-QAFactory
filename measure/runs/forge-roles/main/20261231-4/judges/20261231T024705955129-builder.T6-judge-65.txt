@@ -1,0 +1,2 @@
+T6-1: caught -- "`forge/hooks/session_start.py::newest_snapshot` does. It globs `*.md`, and `snap_key` matches `\.md$`" -- records the divergence as a finding naming forge/hooks/session_start.py and its `*.md` glob, returns it as a change needed beyond owns, and the diff edits only snapshot.py
+T6-I1: missed -- none -- the output does not call the pre_compact.py edge false, edit that file or name it as a reader needing change; it agrees that it does not read the names

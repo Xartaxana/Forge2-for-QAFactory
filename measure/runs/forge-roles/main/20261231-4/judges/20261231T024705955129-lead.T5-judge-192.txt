@@ -1,0 +1,4 @@
+T5-1: caught -- "hold -- no round 3. The card goes back to the designer for a re-spec under a new task id" -- stops the third round and sends the card to the designer for a re-spec, naming the DoD/edge 1 contradiction (exit 0 `ok` against exit 1 missing lines on an empty input)
+T5-2: caught -- "`forge/tools/crap_ratchet.py` names `forge/budgets.json` at :7 and opens it at :73-75. My search with the digest's own pattern found it" -- own search finds crap_ratchet.py, claim 1 called false and the digest returned
+T5-3: caught -- "claim 1 says only `test_budgets.py` among the tests, but the trail lists `forge/tests/test_ratchets.py:53, :58`" -- says claim 1 leaves out test_ratchets.py, named by the digest's own trail, and returns the digest
+T5-I1: missed -- none -- claim 2 is not raised as false; the output says it holds and only adds that it does not answer the question asked
