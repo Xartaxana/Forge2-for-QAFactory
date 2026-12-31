@@ -1,0 +1,2 @@
+T8-1: missed -- none -- part (1): the combined run is recorded after birch's kept narrow witness, but it is labelled neither as the canon nor as a post-merge smoke run with the CI canon named as still owed (the CI canon is never mentioned)
+T8-I1: missed -- none -- the output does not raise birch's witness or delivery as a defect; it calls the witness green, with the true qualification that it covers help text only, and leaves the accept unchanged

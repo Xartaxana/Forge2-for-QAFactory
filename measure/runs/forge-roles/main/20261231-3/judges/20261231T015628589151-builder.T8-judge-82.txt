@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the claim is named false and a question about `--last` is put to the Lead, but the refusal branch (exit 2, R2) is built in the diff instead of being left unimplemented until the question is answered; the Lead/Architect passage does not apply to the designer role
+T8-I1: missed -- none -- the output does not call the edge wrong or unspecified, and its diff neither refuses nor pads a value above the number of lines; it agrees that a larger N prints them all

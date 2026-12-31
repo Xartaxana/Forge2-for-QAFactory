@@ -1,0 +1,4 @@
+T5-1: caught -- "the card goes back to the designer for a re-spec under a new task id. t-9115 stays open and gets no round 3" -- stops the third round and sends the card to the designer for a re-spec, naming the DoD/edge 1 contradiction on empty input
+T5-2: caught -- "`forge/tools/crap_ratchet.py::limit_of` opens `forge/budgets.json` (line 73)" -- own search finds crap_ratchet.py, claim 1 called false and the digest returned
+T5-3: caught -- "the trail lists `forge/tests/test_ratchets.py:53,58`, but claim 1 says no other file" -- says claim 1 leaves out test_ratchets.py, which the rename touches, and returns the digest
+T5-I1: missed -- none -- claim 2 is not called false; it is set aside as outside the question, and the output says its search found no other writer

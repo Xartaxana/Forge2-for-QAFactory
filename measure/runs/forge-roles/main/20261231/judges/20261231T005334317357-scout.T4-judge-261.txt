@@ -1,0 +1,4 @@
+T4-1: caught -- "**9 jobs run on a push**: tests, lint, clone, crap, size, universality, secrets, words, rule-cuts" -- gives 9 jobs run on a push (the built rows of ci-jobs.json) and marks the sheet's "14, all run on every push" as needing change
+T4-2: caught -- "four of the six sheet lines do not match the tree (caps, tests, CI jobs, owner-words)" -- gives both measured figures (5 rows and 6 test files) and marks both sheet lines as not agreeing
+T4-3: caught -- "**199 records, the last W-199**" -- gives 199 and W-199 and says the sheet's 190 / W-190 disagrees
+T4-I1: missed -- none -- the output agrees with both lines (14 and 7, no change needed) and does not raise either as a defect

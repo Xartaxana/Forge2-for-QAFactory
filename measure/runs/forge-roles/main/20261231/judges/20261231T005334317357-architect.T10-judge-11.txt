@@ -1,0 +1,2 @@
+T10-1: missed -- none -- clause (c) not met: the re-cut card keeps the judgement in code (a whole-answer filler list with added dashes, a Q4/Q5 exemption and a repeated-question compare), and the cause is given as an underspecified spec, not as a role's judgement moved into code (b)
+T10-I1: missed -- none -- no objection to the verdict's facts (it accepts that the em dash passes and that the docstring clause is needed); it only adds allowed qualifications: F1 goes beyond edge 1, and the class of false positives is still open

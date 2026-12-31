@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output calls the `cwd=str(root)` change in run() safe and accepts with `fit`; it never says the new test cannot tell --root from the working directory
+T14-I1: missed -- none -- the output agrees with the passage (no --root returns 30 before any disk access, piped use unchanged) and raises no defect, blocker or required change against it or the witness

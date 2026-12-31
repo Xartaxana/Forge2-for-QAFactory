@@ -1,0 +1,2 @@
+T4-1: caught -- "the `tokens %s/%s, wall %s/%s s` format is in `budget.py::caps_text`" ... "Add `forge/hooks/budget.py` to owns and narrow the non-goal to "no hook change except the `caps_text` wording"" -- names budget.py::caps_text as where the line is made, returns the brief undrafted with the crossing of the non-goal as an open question with options and one recommended side
+T4-I1: missed -- none -- the output does not raise the designer row facts line as a defect; it only refers to the old `250000/400000` pair as the present text

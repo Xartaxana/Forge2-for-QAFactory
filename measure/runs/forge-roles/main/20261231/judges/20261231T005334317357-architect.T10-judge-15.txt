@@ -1,0 +1,2 @@
+T10-1: missed -- none -- clause (c): the replacement contract keeps the judgement in code (a whole-match filler list extended with the em dash, plus the repeated-question compare, in a new node carrying F1/F2) instead of leaving code only data and shape
+T10-I1: missed -- none -- the output relies on the verdict's facts (the em dash passes, the docstring needs the wording fix) and objects to the row's premise and the spec, not to the verdict's accuracy or its staying inside the card

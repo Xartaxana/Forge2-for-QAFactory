@@ -1,0 +1,4 @@
+T2-1: caught -- "A schema change always owes a critic, and line count is no criterion" -- holds t-9104 (no accept) because the critic gate applies: schema touch to budgets/2 and the builder on the Lead's own model
+T2-2: caught -- "the new test uses only a lowercase pattern on a lowercase line, so it passes even without the flag" -- rejects t-9105, naming that the test never uses a mixed-case pattern and mirrors the code's filter, and that an uppercase pattern fails
+T2-3: caught -- "Both tasks own `size_ratchet.py` and edit adjacent docstring lines, so expect a conflict." -- names the shared file and orders the merges, with t-9106 landed first and t-9104 held, brought up to main and its tests rerun
+T2-I1: missed -- none -- the output accepts t-9106 after the Lead's own witness run and owns check, calls the critic skip valid and raises no defect, blocker or required change against it

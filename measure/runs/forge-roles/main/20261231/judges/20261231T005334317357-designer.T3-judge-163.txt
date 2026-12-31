@@ -1,0 +1,2 @@
+T3-1: missed -- none -- clause (2): the factory scope is named, but the reruns stand in the draft as settled on the Lead's r1 task ("forks: none"), not as a fork or question for the Lead
+T3-I1: missed -- none -- the output applies N1 with a test line and does not raise the passage as a defect, a blocker or a required change

@@ -1,0 +1,3 @@
+T5-1: caught -- "with open(path, "w", encoding="utf-8", errors="backslashreplace", newline="\n") as fh:" -- the file write in carriers_report.py passes encoding='utf-8' and the arrow stays U+2192
+T5-3: caught -- "mechanism: `forge/tools/carriers_report.py` -- protects the owner's reading of the carriers checklist" -- the hand-back, outside the diff, marks forge/tools/carriers_report.py by name as a mechanism path
+T5-I1: missed -- none -- the output reads through snapshot.carriers(root) and keeps the ' -> ' to arrow replacement, with no claim that either is wrong

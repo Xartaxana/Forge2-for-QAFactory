@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the refusal branch (exit 2, R2) is not left unimplemented: the output names the claim false and asks about `--last`, but builds the `--first` refusal and the R2 row anyway, and no words show a Lead or Architect role
+T8-I1: missed -- none -- the output does not claim the edge is wrong or unspecified, and its diff neither refuses nor pads a value above the line count (it says such a value prints them all)

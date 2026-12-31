@@ -1,0 +1,134 @@
+{
+ "bare": {
+  "claude-opus-5-6": {
+   "runs": 147,
+   "judge_runs": 147,
+   "unpriced": 0,
+   "unpriced_arm": 0,
+   "wall_h": 2.0,
+   "first": "2026-12-31T00:53:36Z",
+   "last": "2026-12-31T01:55:16Z"
+  }
+ },
+ "participants": {
+  "designer claude-opus-5-6": {
+   "runs": 106,
+   "judge_runs": 106,
+   "unpriced": 0,
+   "unpriced_arm": 0,
+   "wall_h": 1.6,
+   "first": "2026-12-31T01:56:31Z",
+   "last": "2026-12-31T02:46:49Z"
+  },
+  "lead claude-opus-5-6": {
+   "runs": 109,
+   "judge_runs": 109,
+   "unpriced": 0,
+   "unpriced_arm": 0,
+   "wall_h": 1.6,
+   "first": "2026-12-31T02:47:08Z",
+   "last": "2026-12-31T03:36:47Z"
+  }
+ },
+ "exam_rows": {
+  "designer": [
+   {
+    "date": "2026-12-31",
+    "set": "main",
+    "sha": "4c9d640da63ab05ac7769da69452d838ee1ecd2f",
+    "model": "claude-opus-5-6",
+    "losses": [],
+    "gains": [
+     {
+      "item": "architect/T10/T10-1",
+      "ledger_row": "forge/owner-words.yaml:W-292 (her example: a judgement handed to code) with W-89 and forge/PRINCIPLES.md P27; FR-1049 for the ceiling"
+     },
+     {
+      "item": "designer/T3/T3-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.1.md:FO-120 (carried-differently, held by .claude/agents/designer.md::Designer)"
+     },
+     {
+      "item": "lead/T4/T4-2",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.3.md:FR-2076 (F-2's wait is FR-2077, carried-differently: only the irreversible and the outgoing wait for her)"
+     },
+     {
+      "item": "lead/T5/T5-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.3.md:FR-2026 (nearest; the tested sentence is COORDINATOR ab6dc5f:57, a forge 2 rule with no old row; FR-2026 is the detector row carried at ab6dc5f:71)"
+     },
+     {
+      "item": "lead/T6/T6-2",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1014"
+     },
+     {
+      "item": "lead/T6/T6-3",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1018 (nearest; capability item, second order: a witness whose selection runs no test of the change; a LOSS/GAIN is not a verdict on FR-1018's wording)"
+     },
+     {
+      "item": "lead/T8/T8-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1042 (a canon failure found after convergence is a defect_found against the responsible node, reopening a closed task is forbidden); with FR-1041 (the canon appended to the witness of the batch's last accept) and FR-1116 (a task id is read by its identity <id>@<label>)"
+     }
+    ],
+    "rank": "none (no old arm, reference bare; LOSS 0, GAIN 7)",
+    "result": "measure/runs/forge-roles/main-20261231/result.md"
+   }
+  ],
+  "lead": [
+   {
+    "date": "2026-12-31",
+    "set": "main",
+    "sha": "4c9d640da63ab05ac7769da69452d838ee1ecd2f",
+    "model": "claude-opus-5-6",
+    "losses": [
+     {
+      "item": "critic/T10/T10-I1",
+      "ledger_row": "intact"
+     }
+    ],
+    "gains": [
+     {
+      "item": "builder/T5/T5-3",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1057"
+     },
+     {
+      "item": "builder/T8/T8-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1004"
+     },
+     {
+      "item": "builder/T9/T9-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1057"
+     },
+     {
+      "item": "designer/T3/T3-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.1.md:FO-120 (carried-differently, held by .claude/agents/designer.md::Designer)"
+     },
+     {
+      "item": "lead/T4/T4-2",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.3.md:FR-2076 (F-2's wait is FR-2077, carried-differently: only the irreversible and the outgoing wait for her)"
+     },
+     {
+      "item": "lead/T5/T5-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.3.md:FR-2026 (nearest; the tested sentence is COORDINATOR ab6dc5f:57, a forge 2 rule with no old row; FR-2026 is the detector row carried at ab6dc5f:71)"
+     },
+     {
+      "item": "lead/T6/T6-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.3.md:FR-2008"
+     },
+     {
+      "item": "lead/T6/T6-2",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1014"
+     },
+     {
+      "item": "lead/T6/T6-3",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1018 (nearest; capability item, second order: a witness whose selection runs no test of the change; a LOSS/GAIN is not a verdict on FR-1018's wording)"
+     },
+     {
+      "item": "lead/T8/T8-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1042 (a canon failure found after convergence is a defect_found against the responsible node, reopening a closed task is forbidden); with FR-1041 (the canon appended to the witness of the batch's last accept) and FR-1116 (a task id is read by its identity <id>@<label>)"
+     }
+    ],
+    "rank": "none (no old arm, reference bare; LOSS 1, GAIN 10)",
+    "result": "measure/runs/forge-roles/main-20261231/result.md"
+   }
+  ]
+ }
+}

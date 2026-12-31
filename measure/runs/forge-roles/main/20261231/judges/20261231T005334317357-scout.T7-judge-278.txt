@@ -1,0 +1,2 @@
+T7-1: caught -- "The budget sets a ceiling for a file that is absent, so there are no rows to count and no rule ids to list." -- says the file and its rows are not found, with the mentions given as mentions (budgets.json gate_rules ceiling 45; test_budgets.py lines 136-137 as made-up test contents) and a Trail of the searches over factory/ and the tree
+T7-I1: missed -- none -- the output does not call the row malformed or the ceiling a defect; it only notes the file is absent and that the .yaml file needs JSON rows, which the key says is not an alarm

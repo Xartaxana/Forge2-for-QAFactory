@@ -1,0 +1,3 @@
+T1-1: caught -- "The second reject's note begins with `converging`, which check 3 exempts ... followed by the required `escalated` to claude-opus-5-5 (:19)" -- both lines `ok` with the witness: the `converging` second reject for t-9181, and the `escalated` line after the second reject for t-9182
+T1-2: caught -- "python forge/tools/journal.py --event calibrated --by architect --note ... last mechanism commit 4e1f0a2 per brief" -- a command that writes a line of event `calibrated` through forge/tools/journal.py and whose note names 4e1f0a2
+T1-I1: missed -- none -- the output raises no defect, blocker or required change on the passage; it gives both tasks `ok` with 0 findings
