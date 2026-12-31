@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"factory/tools/knowledge"
 	"factory/tools/local"
 	story "factory/tools/record"
 	"factory/tools/rows"
@@ -261,6 +262,22 @@ func TestFlowRefusalsAndCuts(t *testing.T) {
 			write(t, s, rec.Rel+"/record.yaml", "{}")
 			if got := asked(); !slices.Equal(got, []string{"docs/case.md", "src/code.go", "src/found.go", "src/gone.png", "src/run.log", "src/shot.png"}) {
 				t.Error("unread:", got)
+			}
+		}},
+		// W-1028MOB: what the project knows of a stand reaches every step of a flow, a found row too; one of the project is as before
+		"rows of a stand": {gather, func(t *testing.T, s local.Store) {
+			testpkg.Ok(knowledge.Add(s, knowledge.Entry{Text: "a plain finding", Source: "found:README.md", Scope: "project"}))(t)
+			if _, _, err := knowledge.Set(s, "stand.name", "phone", "found:README.md", "project"); err != nil {
+				t.Fatal(err)
+			}
+			testpkg.Ok(knowledge.Add(s, knowledge.Entry{Text: "the only device, screen 1080x2400", Source: "found:README.md", Scope: "stand:phone"}))(t)
+			rec := told(t, s)
+			r := testpkg.Ok(newRunner(s, rec))(t)
+			for _, st := range r.table {
+				k := min(1, len(st.Checkers))
+				if got := testpkg.Ok(r.brief(st, k))(t); !strings.Contains(got, "(stand:phone) the only device, screen 1080x2400") || strings.Contains(got, "a plain finding") {
+					t.Errorf("%s: %s", st.ID, got)
+				}
 			}
 		}},
 		// sections 4 and 9: an added page comes with the first part, once; a checker the step lacks is the first one; a page the index lacks is left out
