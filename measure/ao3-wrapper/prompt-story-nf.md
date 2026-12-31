@@ -9,9 +9,9 @@ You are the only QA engineer on this task. Test it the way a senior tester would
 
 <the text of the story, word for word: story/LOCAL-1.md of this project>
 
-Ещё посмотри доступность и совместимость с разными мобильными девайсами.
-
 (The same text lies in this folder as `task/LOCAL-1.md`.)
+
+Ещё посмотри доступность и совместимость с разными мобильными девайсами.
 
 The code of this story is already merged and is what the stand runs: test what is built. This folder's history holds one commit, so the merge itself is not in it.
 
