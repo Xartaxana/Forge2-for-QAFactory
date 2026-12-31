@@ -88,26 +88,28 @@ The keys come from the table `.light-factory/factory/data/knowledge-keys.yaml` o
 
 A name is `<key>.<field>`, or the key alone where the row lists no field; `*` stands for a variant's name. `any` accepts each of the three source forms, `person` only `answer:`.
 
-The program keeps a value as a row. Four keys do more:
+The program keeps a value as a row. Six keys do more:
 
 - `stand`: `stand.name` and the variant names make stand scopes known.
 - `secret_patterns`: adds your pattern, a regular expression, to the secret check; see [safety](safety.md).
 - `areas`: makes area scopes known; the value is names separated by commas, or `none`.
-- `stops`: `stops.story_sources` or `stops.story_plan_check` with the value `lifted`, the only one taken, lifts that stop of [the story](story.md) for good. Only the `project` row counts. By hand, after your answer: `factory knowledge set stops.story_plan_check --value lifted --source answer:<task>/<n>`. The command line cannot end the row; to get the stop back, tell the factory in words, as [the story's page](story.md) says.
+- `stops`: `stops.story_sources` or `stops.story_plan_check` with the value `lifted`, the only one taken, lifts that stop of [the story](story.md) for good. Only the `project` row counts. By hand, after your answer: `factory knowledge set stops.story_plan_check --value lifted --source answer:<task>/<n>`. To get the stop back, tell the factory in words, as [the story's page](story.md) says; how a row from your answer is ended by hand stands under `factory knowledge stale` below.
+- `denied`: `denied.<short name>` holds something you refused for good: an act, a place, an access. Every step of every request is told these rows whole, whatever their scope, in a part of its own that says they bind.
+- `allowed`: `allowed.<short name>` leads to an answer in which you allowed an act for later requests too. The text tells the agent to read that answer and to act without asking only when it names the act. It never covers sending something outside.
 
-A key or field outside the table is kept as a text row `<key>: <value>`, and the program prints `stored as entry KN-<n>:` followed by a note that nothing of its own reads that key. Three exceptions: `secret_patterns.<name>` is refused with any source, and `areas.<name>` and `stops.<name>` are refused unless the source is your answer.
+A key or field outside the table is kept as a text row `<key>: <value>`, and the program prints `stored as entry KN-<n>:` followed by a note that nothing of its own reads that key. Exceptions: `secret_patterns.<name>` is refused with any source, and `areas.<name>`, `stops.<name>`, `denied.<name>` and `allowed.<name>` are refused unless the source is your answer.
 
-For `secret_patterns`, `areas` and `stops` with any other source the refusal begins `<key> is set only from the person's answer` and names the default the work goes on with: shipped patterns only, one area, or both stops. A secret pattern that does not compile is refused with `not a usable secret pattern`, and it is accepted at the scope `project`.
+For `secret_patterns`, `areas`, `stops`, `denied` and `allowed` with any other source the refusal begins `<key> is set only from the person's answer` and names what holds without the row. A secret pattern that does not compile is refused with `not a usable secret pattern`, and it is accepted at the scope `project`.
 
 ### `factory knowledge stale <id>`
 
 Ends a row that is no longer true. `<id>` is `KN-<n>`, or the name of a key; a key name is looked up at `project` unless `--scope` names another scope. `--why` and `--source` are needed. It adds a record that the row ended and prints `ok <id>`. The earlier record stays in the file.
 
-It refuses an unknown row (`no live entry for "<id>"`), a key that lives at another scope (`no live value in this scope, available levels: ...`), and a row whose source is your answer:
+It refuses an unknown row (`no live entry for "<id>"`), a key that lives at another scope (`no live value in this scope, available levels: ...`), and, but for the case named below, a row whose source is your answer:
 
 `KN-<n> is from the person's answer (answer:<task>/<n>) and stays: only a new answer of theirs changes it`
 
-`factory knowledge set <key>` never replaces such a row: it is refused, or it adds another row beside it. `factory knowledge add` with `--supersedes` naming such a row is refused too; the message can also be `no live entry <id> with this key and scope to supersede`. For `areas`, `secret_patterns` and `stops` a `set` whose source is not an answer is refused first, with the `set only from the person's answer` words. To change such a row, say so in a request. Only an answer you give in that request can replace it, so a stage has to ask you; the program saves the row the stage writes from that answer when the request finishes.
+`factory knowledge set <key>` never replaces such a row: it is refused, or it adds another row beside it. `factory knowledge add` with `--supersedes` naming such a row is refused too; the message can also be `no live entry <id> with this key and scope to supersede`. For `areas`, `secret_patterns`, `stops`, `denied` and `allowed` a `set` whose source is not an answer is refused first, with the `set only from the person's answer` words. To change such a row, say so in a request. `factory knowledge stale KN-<n>` ends it when you name the row by its number, not by its key, and `--source` cites an answer you gave in a request that has not ended; `factory free status` and the last print of that request then name the row as no longer kept. This is how a row under `denied` or `allowed` is ended, at once. Any other row from your answer can also be replaced or ended by what a stage writes from your new answer; the program saves that when the request finishes.
 
 ### `factory knowledge list`
 
@@ -125,6 +127,8 @@ When a request starts and the project has rows of scope `project`, the program c
 | planning | the `project` rows from your answers, then an index of one short line per `project` row and a row count per other scope |
 | doing the work, checking, the final answer | the rows the plan names, if their scope is `project` or one the plan names; the rows of the scopes it names; and the `project` rows from your answers; the final answer also gets the index |
 
+Rows under `denied` and `allowed` stand in every brief besides, whole, from every scope. If the knowledge file cannot be read, the brief says that what you forbade is not known. These rows do not wait for the end of a request, and the program refuses them in a stage's file: the text has the agent keep a no, or a yes for good, when you give it, and end the row when you lift the no or take the yes back, so your word stays if the request is stopped. To lift a no, say so in a request: the agent asks you once, naming the no, and your answer ends the row. Where a no and a yes stand on one act, the no holds, and the text has the agent name both to you. `factory free status` and the last print name each row your answers in that request stored or ended.
+
 A plan that names an unknown scope or row id is handed back once. If it comes back the same, an unknown row id is dropped, and an unknown scope leaves the request at a dead end: in the default mode, `live`, it waits for your choice, `retry` or `stop`, and in the other modes it stops. When the first step after the plan is handed out and the project has rows, the program notes how many of them that step was given. `factory free status` and the last print show it: `knowledge handed: <n> of <m> rows`, where `<m>` counts the rows of every scope at that moment. A request that ends with the plan's own answer prints no such line.
 
 A request also adds knowledge. A stage can write what it learned into its own file: facts, key values, ends of rows, and *needs*. When the request finishes, the program saves the rows that rest on your answers in it, those of one answer from one file; an end of a row that cites such an answer is saved from whichever file holds it. Of the others it saves only the rows of one closing file, which is `save.json`, `work.json`, `plan.json` or, in an onboarding, `onboard.json`; one of them that stands only in another file is left out without a message. A need is something not known yet; it is listed as `(not known yet) ...` with what is done until then, and the [dashboard](dashboard.md) lists the open ones. The program does not save a fact whose text is already live, and says `knowledge not written` with the reason. The same value given again under a key of the table can be saved as a new row.
@@ -133,7 +137,7 @@ A request also adds knowledge. A stage can write what it learned into its own fi
 
 - The onboarding questions. Answer in your own words.
 - Permission to change files, `allow` or `deny`. It is kept in `.light-factory/opened.jsonl`, not in project knowledge.
-- The values of `secret_patterns`, `areas` and `stops`.
+- The values of `secret_patterns`, `areas` and `stops`, and what stands under `denied` and `allowed`.
 - Whether a row is right. Read the lines printed at the end of a request; correct a row with the commands above, or, if it came from your answer, say so in a request.
 - Whether the knowledge file goes into git. The ignore file that a first install writes in a git repository does not name it, so git can pick it up.
 
@@ -154,6 +158,6 @@ If `knowledge.yaml` cannot be read, the knowledge commands fail and the briefs s
 - A pattern you add later masks matching text when the program prints a row. The text already in the file stays as it was.
 - It deletes nothing: ending a row keeps its history.
 - It does not search or rank rows.
-- A row grants no right. It cannot permit a write, and a command stored as a value is not run by the program.
+- A row grants no right by itself. An `allowed` row only leads to your answer. No row permits a write, no row stops an agent, and a command stored as a value is not run by the program.
 - The source `answer:<task>/<n>` shows that the question got a reply, not that the row says what the reply said.
 - While the emergency stop is set, the knowledge commands are refused; see [safety](safety.md).

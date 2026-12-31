@@ -40,7 +40,7 @@ Each step is handed over as in a free request: `factory free next --task <id>` c
 
 **Pages in parts.** A step or a checker may get its craft pages in several parts. After a part that is not the last, the agent writes the worker's reply to a file and passes it: `factory free said --task <id> --page <p> --file <file>`, or for a checker with `--checker <n>` before `--page`. `next` refuses to hand the next part until the reply is there. No reply is asked for the last part. The plan may add pages to a later step; they come with its first part. A page the package does not have is left out and recorded as a debt. `factory free status --task <id>` shows which part of how many is out.
 
-**Where results go.** The record names the places of the results. The check of changed files does not ask you about files in those places; a file deleted there is still asked about. Nor does it ask about files the record names as evidence or as the output of a run.
+**Where results go.** The record names the places of the results. The check of changed files does not ask you about files in those places; a file deleted there, or one in a place where you answered `deny`, is still asked about. Nor does it ask about files the record names as evidence or as the output of a run.
 
 If the record cannot be read, `next` refuses and writes nothing. Restore the file and run `next` again, or end the request with `--choice stop`.
 

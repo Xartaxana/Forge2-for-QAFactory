@@ -94,7 +94,7 @@ Here `<request>` is the id of a request and `<n>` the number of an answered ques
 - A source that does not name an answered question is refused. The program cannot see who wrote the reply.
 - A pattern that does not compile, or that matches empty text, is refused.
 - The command takes one value; to cover several shapes, join them with `|` in one pattern.
-- Once recorded, the command line cannot change or remove it: the refusal says that a new answer of yours is needed, given in a request, where a stage records it.
+- Once recorded, the command line cannot replace it, and ends it only by the row's number and on an answer you gave in a request that has not ended (see [project knowledge](knowledge.md)); otherwise the refusal says that a new answer of yours is needed, given in a request.
 
 If `.light-factory/knowledge.yaml` cannot be read, the program falls back to the shipped patterns and warns that your own are not masked; `factory free status`, for example, still runs. If a stored pattern is broken, for example after a hand edit, commands that open the project's records are refused; the refusal tells you to move `knowledge.yaml` aside and record what you need again. `factory stop` and `factory version` still run. Moving the file aside also removes the mark that the project is onboarded, so the next ordinary request is refused until it is onboarded again.
 
@@ -104,7 +104,9 @@ The stop is yours to set and lift; the program asks nothing about it. Two other 
 
 **Permission to write.** The text tells the agent to ask before it changes test files or your project's documents where you have not allowed it. It asks with `factory free ask` and `--ban write`, and you answer `allow` or `deny`. Your answer is kept in `.light-factory/opened.jsonl`; to take back an `allow`, delete the matching lines there.
 
-**Changed files.** At the last step of a request the program asks git which files changed since it began, and for those that no permission or plan covers it asks you `keep` or `undo`. It undoes nothing itself, and without git it records that this was not checked.
+**Changed files.** At the last step of a request the program asks git which files changed since it began, and for those that no permission or plan covers, and for every one in a place where you answered `deny`, it asks you `keep` or `undo`. It undoes nothing itself, and without git it records that this was not checked.
+
+**What you forbade for good.** When you refuse an act, a place or an access in an answer, the text tells the agent to keep it in project knowledge at once, and every later step is told not to do it and not to ask again. Work that needs it is left undone and named. When you lift it for good in an answer, or take back a yes you gave for good, that too is kept at once, and the request's prints show it. The program cannot stop an agent that does it all the same: only the rights of your environment can. A known limit: the program does not read a no about files that you gave in words. If an agent breaks such a no in a place its own plan names for results, you are not asked about the file; it stands among the results. Your answer `deny` to a question about changing files has no such gap. Not kept for later requests: a no in the text of a request itself, or one given after the request has ended.
 
 ## The files it keeps under `.light-factory/`
 
