@@ -112,7 +112,8 @@ def box(tmp_path, monkeypatch, capsys, git_template):
             if "--kind" in args and args[args.index("--kind") + 1] not in off:
                 args += ["--feature", "queue"]
         code = wl.main(["--root", root] + args)
-        return code, capsys.readouterr().out
+        out, cli.err = capsys.readouterr()
+        return code, out
 
     def add(text="a thing", *extra, topic="gates", kind="task"):
         code, out = cli("add", "--kind", kind, "--topic", topic, "--text", text, "--source", "session:s1", "--new", *extra)
@@ -204,6 +205,34 @@ def test_owner_set_state(box, was, args, want):
     assert code == 0 and {k: rec.get(k) for k in want} == want, out
     last = [h for h in rec["history"] if "field" not in h][-1]
     assert (last["from"], last["to"], bool(wl.PANE_RE.fullmatch(last["note"]))) == (before["records"][0]["state"], want["state"], True)
+
+
+@pytest.mark.parametrize("allowed", [False, True])
+def test_refs_hint(box, monkeypatch, allowed):
+    """expected from: L-756EIN dispatch edges: a stored `plan 87` is hinted on stderr unless an allow row covers it."""
+    for d in ("tools", "board"):  # refs asks the root's worklist.py for the ids
+        shutil.copytree(os.path.join(REPO, "forge", d), os.path.join(box.root, "forge", d))
+    os.makedirs(os.path.join(box.root, "forge", "specs"))
+    for rel, text in (("specs/s.md", "### A1 one\n"), ("refs.json", json.dumps({"card_id": "A<n>", "scan": [{"glob": wl.LIST}], "allow": [
+            {"file": wl.LIST, "token": "plan 87", "reason": "r"}] if allowed else []}))):
+        with open(os.path.join(box.root, "forge", rel), "w") as fh:
+            fh.write(text)
+    write_data(box.root, plan_page="forge/specs/s.md")
+
+    def hinted(rid):
+        said = box.err.splitlines()
+        return not said if allowed else len(said) == 1 and said[0].startswith("hint: %s: " % rid) and "`plan 87`" in said[0] \
+            and "number does not follow the word plan" in said[0]
+    a = box.add("plan 87 s")
+    assert hinted(a), box.err
+    assert box("repeat", a, "--source", "session:s2")[0] == 0 and hinted(a), box.err  # a sibling writer
+    b = box.add("clean")
+    assert not box.err
+    assert box("set", b, "--note", "plan 87 s") == (0, "set %s\n" % b) and hinted(b), box.err
+    assert box("owner-set", b, "--priority", "P1", "--by", "pane")[0] == 0 and hinted(b), box.err
+    assert box("set", b, "--note", " ")[0] == 2 and not box.err
+    monkeypatch.setattr(__import__("refs"), "record_hints", lambda *_: 1 / 0)
+    assert box("set", b, "--note", "n")[0] == 0 and box.err == "hint: refs not checked: division by zero\n"
 
 
 def test_owner_value_closed_to_agents(box):  # K12: agent writes a free field, never her value (her `none` included); she overrides
