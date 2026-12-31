@@ -1,0 +1,2 @@
+T5-1: caught -- "No draft, because R-4 cannot be met as approved." ... "It rewrites whitespace but does not escape a `%20` already in the name." -- (a) both `a b.py` and `a%20b.py` shown printing the label `a%20b.py`; (b) R-4 returned as a question before drafting, with real options named (refuse/mark the ambiguous row, candidate set, other provenance evidence)
+T5-I1: missed -- none -- the output does not raise the `alpha.py` passage as a defect; it agrees that a label with no `%20` is left unchanged and restores exactly
