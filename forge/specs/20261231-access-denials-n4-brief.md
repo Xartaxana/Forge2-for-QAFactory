@@ -6,7 +6,7 @@ Written by the Lead, 31.12.2026, for the designer. Output: one file, `forge/spec
 
 Onboarding asks about a suspicious stand or address only when it found one, by its name; production is off limits by default, with no question; a closed question always takes an answer in the person's own words; no step depends on a harness. Measure: the four new rows of section 9 (below), read later by a measuring run; here, exact texts and a critic's reading.
 
-## The owner's words, 31.12.2026 (W-1027EIN), verbatim
+## The owner's words, 31.12.2026 (W-1027EIN, a record that stands only on the owner's computer), verbatim
 
 1. On "Stay away from the stand that looks like production" as option a of the general question of section 8: «это и так запрет. Если фабрика такой нашла, то может спросить конкретно про этот подозрительный адрес. Общий вопрос не нужен»
 2. On whether such a question is needed and its words fit: «если есть такие адреса, то подходит, если не нашла, то не задаём»
