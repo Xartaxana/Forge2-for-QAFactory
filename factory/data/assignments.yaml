@@ -252,7 +252,7 @@
     {
       "kind": "part_knowledge_none",
       "stage": null,
-      "text": "- the planner named no row for this request"
+      "text": "- no row was picked for this request"
     },
     {
       "kind": "part_pointer",
