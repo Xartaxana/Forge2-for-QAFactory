@@ -578,9 +578,10 @@ def _there(root, path):
     try:
         no_loop(root, [pattern])
     except Loop:  # a file met through no link is there, whatever loops beside it; only an unfound one cannot be judged
+        want = path + "/*" if path.split("/")[-1] == "**" else path  # glob: what stands before a last `**` is a folder, never the file
         for folder, _, names in os.walk(root):
             at = os.path.relpath(folder, root).replace(os.sep, "/")
-            if any(covers([path], name if at == "." else at + "/" + name) and os.path.isfile(os.path.join(folder, name)) for name in names):
+            if any(covers([want], name if at == "." else at + "/" + name) and os.path.isfile(os.path.join(folder, name)) for name in names):
                 return True
         raise
     matches = glob.iglob(pattern, root_dir=root, recursive=True, include_hidden=True)

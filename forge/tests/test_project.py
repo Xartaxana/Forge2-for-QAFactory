@@ -237,6 +237,8 @@ def test_check_cannot_judge_a_link_loop(tmp_path, capsys):  # expected from: dis
     assert "project: cannot judge, s/l: a link loop" in capsys.readouterr().out
     (tmp_path / "s" / "no.x").touch()  # found through no link: the loop beside it hides nothing
     assert project.check(str(tmp_path)) != 2 and "a link loop" not in capsys.readouterr().out
+    put(tmp_path, project.REL, doc(project_files=["s/**/no.x/**"]))  # no.x is a file, so nothing is found under it
+    assert project.check(str(tmp_path)) == 2
 
 
 def manifest_of(version, files, by=()):
