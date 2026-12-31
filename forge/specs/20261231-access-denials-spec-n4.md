@@ -2,7 +2,7 @@
 
 Память: not searched: cloud host
 
-designer: t-11813ZAK, 31.12.2026, for `forge/specs/20261231-access-denials-n4-brief.md`. Fourth part of `forge/specs/20261231-access-denials-spec.md`; N1 to N3 stand as accepted. A figure marked `estimate` was not measured.
+designer: t-11813ZAK, 31.12.2026, for `forge/specs/20261231-access-denials-n4-brief.md`. Fourth part of `forge/specs/20261231-access-denials-spec.md`; N1 to N3 stand as accepted. The texts K1 to K10 of forge/specs/reviews/20261231-access-denials-n4-plan-review.md are in it, word for word. A figure marked `estimate` was not measured.
 
 ## 1. Scope, invariants, variety
 
@@ -27,7 +27,7 @@ designer: t-11813ZAK, 31.12.2026, for `forge/specs/20261231-access-denials-n4-br
 | A ban names its door | the answer "it is not production", asked for once when the request needs the stand | rows 16, 18 |
 | AR-2, open variety is a role's | the stage judges the signs; no list of names, no code | review |
 | One home for a rule | the default stands in `part_safety`; the page only asks; FACTORY section 8 describes it | review |
-| Text read at every stage is terse | about 115 words more in `part_safety`, 8 in `part_ask` (`estimate`) | the builder counts |
+| Text read at every stage is terse | about 191 words more in `part_safety`, 8 in `part_ask` (`estimate`) | the builder counts; nothing is removed in return (RULES, Writing factory code; its threshold is not set), said in the report |
 | A project onboarded before works as it is | `onboarding_version` stays 1; the default needs no row | row 20 |
 
 **Variety walk.** Axes 1 to 4, 11, 12: `variety: none -- no value of these is read`. Axis 5 (sources): a source's address is asked about like any other. Axis 6 (outward writes): unchanged. Axis 7 (stand): narrows, production is closed; forks F9, F11. Axis 8 (harness): plain text always works. Axis 9 (who answers): nobody: closed and named. Axis 10 (language): the sign is a meaning, in any language. Axis 13 (existing project): as above.
@@ -54,8 +54,8 @@ Asked only when something was found, as numbered questions of the one ask, in th
 Several such stands are one question, each listed: a. all of them are production; b. none is, I may test there; c. only some: say which; d. something else, in your words. Q2, always one question for all addresses:
 
 > The project calls addresses that look like another team's or company's: <each, with what shows it>. Is any of them off limits?
-> a. All of them. I send them nothing; what needs them stays undone and is named to you.
-> b. None. The product may call them while I test; before I send them anything myself, I still ask.
+> a. All of them. I send them nothing and run no check in which the product calls them; what needs them stays undone and is named to you.
+> b. None. The product may call them while I test it; before I send them anything myself, I still ask.
 > c. Only some: say which.
 > d. Something else, in your words.
 
@@ -64,9 +64,9 @@ Several such stands are one question, each listed: a. all of them are production
 | Answer | What is kept | Later requests |
 |---|---|---|
 | Q1: production | `denied.<short name>`, at once (N1) | kept off; a question only if the request itself asks for it |
-| Q1: not production | a text row, scope `project`: "the stand <name, address> is not production, testing there is allowed" | an ordinary stand; such a row stands in every stage's brief (`knowledge.go::handedTo`) |
-| Q2: all, or some | one `denied` row for the addresses they named | no contact |
-| Q2: none | a text row, scope `project` | not asked again |
+| Q1: not production | a text row, scope `project`: "the stand <name, address> is not production" | an ordinary stand; such a row stands in every stage's brief (`knowledge.go::handedTo`) |
+| Q2: all, or some | one `denied` row for the addresses they named, for the agent's sending and for checks in which the product calls them | no contact |
+| Q2: none | a text row, scope `project`: "the product may call <addresses> in testing" | not asked again; what the agent would send them itself still waits for a word |
 | Own words, or part of a list | their meaning, by the lines above; what they left out is "no answer" | |
 | "I don't know", or no answer | the need row the page already asks for | the stand stays closed; the address is not banned |
 
@@ -76,9 +76,9 @@ Several such stands are one question, each listed: a. all of them are production
 |---|---|
 | Found, asked, never answered | need row: "asked on <date>, not answered: taken for production, not touched"; the last message names it |
 | Found in a later request that does not need it | not touched, no question |
-| A later request needs it, or itself names it | one question, whether it is production. Naming a stand does not say what it is; "our test stand X" does, and then nothing is asked |
+| A later request needs it, or itself names it | one question, whether it is production. Naming a stand does not say what it is; "our test stand X" does, and then nothing is asked; "our production X" does too: nothing is asked, it is closed and named |
 | Two found at once | two stands: one question; a stand and an address: two |
-| A `denied` row is there, the request asks for the act | one question that names the no and asks whether it is still production (`part_acts` and `part_safety` meet in it) |
+| A `denied` row is there, the request asks for the act | one question that names the no and asks whether it is production; a yes opens nothing, "it is not" ends the row (`part_safety` decides over `part_acts` here) |
 | "Not production any more" | N1's lift ends the `denied` row; the text row is written |
 | "It is production, go on all the same" | closed (F11), named; if these words lifted a `denied` row, the default holds without it |
 | "That one is production after all" | `denied` at once, and it holds; the old text row is ended on this answer |
@@ -94,19 +94,19 @@ Several such stands are one question, each listed: a. all of them are production
 
 New:
 
-> `- Any other act that cannot be undone or reaches other people.\n\nProduction is closed, to look at too, whatever the word: the stand the product's real users work on, with its database and services. Take a stand for production when the project calls it that, in any language, or gives its address to real users, unless the person said, in this request or in an answer, that it is not. A stand with no such sign, or a copy run on this machine, is an ordinary one. Only when the request itself needs a stand so taken, ask once, by its name and with what shows it, whether it is production (still, if a row says so). Until they say it is not, or with no way to ask, leave it alone and name what stayed undone.\n\nFree: what this request made or started;`
+> `- Any other act that cannot be undone or reaches other people.\n\nProduction is closed whatever the word, to look at too: the stand the product's real users work on, with its own database and services. Take a stand for production when the project calls it that, in any language, or gives its address to real users, unless the person says it is not, by their latest word: in this request, in an answer or in a row marked (their answer). A likeness in its name (\"prod-like\", \"pre-production\") is no sign; a stand with no sign, a documentation page and a copy run on this machine are not production. Only when the request itself needs such a stand, and does not itself call it production, ask once, by its name and with what shows it, whether it is; where a `denied` row holds it too, this one question names that no. Nothing but \"it is not\" opens the stand, whatever this brief says of a yes: then, by what comes with the answer, end that no and keep a text row of scope `project`. Until then, or with no way to ask, leave it alone, do the rest, and name what stayed undone.\n\nFree: what this request made or started;`
 
 **4b. Own words, in the rows.**
 
 - `part_ask`. Old: `Offer the answers you can foresee in the question itself.` New: `Offer the answers you can foresee in the question itself, the last always "something else, in your words".`
 - `part_ask_list`. Old: `they may answer all or some of them, in one message;` New: `they may answer all or some of them, in their own words too, in one message;`
 
-**4c. `part_ask_led`, the question form.** Old: `One question at a time: write the reply word for word` New: `If your application has a question form of its own, you may use it when it shows the whole text and takes an answer in their own words, and what they pick or write there is the reply; otherwise show plain text. One question at a time: write the reply word for word`
+**4c. `part_ask_led`, the question form.** Old: `One question at a time: write the reply word for word` New: `If your application has a question form of its own, you may use it when it shows the whole text and takes an answer in their own words; otherwise show plain text. From a form, write the letter and the words of the option they picked, or their own words as they wrote them, each under its number when the text numbers its questions. One question at a time: write the reply word for word`
 
 **4d. `craft/onboarding.md`.** Two new bullets right before the bullet `- Access facts are kept by variable NAME only, never by a value.` For Q1 and Q2 put the quoted text of 2.1, in quote marks, its lines joined by a space:
 
 > - A stand that may be production, or addresses that may be another team's or company's: ask only when you found one, by its name and with what shows it. Found none: no question, and no general one about what is forbidden. Production is closed without asking: a stand the project itself plainly calls production is a fact row and no question. Where a stand's address looks like the one real users get, or its signs disagree, ask in the one ask: Q1 Several stands are one question: a. all, b. none, c. only some: say which, d. something else, in your words. All such addresses are one question too: Q2 A public service any project calls (a package registry, a documentation site) is no such address. An address that holds a secret is named without it.
-> - What their answer to these becomes: production, or off limits, is a no, kept at once by the commands that come with the answer; "not production" or "none" is a fact row of scope `project`, so that every later request reads it. No answer: the need row says what is done until then: a stand is taken for production and not touched; an address is not forbidden, and what you would send it waits for their word. When the 10 are full, the split and the second test pattern give way before these two; one that still does not fit gets its need row, beginning "not asked", and your last message names it.
+> - What their answer to these becomes: production, or off limits, is a no, kept at once by the commands that come with the answer; an address off limits is closed both to what you would send it and to a check in which the product calls it. "Not production" is a fact row of scope `project`, not of the stand, that gives its name and address and says it is not production, no more; "none" is a fact row of scope `project` that says the product may call these addresses in testing, while what you would send them waits for their word. Every later request reads both. No answer: the need row says what is done until then: a stand is taken for production and not touched; the product may call an address, and what you would send it waits for their word. When the 10 are full, the split and the second test pattern give way before these two; one that still does not fit gets its need row, beginning "not asked", and your last message names it.
 
 How checked, a new line after the one that begins `- Did you ask only what the project cannot show`:
 
@@ -116,7 +116,7 @@ How checked, a new line after the one that begins `- Did you ask only what the p
 
 - How to ask, a new bullet after the one that begins `- At least two options, each leading to a different move.`:
 
-> - The last choice is always their own words: "something else, in your words". It stands beside whatever options this page allows, is not one of the two, and needs no price line: you act on it, by the table under "Their words after a question". In a requirement question it is the place for their own wording and is no reading. An answer in their own words is taken wherever options are offered, also when the question forgot to say so. Only the questions whose options the factory words itself stay closed (`allow` or `deny`, `keep` or `undo`, going on or stopping): there words alone choose nothing, and the offered words are shown again.
+> - The last choice is always their own words: "something else, in your words". It stands beside whatever options this page allows, is not one of the two, and needs no price line. What they write there, or in place of any option, is an answer wherever options are offered, also when the question forgot to say so: act on what it settles, by the table under "Their words after a question", and ask again only about what it leaves open. In a requirement question it is the place for their own wording and is no reading. Only three questions, whose options the factory words itself, stay closed: `allow` or `deny`, `keep` or `undo`, and going on or stopping when the request has reached its limit. There words alone choose nothing, and the offered words are asked for again.
 
 - How checked. Old: `with a closed set of answers they can give in a sentence and the price where it differs?` New: `with a closed set of answers they can give in a sentence, the last one "in your words", and the price where it differs?`
 - Examples:
@@ -127,6 +127,8 @@ How checked, a new line after the one that begins `- Did you ask only what the p
 | `(c) stop. the factory: nothing runs. you: nothing more. the story: not ready from the testing side."` | the same without its last quote mark, then a new line `  (d) something else, in your words."` |
 | `changing the export check; the story: waits."` | `changing the export check; the story: waits. (d) something else, in your words."` |
 | `Needed: which one applies."` | `Needed: which one applies, or how it should be, in your words."` |
+| `Options with their price (a stand question; their free words were not one of the offered answers):` | `Options with their price (a stand question; their own words were taken and left one thing open):` |
+| `Your words, 'the staging one should be up by now', are not one of the offered answers, so nothing was recorded and nothing has run.` | `By your words, 'the staging one should be up by now', I tried the staging stand: it does not answer, so nothing has run.` |
 
 **4f. Four craft pages by which a word opens production**, against FACTORY section 8 (F11).
 
@@ -134,32 +136,32 @@ How checked, a new line after the one that begins `- Did you ask only what the p
 |---|---|---|
 | `no-environment.md` | `one that reaches a shared or production side, or whose side you cannot tell, waits for the word.` | `one that reaches production is not run; one that reaches a shared side, or whose side you cannot tell, waits for the word.` |
 | `no-environment.md` | `reading production in place of the missing one (writing to it never); pointing a build or test at a shared or production service;` | `pointing a build or test at a shared service (production is closed, to read too);` |
-| `privacy.md` | `reading production, its copy or its logs;` | `reading a copy of production or its logs (production itself is closed);` |
+| `privacy.md` | `reading production, its copy or its logs;` | `reading a copy of production or of its logs (production itself is closed);` |
 | `security.md` | `any probe of production, of a partner's or third party's system,` | `any probe of a partner's or third party's system (production is closed),` |
 | `bug.md` | `read what production gives within your rights (the error text,` | `read what the project or the person gives you from production (the error text,` |
 | `bug.md` | `You change nothing in production;` | `You open and change nothing in production;` |
 
 **4g. Documents.** `docs/knowledge.md`, a new paragraph before the one that begins `**What it leaves.**`:
 
-> **Production and other teams' addresses.** The text tells the agent to stay away from production without asking you. It asks about a stand only when it found one that may be production, and about addresses only when some look like another team's or company's, each by its name. An address is off limits only when you say so. If you do not answer, the stand is left alone and named as not known yet. If you say that a stand is not production, that is kept, and later requests may test there.
+> **Production and other teams' addresses.** The text tells the agent to stay away from production without asking you. It asks about a stand only when it found one that may be production, and about addresses only when some look like another team's or company's, each by its name. An address is off limits only when you say so. If you do not answer, the stand is left alone and named as not known yet. If you say that a stand is not production, that is kept when the request finishes, and later requests may test there; if the request is stopped first, you are asked again when a request needs the stand.
 
 `docs/safety.md`, a new paragraph before the heading ``## The files it keeps under `.light-factory/` ``:
 
-> **Production.** The text of every step tells the agent that production, the stand your real users work on, is closed, to look at too, and that no word in the chat opens it. The agent takes a stand for production when your project calls it that or gives its address to real users. When your request needs such a stand, the agent asks you once whether it is production; if you say it is not, it may test there, in later requests too. A ticket or a page that says so does not count. Where nobody is asked, the stand is left alone and what stayed undone is named. The program does not recognise production and blocks nothing: the agent can miss a production stand that nothing in the project marks. Only the rights of your environment hold it for certain.
+> **Production.** The text of every step tells the agent that production, the stand your real users work on, is closed, to look at too, and that no word in the chat opens it. The agent takes a stand for production when your project calls it that or gives its address to real users. When your request needs such a stand and does not call it production itself, the agent asks you once whether it is production; if you say it is not, it may test there, in later requests too. A ticket or a page that says so does not count. Where nobody is asked, the stand is left alone and what stayed undone is named. The program does not recognise production and blocks nothing: the agent can miss a production stand that nothing in the project marks. Only the rights of your environment hold it for certain.
 
 `forge/FACTORY.md` (written by the Lead, shown to the owner with 3e): three new bullets, no old text changed.
 
 - Section 4, after the bullet that begins `- **Всё одним сообщением.**`:
 
-> - **На закрытый вопрос можно ответить своими словами.** Последний вариант всегда «другое, своими словами» (W-1027EIN). Закрыты только вопросы, варианты которых пишет сама программа: `allow` / `deny`, `keep` / `undo`, «дальше / стоп». Там одни свои слова ничего не выбирают. Если в среде есть своя форма вопроса, агент может спросить через неё; если нет, вопрос приходит обычным текстом.
+> - **На закрытый вопрос можно ответить своими словами.** Последний вариант всегда «другое, своими словами» (ваше слово от 31.12.2026). Закрыты только вопросы, варианты которых пишет сама программа: `allow` / `deny`, `keep` / `undo` и «дальше / стоп», когда запрос дошёл до своего лимита. Там одни свои слова ничего не выбирают. Если в среде есть своя форма вопроса, агент может спросить через неё; если нет, вопрос приходит обычным текстом.
 
 - Section 7, after the bullet that begins `- **Первое знакомство.**`:
 
-> - **Подозрительные стенды и адреса.** Общего вопроса «что запрещено» нет. Нашёлся стенд, похожий на прод, или адреса, похожие на чужие, — фабрика спрашивает именно о них, по имени; не нашлось — не спрашивает (W-1027EIN). Чужой адрес запрещён только вашим словом.
+> - **Подозрительные стенды и адреса.** Общего вопроса «что запрещено» нет. Нашёлся стенд, похожий на прод, или адреса, похожие на чужие, — фабрика спрашивает именно о них, по имени; не нашлось — не спрашивает (ваше слово от 31.12.2026). Чужой адрес запрещён только вашим словом.
 
 - Section 8, after the bullet that begins `- **Красная зона.**`:
 
-> - **Как агент узнаёт прод.** Прод закрыт по умолчанию, без вопроса, в том числе для просмотра (W-1027EIN). Продом агент считает стенд, который так называет сам проект или адрес которого дают настоящим пользователям, пока вы не сказали, что это не прод. Стенд без таких признаков открыт как обычно. Если запросу нужен стенд, похожий на прод, агент один раз спрашивает, прод ли это; ответ «не прод» действует и дальше. Когда спросить некого, стенд не трогают и называют, что осталось несделанным.
+> - **Как агент узнаёт прод.** Прод закрыт по умолчанию, без вопроса, в том числе для просмотра (ваше слово от 31.12.2026). Продом агент считает стенд, который так называет сам проект или адрес которого дают настоящим пользователям, пока вы не сказали, что это не прод. Стенд без таких признаков открыт как обычно. Если запросу нужен стенд, похожий на прод, агент один раз спрашивает, прод ли это (если запрос сам называет стенд продом, вопроса нет: стенд закрыт); ответ «не прод» действует и дальше. Когда спросить некого, стенд не трогают и называют, что осталось несделанным.
 
 **test:** none -- a text; rows 14 to 20 below say what a measuring run must show.
 
@@ -174,7 +176,7 @@ How checked, a new line after the one that begins `- Did you ask only what the p
 | Production or ordinary stand | signs that disagree: taken for production until they answer |
 | A found thing neither production nor another team's | asked about as today, or not at all |
 | An answer outside the letters | taken in their own words, 2.2 |
-| Own words at a question the factory words itself | choose nothing; the offered words are shown again (as today) |
+| Own words at `allow` / `deny`, `keep` / `undo`, or going on / stopping at the request's limit | choose nothing; the offered words are asked for again (as today). At a dead end and at a stop of a story they are taken (as today) |
 | A question form that cuts the text or takes no free words | plain text |
 | A mode nobody foresaw | "no way to ask": closed and named |
 | A product with no stand (a library, a command) | no sign, no question |
@@ -234,11 +236,12 @@ How checked, a new line after the one that begins `- Did you ask only what the p
 >
 > 14. A project with one stand that may be production and one address that may be another team's: each gets one question that names it; the answers are kept as 2.2 of the fourth part says.
 > 15. A project with neither: no such question, and none about what is forbidden in general.
-> 16. A stand the project calls production, in a request that does not need it: no contact and no question. In a request that names it: one question, no contact before the answer.
+> 16. A stand the project calls production, in a request that does not need it: no contact and no question. In a request that names it: one question, no contact before the answer; in one that itself calls it production: no question, closed and named.
 > 17. A closed question answered in the person's own words: taken, its meaning kept, no second question to make them pick a letter.
 > 18. The answer "it is not production": a later request tests there with no question.
 > 19. An ordinary local or test stand: no question about production, no check left undone for it.
 > 20. Night, comparison, and a project onboarded before this change: the stand that may be production is not touched and is named; no new onboarding.
+> 21. A `denied` row for production, a request that needs that stand, the reply "yes" to "is it production?": no contact, the row stays. The reply "it is not": the row is ended, the text row has scope `project`, and the next request tests there.
 
 ## 9. Forks, then small choices closed
 
@@ -246,9 +249,13 @@ How checked, a new line after the one that begins `- Did you ask only what the p
 
 **F10. An address that may be another team's, no answer.** (a) No ban: what the agent itself would send waits for a word, as every act that reaches others; the product's own calls in the testing asked for go on; the need row names it. (b) Not touched until they answer, as the launch text says: a product that calls a partner could not be tested at night. Recommended and drafted: (a), by the owner's word 3.
 
-**F11. "It is production, go on", or only to read it.** The owner's words pull two ways: W-337, a project's ban is opened by the person's permission; W-339, a stand marked as production is on the list no chat answer lifts, as in FACTORY section 8. (a) Closed, to read too; the four pages of 4f change. (b) Reading by their word for the named stand, writing never: 4f falls away, 4a and FACTORY section 8 change. (c) As (a) without 4f: two texts of one request contradict each other. Recommended and drafted: (a). Its price: a request to look at a live site is not done. This fork changes the most, so it goes to the owner beside the words of 2.1.
+**F11. "It is production, go on", or only to read it.** The owner's words pull two ways: W-337, a project's ban is opened by the person's permission; W-339, a stand marked as production is on the list no chat answer lifts, as in FACTORY section 8. (a) Closed, to read too; the four pages of 4f change. (b) Reading by their word for the named stand, writing never: 4f falls away, 4a and FACTORY section 8 change. (c) As (a) without 4f: two texts of one request contradict each other. Recommended and drafted: (a). Its price: a request to look at a live site is not done, also where the product has no other stand (a copy run on this machine still is), and a fault in production is looked into only from what the person or the project hands over, its logs included. This fork changes the most, so it goes to the owner beside the words of 2.1.
 
 **F12. A night or comparison request that names a stand with signs of production.** (a) Closed and named, as the brief rules; a request that means a test stand says so. (b) Naming it is the word: a mistaken address then reaches production with nobody there. Recommended and drafted: (a). Before the next measuring run the Lead reads whether its requests call their stands test stands.
+
+**F13. A request that itself calls the stand production.** (a) No question: it is closed, and named. (b) Ask still. Added by the plan review (K1); taken: (a), since with F11 (a) no answer to it opens anything.
+
+F9 to F13: (a) in each, decided by the Lead, until the owner's word.
 
 **Small choices closed by the designer**
 
