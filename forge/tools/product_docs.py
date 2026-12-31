@@ -123,15 +123,24 @@ def files_of(root, patterns):
         if not isinstance(exc, FileNotFoundError) or os.path.lexists(exc.filename):
             raise ratchets.Refuse("%s: %s" % (os.path.relpath(exc.filename, root), ratchets.describe(exc)))
 
+    try:
+        project.no_loop(root, patterns)
+    except project.Loop as exc:
+        raise ratchets.Refuse(str(exc))
     for pattern in patterns:
-        parts = pattern.split("/")
+        parts, walked = pattern.split("/"), set()
         first = next((at for at, part in enumerate(parts) if set(part) & set("*?[")), len(parts) - 1)
         top, below = os.path.join(root, *parts[:first]), len(parts) - first - 1
         for folder, names, _ in os.walk(top, onerror=refuse, followlinks=True):
             depth = 0 if folder == top else os.path.relpath(folder, top).count(os.sep) + 1
-            if "**" not in pattern and depth >= below:
+            if "**" not in parts and depth >= below:
                 names.clear()
             there(root, os.path.join(os.path.relpath(folder, root), os.curdir))  # a folder may list its names and not be entered
+            if "**" in parts:  # each real folder once: this walk starts above the `**` part, where the glob meets no loop
+                at = os.stat(folder)
+                if (at.st_dev, at.st_ino) in walked:
+                    names.clear()
+                walked.add((at.st_dev, at.st_ino))
         found = glob.glob(pattern, root_dir=root, recursive=True, include_hidden=True) if set(pattern) & set("*?[") else [pattern]
         for path in (os.path.join(root, rel) for rel in found if there(root, rel)):
             try:

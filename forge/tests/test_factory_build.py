@@ -274,6 +274,19 @@ class BuildStory(unittest.TestCase):
         self.assertEqual((result.returncode, "name a writable folder" in result.err), (1, True), result.err)
         self.assertEqual(self.call(["package"]).returncode, 2)
 
+    def test_staged_retries_only_a_held_rename(self):
+        # expected from: dispatch t-11786THK edges: 5 tries on PermissionError alone, sleeps 0.2 0.4 0.8 1.6, then today's refusal.
+        held = PermissionError("held")
+        for errors, waits in (([held, held, mock.DEFAULT], [0.2, 0.4]), ([held] * 5, [0.2, 0.4, 0.8, 1.6]), ([OSError("other")], [])):
+            out, fill, text = self.second() / "pkg", mock.Mock(), None
+            with mock.patch("os.rename", wraps=os.rename, side_effect=errors) as rename, mock.patch("time.sleep") as sleep:
+                try:
+                    factory_build.staged(out, fill)
+                except factory_build.PackageRefused as exc:
+                    text = (exc.code, exc.text)
+            want = None if errors[-1] is mock.DEFAULT else (1, f"cannot move the package to {out}: {errors[-1]}; door: name a folder that does not exist")
+            self.assertEqual((text, rename.call_count, [c.args[0] for c in sleep.call_args_list], fill.call_count, list(out.parent.iterdir())), (want, len(errors), waits, 1, [] if want else [out]))
+
     def test_package_text_is_lf(self):
         # Expected from the draft N1 T3: a Windows checkout cannot turn a shipped text file into CRLF (one git carrier).
         parts = [str(Path("factory") / part) for part in factory_build.package_parts(json.loads((SOURCE / "forge/factory-build.json").read_text()))]

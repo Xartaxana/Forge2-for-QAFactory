@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 import pytest
+from helpers import symlink_to
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import project
@@ -226,6 +227,14 @@ def test_check_lists_every_fault_and_lost_path(tmp_path, capsys):
     assert project.check(str(tmp_path)) == 0
     out = capsys.readouterr().out
     assert "not there: bakery/s.yaml" in out and "project: green, 28 keys, " in out
+
+
+def test_check_cannot_judge_a_link_loop(tmp_path, capsys):  # expected from: dispatch t-11785THK, exit 2, never a shortened list
+    put(tmp_path, project.REL, doc(project_files=["s/**/no.x"]))
+    (tmp_path / "s").mkdir()
+    symlink_to(tmp_path / "s" / "l", "..", target_is_directory=True)
+    assert project.check(str(tmp_path)) == 2
+    assert "project: cannot judge, s/l: a link loop" in capsys.readouterr().out
 
 
 def manifest_of(version, files, by=()):
