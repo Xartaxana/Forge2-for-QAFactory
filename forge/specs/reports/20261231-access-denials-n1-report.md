@@ -24,8 +24,8 @@ Code commit b8636a38 on w/t-11814ZAK. Not pushed.
 The code is the spec's fragments as applied by the script. My own edits: two comments (state.go writtenNotes, save.go ending).
 
 ## Lines
-- Code (the ROLES command, against 4c15e4f5): 204 nonblank added, 26 removed; estimate 77 (the scratch copy said 202).
-- Test: 195 nonblank added, 4 removed (spec estimate about 120). numstat, origin/main...HEAD, factory Go: code 217, test 200.
+- Code (the ROLES command, against 4c15e4f5, after the fix round): 198 nonblank added, 22 removed; estimate 77 (the scratch copy said 202).
+- Test: 195 nonblank added, 4 removed (spec estimate about 120). numstat, origin/main...HEAD, factory Go: code 210, test 200.
 - Unneeded spec lines: none found. One branch is reached only by a hand-edited store: `endedBy` for a source that is no
   answer (answerRule refuses such an end of a row of theirs). Not cut.
 
@@ -67,3 +67,21 @@ The code is the spec's fragments as applied by the script. My own edits: two com
 
 ## Unproven
 A model's behaviour over the new texts (spec section 9); the two-stages lock order was not run as a concurrent test.
+
+## Fix round
+Code commit 653472e1: F1 to F5 of forge/specs/reviews/20261231-access-denials-n1-code-review.md, as its texts give them.
+dispatch check: clean -- F3's old lines match 4c15e4f5; `answerOpen(` has one caller, after `sessionSource`; all five fixes lie
+in owns; no mechanism path (`mechanism:` not printed).
+
+- F1 DONE: row 2 of TestActsInEveryBrief is a no kept as text behind an unknown place (brief_test.go).
+- F2 DONE: the 24.12.2026 source line stands over TestFactoryPartInEveryBrief again (brief_test.go).
+- F3 DONE: `seen` and its comment cut; `live` has the base's lines; `Changes` keeps `*v` (knowledge.go). This drops the
+  "Unneeded spec lines: none found" above for `seen`.
+- F4 DONE: `answerOpen` tests `!ok` alone (knowledge.go).
+- F5 DONE: the comment of `writtenNotes` is wrapped (state.go).
+
+Runs, after the last code edit: `gofmt -l .` no path; `go vet ./...` clean; `go test -count=1 ./tools/free ./tools/knowledge`:
+ok free 25.5s, ok knowledge 11.7s; `go_checks.py staticcheck`: `staticcheck: 0 findings`.
+F1 can fail: `mutate_once.py`, the first alternative of `actRow` removed, TestActsInEveryBrief: `outcome: killed`.
+similar: n/a -- no new function; one helper removed. friction: n/a -- no tool a role calls.
+Unproven: CI-only jobs (go-dead, go-crap, go-cognitive, go-errcheck, go-clone) not run; not pushed.
