@@ -163,7 +163,7 @@ How checked, a new line after the one that begins `- Did you ask only what the p
 
 > - **Как агент узнаёт прод.** Прод закрыт по умолчанию, без вопроса, в том числе для просмотра (ваше слово от 31.12.2026). Продом агент считает стенд, который так называет сам проект или адрес которого дают настоящим пользователям, пока вы не сказали, что это не прод. Стенд без таких признаков открыт как обычно. Если запросу нужен стенд, похожий на прод, агент один раз спрашивает, прод ли это (если запрос сам называет стенд продом, вопроса нет: стенд закрыт); ответ «не прод» действует и дальше. Когда спросить некого, стенд не трогают и называют, что осталось несделанным.
 
-**4h. `part_lasting`, a no lifted in part** (added by the Lead from the second plan review, wish 1: a row that holds several places, one of them freed, would lose the no of the others). Old: `with the id of that `denied` row, once for each row so named. When the act` New: `with the id of that `denied` row, once for each row so named. When such a row holds more than they lift, first store the rest of it by the first command, under a new name, then end it. When the act`
+**4h. `part_lasting`, a no lifted in part** (added by the Lead from the second plan review, wish 1: a row that holds several places, one of them freed, would lose the no of the others). Old: `with the id of that `denied` row, once for each row so named. When the act` New: `with the id of that `denied` row, once for each row so named. When such a row holds more than they lift, first store the rest of it by the first command, under a new name, though the old row still holds it, then end it. When the act`
 
 **test:** none -- a text; rows 14 to 22 below say what a measuring run must show.
 
