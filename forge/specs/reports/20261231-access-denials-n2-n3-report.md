@@ -65,3 +65,43 @@ Lines: nonblank code +45 / -25, `estimate: 30` (the moved loop counts as new). B
 - check: `go test -count=1 -run 'TestOutputsAreNotAsked|TestStore' ./tools/free ./tools/opened`.
 - unproven: no live run of a model over these texts; Windows and the CI-only checks.
 - snag: with a damaged `opened.jsonl` line the exit check now asks about allowed and plan places, but `free status` (`free.go::openedNote`) still says only "they allow no change", and the question's heading and the pages still say such places are not asked about -> the person reads a list that seems to contradict them -> one sentence in `openedNote` and one in `docs/free-request.md`, by a spec wording.
+
+## Fix round
+
+The review `forge/specs/reviews/20261231-access-denials-n2-n3-code-review.md`, on 780391dd; one commit, c9540501. Each old text was found once. The snag above is closed by F2.
+
+dispatch check: clean. F1 to F7 fit the tree (old texts counted); nothing outside owns; mechanism: not printed; others: `factory/data/assignments.yaml` (c9540501).
+
+- F1 DONE: `tools/free/changes_test.go`, the `allow` row stands on `:any`.
+- F2 DONE: `data/assignments.yaml` (`changes_question`, question and stop line), `tools/free/free.go::openedNote`, `docs/free-request.md`.
+- F3 DONE: `docs/story.md`, Where results go.
+- F4 DONE: `docs/safety.md`, `docs/free-request.md`, Permission.
+- F5 DONE: `docs/safety.md`.
+- F6 DONE: `tools/knowledge/knowledge_test.go`, the function, its comment and `slices` out; the check ends `TestCommandEndsHerRowOnAnOpenAnswer`.
+- F7 DONE: `tools/opened/branch.go`, the comment of `None`.
+
+Runs. F1 on a copy: green with the code; without `skipped > 0 ||` (the line is in `tools/free/changes.go`) red:
+
+    changes_test.go:395: allow before the cut: made [] left [5 (not a string) bugs/BUG-1.md gone/old.txt notes/deep/x.md src/a/x.go src/a/x_test.go top.md] <nil>
+
+DoD after the last edit (`gofmt -l .` no path, `go vet` silent):
+
+    ok factory/tools/free 26.415s
+    ok factory/tools/opened 0.344s
+    ok factory/tools/rows 0.213s
+    ok factory/tools/knowledge 12.417s
+    ok factory/tools/pages_check 0.352s
+    ok factory/cmd/factory 1.139s
+    staticcheck: 0 findings
+
+`ci.py --local --head HEAD` after c9540501: exit 0.
+
+Line counts, corrected. From main (66d4acfc), added lines of `factory/*.go`: test 244, code 261. This card from 5a555b9b, nonblank, `factory/tools` without tests: +48 / -28, `estimate: 30` (this round: 0 new code lines, 3 rewritten).
+
+- factory/RULES.md: texts and one test only; Text shown to a person and A gate does not decide on an unknown are served by F2; no invariant moves.
+- similar: n/a -- no code (strings, a comment, pages, tests). One sibling seen, not changed (outside F1 to F7): `docs/story.md`, the evidence paragraph, "New and changed files there are not asked about; a deleted one is" leaves out a place answered `deny`.
+- friction: n/a -- no tool a role calls.
+- carry: skipped -- a fix round.
+- claim: the seven fixes of the review are in as written.
+- check: the F1 mutant above, and `go test -count=1 ./tools/free ./tools/opened ./tools/knowledge`.
+- unproven: CI-only checks (go-crap for `Changes` among them), Windows, a live model run over the texts.
