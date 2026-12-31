@@ -211,8 +211,11 @@ func TestAChangeIsShownByItsWords(t *testing.T) {
 	log := filepath.Join(rec.Dir, "stages.jsonl") // cut between the question and its carried row
 	whole := string(testpkg.Ok(os.ReadFile(log))(t))
 	testpkg.Must(t, os.WriteFile(log, []byte(whole[:strings.LastIndex(strings.TrimSpace(whole), "\n")+1]), 0o600))
+	list := filepath.Join(rec.Dir, "questions", "4.txt")
+	testpkg.Must(t, os.Remove(list))
 	out.Reset()
 	shows(4, "left open by a cut")
+	testpkg.Ok(os.Stat(list))(t)
 	if rs := testpkg.Ok(readRows(s, rec))(t); !strings.HasPrefix(out.String(), "question 4\n") || rs[len(rs)-1]["why"] != shownOn {
 		t.Errorf("a cut repeat: %v %q", kinds(rs), out)
 	}

@@ -162,10 +162,10 @@ func (r *runner) listBeside(stops ...Q) error {
 	}
 	q := stops[len(stops)-1]
 	name := fmt.Sprintf("%s/questions/%d.txt", r.rec.name, q.N)
-	if err := r.s.Create(name, []byte(agentLine.ReplaceAllString(q.Text, ""))); !errors.Is(err, fs.ErrExist) {
+	if _, err := r.s.Read(name); !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	return nil
+	return r.s.Write(name, []byte(agentLine.ReplaceAllString(q.Text, ""))) // whole or not at all
 }
 
 // showOn prints a repeat and carries it: nobody is waited for (the owner's word, 29.12.2026). Where nobody is asked anyway, or they lifted the
