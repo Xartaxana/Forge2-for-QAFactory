@@ -1783,12 +1783,27 @@ def test_form_comes_with_dispatch_new(tmp_path, cmd, agent, told):
     ("Bash", "gh pr checks 4 --watch", {}, True), ("Bash", "gh pr checks 4 --watch", {"run_in_background": True}, False),
     ("PowerShell", "Start-Sleep -Seconds 120", {}, True), ("Bash", "sleep 60", {}, True), ("Bash", "sleep 59", {}, False),
     ("Bash", "sleep 90", {"forge_host": "codex"}, False), ("Bash", NEW_CMD + "; sleep 90", {}, False),
-    ("Bash", "cat > n <<E\nsleep 90\nE", {}, False)])
+    ("Bash", "cat > n <<E\nsleep 90\nE", {}, False),
+    # expected from: L-759EIN's edges: told "long" from a declared 590000 ms in the foreground, never beside the wait line
+    ("Bash", "ls", {"timeout": 590000}, "long"), ("PowerShell", "ls", {"timeout": 589999}, False),
+    ("Bash", "ls", {"timeout": 600000, "run_in_background": True}, False), ("Bash", "ls", {"timeout": "600000"}, False),
+    ("Bash", "ls", {"timeout": 600000, "forge_host": "codex"}, False), ("Bash", "ls", {"timeout": 600000, "agent_id": "a1"}, False),
+    ("Bash", NEW_CMD, {"timeout": 600000}, False), ("Bash", "sleep 90", {"timeout": 600000}, True)])
 def test_a_foreground_wait_is_told(tmp_path, tool, cmd, more, told):
     root, tp = fx(tmp_path)
     p = {"session_id": "s1", "transcript_path": tp, "cwd": root, "tool_name": tool, "tool_input": {"command": cmd, **more}, **more}
     out = hook("budget.py", ["--root", root], root, json.dumps(p).encode())[1]
-    assert ("foreground wait: the owner cannot talk to you" in out) == told
+    assert ("foreground wait: the owner cannot talk to you" in out, "long foreground call" in out) == (told is True, told == "long")
+
+
+def test_a_foreground_hint_fault_keeps_the_other_lines(tmp_path, monkeypatch):  # expected from: L-759EIN's edges, a fault
+    import budget
+    root, tp = fx(tmp_path)
+    monkeypatch.setattr(budget, "WAITS", None)
+    p = {"session_id": "s1", "transcript_path": tp, "cwd": root, "tool_name": "Bash", "tool_input": {"command": "ls", "timeout": 600000}}
+    code, err, info = budget.evaluate(p, root)
+    assert (code, err, budget.REMIND in info) == (0, "", True)
+    assert "coord_told" in budget.state_of(budget.sidecar(root, "main-s1"))["said"]
 
 
 def test_form_survives_an_exit_while_dispatch_loads(tmp_path, monkeypatch):  # expected from: t-10924EVD F2
