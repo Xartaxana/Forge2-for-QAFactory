@@ -567,8 +567,9 @@ func placeOf(r Row) string {
 	return ""
 }
 
-// writtenNotes are the lines of a `knowledge_written` row, or of one answerNotes reads from the store: what their answer was taken to mean, so they can say it is wrong
-// (W-646LOQ), and a key kept as text, which no factory tool reads (r4 F3 of the N4 code review t-10477LOQ).
+// writtenNotes are the lines of a `knowledge_written` row, or of one answerNotes reads from the store: what their answer was taken
+// to mean, so they can say it is wrong (W-646LOQ), and a key kept as text, which no factory tool reads (r4 F3 of the N4 code review
+// t-10477LOQ).
 func writtenNotes(s local.Store, r Row, p *printer) {
 	if a := str(r["answer"]); a != "" {
 		// the row line is outside text (their answer, kept as a row): printed as data through the one door (W4, R3)

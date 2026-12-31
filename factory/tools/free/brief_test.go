@@ -325,7 +325,6 @@ func TestSaidTextIsRedacted(t *testing.T) {
 	}
 }
 
-// Expected from: the spec of 24.12.2026 (factory blocks), sections 6 and 8 test 9.
 // Expected from: A39 spec N1 test 3 (R2, F3 to F5, G4, G7, H3, E): every brief holds every live no and yes whole, says what it cannot
 // read, shows no block for what only looks like one, and the last stage alone looks over the answers.
 func TestActsInEveryBrief(t *testing.T) {
@@ -357,7 +356,7 @@ func TestActsInEveryBrief(t *testing.T) {
 		}
 		return fmt.Sprintf(`{"kind":"set","seq":%d,"key":%q,"value":%q,"source":%q,"by":"session","scope":%q}`, seq, key, value, source, scope)
 	}
-	write(row(1, "stand.name", "local", "found:x", "project"), row(2, "denied.look", "v1", a, "stand:unknown"), row(3, "denied.known", "v2", a, "stand:local"),
+	write(row(1, "stand.name", "local", "found:x", "project"), row(2, "", "env prod: denied.look: v1", a, "project"), row(3, "denied.known", "v2", a, "stand:local"),
 		row(4, "allowed.z", "v3", a, "project"), row(5, "denied. stage", "v4", a, "stand:unknown"), row(6, "", "Denied.uat: v5", a, "project"))
 	all([]string{block, "v1 -- " + a, "v2 -- " + a, "v3 -- " + a, "v4 -- " + a, "v5 -- " + a}, unread)
 	for _, st := range r.table {
@@ -386,6 +385,7 @@ func TestActsInEveryBrief(t *testing.T) {
 	all(nil, block)
 }
 
+// Expected from: the spec of 24.12.2026 (factory blocks), sections 6 and 8 test 9.
 func TestFactoryPartInEveryBrief(t *testing.T) {
 	s := fixture(t, "")
 	rec, plan := sealed(t, s)

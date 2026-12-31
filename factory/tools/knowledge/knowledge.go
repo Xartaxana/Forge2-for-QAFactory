@@ -377,17 +377,13 @@ func live(d document) []Entry {
 		if v == nil || dead[v.ID] {
 			continue
 		}
-		entries = append(entries, d.seen(*v))
+		row := *v
+		if d.asText[e.Seq] {
+			row.Key, row.Text = "", row.Key+": "+row.Text
+		}
+		entries = append(entries, row)
 	}
 	return entries
-}
-
-// seen is row v as its readers take it: one the key table no longer permits is the note "<key>: <value>" (W-693IMT F3t).
-func (d document) seen(v Entry) Entry {
-	if d.asText[v.Seq] {
-		v.Key, v.Text = "", v.Key+": "+v.Text
-	}
-	return v
 }
 
 // Change is one write of the store that a request's answers have a part in; Source is what the write cites.
@@ -410,7 +406,7 @@ func Changes(s local.Store, task string) ([]Change, error) {
 	for _, e := range d.Events {
 		c, gone := Change{Source: e.Source, Why: e.Why}, e.Target
 		if v := e.observation(); v != nil {
-			rows[v.ID] = d.seen(*v)
+			rows[v.ID] = *v
 			c.Source, gone = v.Source, v.Supersedes
 			if ours(v.Source) {
 				c.ID, c.Kept = v.ID, flat(rowText(s, rows[v.ID]))
@@ -574,7 +570,7 @@ func exact(d document, key, w string) (Entry, bool) {
 // answerOpen says whether source cites their answer of a request that has not ended. What cannot be read is not open.
 func answerOpen(s local.Store, source string) bool {
 	task, n, ok := Cited(source)
-	if !ok || Answers == nil {
+	if !ok {
 		return false
 	}
 	q, err := Answers(s, task, n)
