@@ -486,7 +486,7 @@ def launched(root, capsys, args, role="builder"):
     (["--work", "L-1"], 0, "", "L-1")])
 def test_new_ties_the_task_to_a_card(tpl, tmp_path, capsys, args, code, word, work):
     got, out, lines = launched(listed(tpl, tmp_path / "r"), capsys, args)
-    assert (got, [x.get("work") for x in lines]) == (code, [] if code else [work]) and word in out, out
+    assert (got, [(x.get("work"), x["by"]) for x in lines]) == (code, [] if code else [(work, "dispatch")]) and word in out, out
 
 
 @pytest.mark.parametrize("shape, code, word", [("no list", 0, ""), ("broken", 2, "broken syntax"), ("all closed", 0, "")])
