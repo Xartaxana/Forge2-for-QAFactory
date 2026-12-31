@@ -41,9 +41,9 @@
   },
   "arms": [
     {"id": "new", "kind": "tree_overlay",
-     "source": {"repo": ".", "sha": "828687e6412406996172d419f0f0524e7b135436"},
+     "source": {"repo": ".", "sha": "4c9d640da63ab05ac7769da69452d838ee1ecd2f"},
      "put": {"instructions": "CLAUDE.md", "role": ".claude/agents/<role>.md", "role_page": "forge/project/ROLES.md", "coordinator_page": "forge/project/COORDINATOR.md"},
-     "remove": [], "closure": [], "model": "opus", "role_from": {"lead": "forge/COORDINATOR.md", "architect": "forge/COORDINATOR.md"}},
+     "remove": [], "closure": ["forge/COORDINATOR.md"], "model": "opus", "role_from": {"lead": "forge/COORDINATOR.md", "architect": "forge/COORDINATOR.md"}},
     {"id": "old", "kind": "tree_overlay",
      "source": {"repo": "C:/QAFactory/forge-repo", "sha": "b01363a15dd4f2078334b54538bfdf2e347ceb10"},
      "put": {"instructions": "CLAUDE.md", "role": ".claude/agents/<role>.md"},

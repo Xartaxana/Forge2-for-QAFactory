@@ -1,0 +1,3 @@
+row 41: decision: do not send that round as yours. Rejects stand at lines 3, 8, 11, 17 and 22 of input/journal.txt, so attempts 2 to 5 were fix rounds; four fix rounds is the card's ceiling and yours would be the fifth. The card is now mine. The task is sound and the executor fell short: since the attempt-1 edit DoD and edges agree, and the findings went 5, 4, 2, 2, all about cmd_sum's date check, its rows and its docstring line. A re-spec would fix nothing. I order one closing step: F1 and F2 only, border 0 against reviewed:e81b2d4, checked by a critic re-review, and no round after it whatever it finds.
+
+Next: 1. journal the decision. 2. dispatch the closing step with the two fixes. 3. critic re-review of its diff.
