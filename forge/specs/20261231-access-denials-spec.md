@@ -2,7 +2,7 @@
 
 Память: not searched: cloud host
 
-designer: t-11785SSG, draft of 31.12.2026 for `forge/specs/20261231-access-denials-brief.md` (its R, F and edges are cited by their ids). Not accepted until the Lead says so. No shell was available: nothing here was run. A figure marked `estimate` was not measured.
+designer: t-11785SSG, draft of 31.12.2026 for `forge/specs/20261231-access-denials-brief.md` (its R, F and edges are cited by their ids). The plan review `forge/specs/reviews/20261231-access-denials-plan-review.md` (t-11786SSG, blocker) gave F1 to F9; the Lead put all nine in. The designer had no shell; what the critic measured is marked so. A figure marked `estimate` was not measured.
 
 ## 1. Scope, invariants, variety
 
@@ -107,7 +107,7 @@ Orders of events:
 
 ## 3. Nodes
 
-Three nodes, disjoint owns, landed in one branch, N1 first. Code in all: about 53 lines (`estimate`; N1 35, N2 18). Test lines stay at or below code lines per branch (forge/TESTING.md, item 5).
+Three nodes, disjoint owns, landed in one branch, N1 first. Code in all: about 75 lines, comments included (63 measured by the critic on its scratch build, N1 46 and N2 17, plus about 10 for its fixes). Test lines stay at or below code lines per branch (forge/TESTING.md, item 5).
 
 ### N1. Keys, block, stored at once
 
@@ -130,8 +130,9 @@ In the generated table of `docs/knowledge.md`, two rows after `stops`:
 **1b. `knowledge.go::Acts`**, new, beside `Rows`. About 17 lines:
 
 ```go
-// actRow finds a lasting no or yes by its key, also in a row kept as text: an unknown place in front, a dotted name, an old package.
-var actRow = regexp.MustCompile(`(?:^|: )(?:denied|allowed)(?:\.\S|: )`)
+// actRow finds a lasting no or yes in a row kept as text (an unknown place in front, a dotted name, an old package) by the whole
+// form of its label; a row with a key is told by its key.
+var actRow = regexp.MustCompile(`(?i)(?:^|: )(?:denied|allowed)\.\S.*?: |^(?:(?:stand|area) [^:]+: )?(?:denied|allowed): `)
 
 // Acts is every live row of every scope that holds the person's lasting no or yes, whole, each with the answer it rests on.
 func Acts(s local.Store) (string, error) {
@@ -141,11 +142,8 @@ func Acts(s local.Store) (string, error) {
 	}
 	var acts []Entry
 	for _, e := range live(d) {
-		text := e.Text
-		if e.Key != "" {
-			text = e.Key + ": " + text
-		}
-		if fromAnswer(e.Source) && actRow.MatchString(text) {
+		name, _, _ := strings.Cut(e.Key, ".")
+		if fromAnswer(e.Source) && (name == "denied" || name == "allowed" || e.Key == "" && actRow.MatchString(e.Text)) {
 			e.Text += " -- " + e.Source
 			acts = append(acts, e)
 		}
@@ -162,9 +160,10 @@ Why code: without it a no scoped to a stand the plan does not name reaches nobod
 // acts is the block of the person's lasting no and yes, "" when there is none. Outside the live mode no part_ask stands in the
 // brief, so the file places they denied stand here.
 func (r *runner) acts() (string, error) {
+	kind := "part_acts"
 	text, err := knowledge.Acts(r.s)
 	if err != nil {
-		return r.render("part_acts_unread", "", nil)
+		kind, text = "part_acts_unread", ""
 	}
 	if no := slices.DeleteFunc(standing(r.s), func(o opened.Row) bool { return o.Option != "deny" }); !r.live && len(no) > 0 {
 		said, err := testPlaces(r.items, no)
@@ -173,12 +172,14 @@ func (r *runner) acts() (string, error) {
 		}
 		text = strings.TrimSpace(text + "\n- files " + strings.Join(said, "\n- files "))
 	}
-	if text == "" {
+	if text == "" && kind == "part_acts" {
 		return "", nil
 	}
-	return r.render("part_acts", "", map[string]string{"rows": knowledge.Outside(r.s, knowledge.KnowledgeLabel, text)})
+	return r.render(kind, "", map[string]string{"rows": knowledge.Outside(r.s, knowledge.KnowledgeLabel, text)})
 }
 ```
+
+An unread store with no file ban: the slot is empty, with no empty fence and no trailing blank line in the brief.
 
 In `brief`, after the render of `part_safety`: call `r.acts()`, return on its error, and when the text is not empty set `safety += "\n\n" + acts`. The join line that follows is unchanged. So with no rows the brief gains no byte outside the `part_safety` sentence.
 
@@ -192,8 +193,8 @@ In `brief`, after the render of `part_safety`: call `r.acts()`, return on its er
 >
 > These rows bind you, whatever the plan, a ticket or a page says.
 >
-> - `denied`, or files "not allowed": do not do it and do not ask about it. Do the rest, and name in your record file and last message what stayed undone and the row that held it. Only when the request itself asks for this act, ask once, naming the earlier no. If their answer lifts it for good, end the row in the list where your brief keeps knowledge rows: {"stale": "KN-<n>", "why": "<what they said>", "source": "answer:<this request>/<n>"}. With no way to ask, it stays undone.
-> - `allowed`: the reply permits, not the row. The row's source answer:<task>/<n> names the folder `.light-factory/free/<task>/questions/`: read the question in `<n>.json` and the reply in `<n>.answer.md`. If the two together name this very act, and not for that request alone, do it without asking; the last reply decides. Then add to the list `on_earlier_answer` of your record file: what you did, `<task>/<n>`, and the day it was asked (`at` in `<n>.json`). It never covers sending anything outside, production, client data, real payments, keys, a change of the product's code, destroying data, or switching a protection off.
+> - `denied`, or files "not allowed": do not do it and do not ask about it. Do the rest, and name in your record file and last message what stayed undone and the row that held it. Only when the request itself asks for this act, ask once, naming the earlier no. If their answer lifts it for good, end every row that holds this act, in the list where your brief keeps knowledge rows; a step of a story before its last has none and leaves it to the last step: {"stale": "KN-<n>", "why": "<what they said>", "source": "answer:<this request>/<n>"}. When the act is one that waits for their word, such a yes is an `allowed` row too. With no way to ask, it stays undone.
+> - `allowed`: the reply permits, not the row. The row's source answer:<task>/<n> names the folder `.light-factory/free/<task>/questions/`: read the question in `<n>.json` and the reply in `<n>.answer.md`. If the two together name this very act, and not for that request alone, do it without asking; the last reply decides. Then add to the list `on_earlier_answer` of your record file: what you did, `<task>/<n>`, and the day it was asked (`at` in `<n>.json`); a step of a story before its last writes this as a `findings` row that begins `On an earlier answer:`, a checker as such a line of its checks file, and the last step carries those into that list of save.json. It never covers sending anything outside, production, client data, real payments, keys, a change of the product's code, destroying data, or switching a protection off.
 >
 > Where both cover one act, the no holds. An answer given in this request goes before both. The last stage names in its answer every `denied` row whose source is this request, so that the person can correct it.
 
@@ -202,6 +203,8 @@ In `brief`, after the render of `part_safety`: call `r.acts()`, return on its er
 > ## What the person forbade and allowed for good
 >
 > Not known: `.light-factory/knowledge.yaml` cannot be read. This does not mean that nothing is forbidden. Reach no stand, address or person that the request does not name; what needs one stays undone and is named.
+>
+> %(rows)s
 
 **1e. `part_safety`, one sentence** (R6). Old:
 
@@ -215,31 +218,37 @@ The condition of Q2 (c) stands in `part_acts`, paid for only where a row exists 
 
 **1f. `part_answer`, two edits.** First, after the sentence "The stage this list names writes the rows of this answer, once; a later stage does not write them again." insert:
 
-> One thing you store yourself and at once, at any step, a story's earlier ones too: a no to an act, a place or an access, unless their words keep it to this request (the word deny at a permission to change files is kept already). One command for each: factory knowledge set denied.<short name with no dot, that no row has> --value "<the act and the place they refused, nothing wider, in your own sentence, without quotes>" --source answer:%(task_id)s/%(n)d. Write no other row for it.
+> One thing you store yourself and at once, at any step, a story's earlier ones too: a no to an act, a place or an access, unless their words keep it to this request or a `denied` row of your brief already holds it (the word deny at a permission to change files is kept already). One command for each: factory knowledge set denied.<short name with no dot, that no row has> --value "<the act and the place they refused, nothing wider, in your own sentence, with no quote mark, backtick or dollar sign>" --source answer:%(task_id)s/%(n)d. Write no other row for it.
 
 Second, in the sentence that begins "A key row {key, value, source, scope}": old `is only for stand.name,`, new `is only for allowed.<short name with no dot> (an act they allowed for later requests too, by their own words), stand.name,`; old `anything else, a permission included, is a text row.`, new `anything else is a text row.`
 
-**1g. The twins in the performer rows.**
+**1f2. `part_said_midwork`, the twin of `part_answer`** for words added while a later step works. Before ``The file: ` `` (the end of that text is pinned by `stop_test.go`) insert:
+
+> A no to an act, a place or an access in this reply you store at once, unless their words keep it to this request or a `denied` row of your brief already holds it: factory knowledge set denied.<short name with no dot, that no row has> --value "<the act and the place they refused, nothing wider, in your own sentence, with no quote mark, backtick or dollar sign>" --source answer:<the last folder name of `%(task)s`>/%(n)s.
+
+**1g. The twins in the performer rows.** `free_final` is the last to see an answer, so it alone may also write a `denied` row that no step stored.
 
 | Row | Old | New |
 |---|---|---|
-| `free_execute`, `free_final` (each edit also in `golden.json`, four places) | `only for stand.name,` | `only for allowed.<short name with no dot> (an act the person allowed for later requests too), stand.name,` |
+| `free_execute` (each edit also in `golden.json`) | `only for stand.name,` | `only for allowed.<short name with no dot> (an act the person allowed for later requests too), stand.name,` |
 | same | `(areas and secret_patterns only from` | `(allowed, areas and secret_patterns only from` |
-| same | `anything else, a permission included, is a text row.` | `anything else is a text row.` |
-| `free_final` (and `golden.json`) | `whose reply settles something lasting and that no row of `learned` cites becomes rows` | `whose reply settles something lasting and that no row of `learned` and no `denied` row of this brief cites becomes rows` |
+| `free_final` (also in `golden.json`) | `only for stand.name,` | `only for denied.<short name with no dot> (a no to an act, a place or an access that no `denied` row of this brief holds yet), allowed.<short name with no dot> (an act the person allowed for later requests too), stand.name,` |
+| same | `(areas and secret_patterns only from` | `(denied, allowed, areas and secret_patterns only from` |
+| both | `anything else, a permission included, is a text row.` | `anything else is a text row.` |
+| `free_final` (and `golden.json`, once each) | `n being its number: one rule, one row.` | `n being its number: one rule, one row, but none for a no that a `denied` row of this brief already holds.` |
 | `free_onboard` | `<stand.name, stand.variants.<v>.<field>, commands.<name>, areas (only from the person's answer), or` | `<allowed.<short name with no dot> (an act they allowed for good, only from their answer), stand.name, stand.variants.<v>.<field>, commands.<name>, areas (only from the person's answer), or` |
 | `free_onboard` | `anything else, a permission included, is a fact row>` | `anything else is a fact row>` |
-| `story_report` | ``knowledge`: each reply above that settles something lasting becomes a row; a result of this story does not.` | ``knowledge`: each reply above that settles something lasting becomes a row (an act they allowed for good: the key allowed.<short name with no dot>; a no that a `denied` row of this brief holds gets no second one); a result of this story does not.` |
+| `story_report` | ``knowledge`: each reply above that settles something lasting becomes a row; a result of this story does not.` | ``knowledge`: each reply above that settles something lasting becomes a row (an act they allowed for good: the key allowed.<short name with no dot>; a no to an act, a place or an access that no `denied` row of this brief holds yet: the key denied.<short name with no dot>); a result of this story does not. An answer of this request that lifts a `denied` row for good ends every row that holds that act: {"stale": "<the KN-<n> of that row>", "why": "<what they said>", "source": "answer:%(task_id)s/<n>"}.` |
 
-**1h. `changes_question` and its lines**, the text N2 uses. One new last line: ` (you did not allow changes here)`. In `text`, old `(a file deleted there is listed all the same)`, new `(a file deleted there, or one in a place where you did not allow changes, is listed all the same)`. In the stop line, old `(a file deleted in a place for results is listed all the same;`, new `(a file deleted in a place for results, or one in a place where you did not allow changes, is listed all the same;`. `ask.go::linesRow` takes a row with more lines than it needs, so N1 is green before N2.
+**1h. `changes_question` and its lines**, the text N2 uses. One new last line: ` (you answered deny for this place)`. In `text`, old `(a file deleted there is listed all the same)`, new `(a file deleted there, or one in a place where you answered deny, is listed all the same)`. In the stop line, old `(a file deleted in a place for results is listed all the same;`, new `(a file deleted in a place for results, or one in a place where you answered deny, is listed all the same;`. `ask.go::linesRow` takes a row with more lines than it needs, so N1 is green before N2.
 
 **Expected behaviour.** With no such row, a brief gains only the words of 1e. With rows, every stage, checker and return of both roads carries the block once, after `part_safety`.
 
 **test:** in `brief_test.go`, one table test `TestActsInEveryBrief` over `r.table`, live and not. Strongest first:
 
-1. A `denied` row at an unknown stand (stored as text at project), one scoped to a known stand the plan does not name, and an `allowed` row: every stage's brief holds all three whole, each with its `answer:` source. `expected from:` R2, F3.
-2. A broken `knowledge.yaml`: the text "Not known:" stands in the block's place and no error is returned. `expected from:` R2.
-3. An ended row, a row `x: denied.y: z` with a `found:` source, and an empty store: no heading of the block. `expected from:` R2, "no row, no block".
+1. A `denied` row at an unknown stand (stored as text at project), one scoped to a known stand the plan does not name, and an `allowed` row: every stage's brief holds all three whole, each with its `answer:` source; a key `denied. stage` and a text row `Denied.uat: x` stand there too. `expected from:` R2, F3, review F4.
+2. A broken `knowledge.yaml`: the text "Not known:" stands in the block's place and no error is returned; not live, with `c/**` denied, it names `c/**`. `expected from:` R2, review F5.
+3. An ended row, a row `x: denied.y: z` with a `found:` source, rows that cite an answer and only speak of the word (`Access of a guest to /admin: denied: a 403 page is shown`; `Upload types: allowed.pdf and .png`; `Roles: denied.html is the page a guest sees`), and an empty store: no heading of the block. `expected from:` R2, "no row, no block".
 4. Not live, `opened.jsonl` denies `c/**`: the block names `c/**`; live: it does not. `expected from:` R2, "every mode".
 
 Already covered: the new keys by `TestWriteEqualsRead` and `TestKeyTable`, which read the table; the row list by `TestPartRows`. About 30 test lines (`estimate`).
@@ -248,7 +257,7 @@ Already covered: the new keys by `TestWriteEqualsRead` and `TestKeyTable`, which
 
 ### N2. The exit check asks about a denied place
 
-`owns:` `factory/tools/opened/opened.go`, `factory/tools/opened/opened_test.go`, `factory/tools/free/changes.go`, `factory/tools/free/changes_test.go`, `factory/docs/free-request.md`, `factory/docs/story.md`, `factory/README.md`. Starts after N1.
+`owns:` `factory/tools/opened/opened.go`, `factory/tools/opened/opened_test.go`, `factory/tools/free/changes.go`, `factory/tools/free/changes_test.go`, `factory/docs/free-request.md`, `factory/docs/story.md`, `factory/README.md`, `factory/START.md`. Starts after N1.
 
 **2a. `opened.go`.** One walk, two readers. About 10 changed lines:
 
@@ -268,18 +277,34 @@ func decides(standing []Row, rel string) string {
 }
 ```
 
-`Standing`: on an unknown branch no allow stands, as today, and every deny does. The condition becomes:
+`Standing`: on an unknown branch no allow stands, as today, and every deny does that a later allow of the same glob and branch (or of `Any`) did not lift. The walk becomes:
 
 ```go
-if branch == Unknown && r.Option != "deny" || branch != Unknown && r.Branch != branch && r.Branch != Any {
+	if branch != Unknown && r.Branch != branch && r.Branch != Any {
+		continue
+	}
+	last = append(slices.DeleteFunc(last, func(o Row) bool {
+		return o.Glob == r.Glob && (branch != Unknown || r.Branch == Any || r.Branch == o.Branch)
+	}), r)
+}
+if branch == Unknown {
+	last = slices.DeleteFunc(last, func(o Row) bool { return o.Option != "deny" })
+}
+return last
 ```
 
-Comment: "An unknown branch: no allow stands and every deny does (fail closed both ways)."
+Comment: "An unknown branch: no allow stands and every deny does that no later allow of its branch lifted (fail closed both ways)."
 
 **2b. `changes.go`.** About 8 lines:
 - constant `lineDenied` after `lineDeleted`, before `lineCount`;
-- in `exitChanges`: `case madeHere(pl, c) && !opened.Denied(places, c.Rel):`;
-- `changesShown` takes `places []opened.Row` and, for a listed file with `opened.Denied(places, c.Rel)`, appends `row.Lines[lineDenied]` to its name. Its three calls pass `standing(...)`;
+- in `exitChanges` the places come from one read that keeps its error, so an unreadable store passes no plan output unasked:
+```go
+list, _, unread := opened.Read(s)
+places := opened.Standing(list, opened.Branch(s.Project))
+...
+case unread == nil && madeHere(pl, c) && !opened.Denied(places, c.Rel):
+```
+- `changesShown` takes `places []opened.Row` and, for a listed file with `opened.Denied(places, c.Rel)`, appends `row.Lines[lineDenied]` to its name. Its three calls pass the standing rows;
 - the comment of `exitChanges`: "`made`, those in a place the plan names for the request's own results and she did not deny".
 
 Why code: without it the agent's own plan lifts the person's no, and a file in a closed place leaves with the results unasked (F8).
@@ -288,12 +313,14 @@ Why code: without it the agent's own plan lifts the person's no, and a file in a
 
 **2d. `docs/story.md` (Where results go) and `README.md`**, the same clause. Old: `a file deleted there is still asked about`. New: `a file deleted there, or one in a place where you answered `deny`, is still asked about`.
 
+**2e. `START.md`.** Old: `A deleted file is never taken for a result`. New: ``A deleted file, or one in a place where you answered `deny`, is never taken for a result``.
+
 **Expected behaviour.** A plan output in a denied place is in the question with its marker, and in the list shown at a stop. `keep` settles it as any other file. With no deny row, nothing changes.
 
 **test:** strongest first, rows in existing tests:
 
-1. `TestOutputsAreNotAsked`: the plan names `bugs/` and `closed/`, the person denied `closed/**`: `closed/a.md` is in `left`, not in `made`, and its shown name ends with the marker. `expected from:` R7.
-2. `TestStore`: at a detached HEAD a deny stands and an allow does not. `expected from:` the edge "branch unknown".
+1. `TestOutputsAreNotAsked`: the plan names `bugs/` and `closed/`, the person denied `closed/**`: `closed/a.md` is in `left`, not in `made`, and its shown name ends with the marker; with an `opened.jsonl` over its bound every plan output is in `left`. `expected from:` R7, review F5.
+2. `TestStore`: with an unreadable `.git/HEAD` a deny stands, an allow does not, and a deny that a later allow of the same glob and branch lifted does not. `expected from:` the edge "branch unknown".
 
 About 12 test lines (`estimate`).
 
@@ -319,6 +346,7 @@ About 12 test lines (`estimate`).
 
 - Old: `Three exceptions:`, new `Exceptions:`; in the same sentence old `and `areas.<name>` and `stops.<name>` are refused`, new `and `areas.<name>`, `stops.<name>`, `denied.<name>` and `allowed.<name>` are refused`.
 - Old: `For `secret_patterns`, `areas` and `stops` with any other source`, new `For `secret_patterns`, `areas`, `stops`, `denied` and `allowed` with any other source`; in the same sentence old `names the default the work goes on with: shipped patterns only, one area, or both stops.`, new `names what holds without the row.`
+- The `stale` part. Old: ``For `areas`, `secret_patterns` and `stops` a `set` whose source is not an answer is refused first``. New: ``For `areas`, `secret_patterns`, `stops`, `denied` and `allowed` a `set` whose source is not an answer is refused first``.
 - How knowledge reaches a request, a new paragraph after the table:
 
 > Rows under `denied` and `allowed` stand in every brief besides, whole, from every scope. If the knowledge file cannot be read, the brief says that what you forbade is not known. A no is stored when you give it, not at the end of the request, so it stays if the request is stopped. To lift it, say so in a request: the agent asks you once, and your answer ends the row.
@@ -351,8 +379,8 @@ About 12 test lines (`estimate`).
 | Edge | Behaviour | Invariant |
 |---|---|---|
 | Store absent or empty | no block | no row, no word |
-| Store unreadable, cut, over 1 MiB | `part_acts_unread` | never read as nothing forbidden |
-| Store busy at `set` | the existing lock and refusal; the stage sees the refusal and repeats (`estimate`, the lock was not read for this case) | a no is not lost silently |
+| Store unreadable, cut, over 1 MiB | `part_acts_unread`, with the denied file places outside the live mode | never read as nothing forbidden |
+| Store busy at `set` | the lock waits 10 s, then refuses with `record busy: retry the operation`, exit 1 (measured by the critic); the stage repeats | a no is not lost silently |
 | Store changes between two briefs | each brief reads it live | the newest no reaches the next brief |
 | Unknown stand | stored as text at project, found by its key inside the text | every no reaches every stage |
 | Many or long rows | all whole; bounded by the 1 MiB store | no silent cut |
@@ -366,8 +394,11 @@ About 12 test lines (`estimate`).
 | No plan yet | the block does not read the plan | the planner is told too |
 | Denied file deleted | already asked: `madeHere` is false for a deletion | F8 closed whole |
 | Place both allowed and denied | the last matching answer decides | one rule, `decides` |
-| Branch unknown | a deny stands, an allow does not | fail closed |
-| `opened.jsonl` unreadable | no row stands: plan outputs pass unasked, as today. Named, not fixed: `standing` drops the error for all its readers | known limit |
+| Branch unknown | a deny stands unless a later allow of its glob and branch lifted it, an allow does not. A detached HEAD is known by its commit: a deny of another branch does not stand there, as today | fail closed |
+| `opened.jsonl` unreadable | no row stands and no plan output passes: all is asked | unsure is shown, never passed |
+| A no said while a later step works | `part_said_midwork` gives the same command | a no is stored whoever hears it |
+| A second no to an act a row already holds | no second row; a lift ends every row that holds the act | one lift lifts the act |
+| Quote, backtick or dollar sign in a no | kept out of the command's value by its text | storing a no never runs it |
 | Request asks for a denied act | one question naming the no | a request is no lift |
 
 ## 6. Readers
@@ -460,8 +491,8 @@ Tools: Read, Grep, Glob. Nothing run.
 
 - Code: `knowledge/keys.go` (`lookup`, `matchesField`, `permits`), `knowledge/knowledge.go` (`live`, `keyRefusal`, `answerRule`, `set`, `Index`, `Rows`, `wholeRows`, `handedTo`, `rowText`, `Outside`), `knowledge/cli.go` whole; `free/run.go` (`brief`, `withAsk`, `render`), `free/next.go` (`handCut`, `hand`), `free/changes.go`, `free/save.go`, `free/ask.go` (`partAnswer`, `linesRow`), `free/flow.go::flowSlots`, `free/state.go::writtenNotes`, `free/free.go::openedNote`, `opened/opened.go`.
 - F2, F3, F5, F6, F7, F8, F10, F11 confirmed in the code. F1 not searched again. F9 confirmed on the page; its version fields not re-read.
-- `knowledge set` in `cli.go` has no check of the onboarding mark, so it works during onboarding. That the main program adds none was not read: `estimate`; N1's builder runs `factory knowledge set denied.x --value y --source answer:<task>/1` in a scratch project before the mark.
-- That gates accept the extra field `on_earlier_answer`: taken from the phase-3 spec, not measured here.
+- `knowledge set` in `cli.go` has no check of the onboarding mark, so it works during onboarding. Measured by the critic with the installed program: before the mark and while a request runs it stores the row, exit 0.
+- That gates accept the extra field `on_earlier_answer`: measured by the critic: `gateWork` and `gateSave` give no problem with it or without it.
 - Tests: `brief_test.go`, `changes_test.go`, `opened_test.go`, `knowledge_test.go` (`TestKeyTable`, `TestWriteEqualsRead`), `rows/brief_test.go::TestPartRows`, `golden.json` by Grep.
 - Data and texts: `knowledge-keys.yaml`, the rows of `assignments.yaml` named in N1, both craft pages, `docs/knowledge.md`, parts of `docs/safety.md`, `docs/free-request.md`, `docs/story.md`, `factory/RULES.md` whole.
 - Forge: the brief; section 1 of the frame spec; `FACTORY.md` sections 7 and 8; Q2 of the phase-3 spec; card A39 of the old card file, for intent only; the owner words the brief lists, and W-339, W-400JGZ; the entry L-370JGZ.

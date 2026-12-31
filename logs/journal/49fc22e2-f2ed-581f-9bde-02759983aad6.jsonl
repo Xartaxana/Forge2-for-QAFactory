@@ -6,3 +6,10 @@
 {"ts": "2026-12-31T00:21:31Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>...; a merge or cherry-pick with its conflicts resolved is concluded by git merge --continue or git cherry-pick --continue (git takes no path list there); caller: main"}
 {"ts": "2026-12-31T00:21:44Z", "task": "t-11785SSG", "event": "return", "by": "lead", "note": "draft forge/specs/20261231-access-denials-spec.md; 5 forks ruled by the Lead"}
 {"ts": "2026-12-31T00:21:45Z", "task": "t-11786SSG", "event": "prepare", "by": "lead", "note": "prepared: critic t-11786SSG", "issued": true, "role": "critic", "dod": "`grep -nE \": (fit|fit_with_fixes|blocker) --\" forge/specs/reviews/20261231-access-denials-plan-review.md`", "work": "L-370JGZ"}
+{"ts": "2026-12-31T00:21:55Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 302411 of 300000"}
+{"ts": "2026-12-31T00:21:55Z", "task": "t-11786SSG", "event": "dispatch", "by": "lead", "note": "role:critic handle:a9a748e614f4de16a reviewed:0abe2d5a3"}
+{"ts": "2026-12-31T00:22:02Z", "task": "t-11786SSG", "event": "session_model", "by": "budget", "note": "role:critic model:claude-opus-5-6"}
+{"ts": "2026-12-31T00:25:52Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): if an earlier cd fails, this command runs in the main checkout: join them by &&, or use git -C <dir>; caller: a9a748e614f4de16a"}
+{"ts": "2026-12-31T00:34:00Z", "task": "t-11785SSG", "event": "return", "by": "lead", "note": "role:designer draft of the A39 spec, forks F1-F5 ruled by the Lead"}
+{"ts": "2026-12-31T00:34:00Z", "task": "t-11786SSG", "event": "return", "by": "lead", "note": "role:critic blocker: N1, N2 blocker, N3 fit_with_fixes; 9 findings, failure_class spec"}
+{"ts": "2026-12-31T00:34:00Z", "task": "t-11785SSG", "event": "reject", "by": "lead", "note": "blocker: t-11786SSG F1-F6: a no lost on a late answer, a lift lost in a story, a shell-run value, a loose row pattern, two unreadable stores read as no ban", "attempt": 1, "cause": "spec"}
