@@ -195,7 +195,7 @@ Everything about a request is in `.light-factory/free/<id>/`, relative to the pr
 | `plan.json`, `answer.md`, `work.json`, `checks/`, `save.json`, `onboard.json` | what the stages wrote |
 | `evidence/` | evidence the agents saved |
 | `runs.jsonl` | the agents' log of autotest runs, when the request tests the product |
-| `questions/` | questions and your replies |
+| `questions/` | questions and your replies; beside each stop of a [story](story.md), its whole list as `<n>.txt` |
 | `stages.jsonl` | the log of the request's steps, stops and choices |
 | `baseline.json` | how the repository looked at the start |
 

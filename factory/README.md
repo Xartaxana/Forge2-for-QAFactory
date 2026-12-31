@@ -88,7 +88,7 @@ flowchart LR
 
 ## Where it stops and asks you
 
-- **The two stops of a story.** After the sources, and after a second reader has gone over the check plan, you see what the step recorded, and agree with `go_on` or answer in your own words. See [the story](docs/story.md).
+- **The two stops of a story.** After the sources, and after a second reader has gone over the check plan, you get a short digest of what the step recorded and the path of the whole list as a file, and agree with `go_on` or answer in your own words. See [the story](docs/story.md).
 - **A question from a step.** Something only you can answer, and the step depends on it. You answer in your own words or with the offered word.
 - **Permission to write.** A step asks to create and change files matching a pattern, such as test files. You choose `allow` or `deny`. An `allow` given during a request holds on the git branch where it was given, in later requests too; an `allow` given at the onboarding holds on every branch. To take it back, delete the matching lines of `.light-factory/opened.jsonl`.
 - **A dead end.** A step cannot go on. You choose `retry` or `stop`, or say what to do differently.

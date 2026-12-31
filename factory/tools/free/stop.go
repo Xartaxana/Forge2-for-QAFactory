@@ -3,7 +3,9 @@
 package free
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"regexp"
 	"slices"
 	"strings"
@@ -88,6 +90,9 @@ func (r *runner) openStop(st rows.FreeStage, form []string) error {
 		return err
 	}
 	stops, agreed := looks(qs, st.ID)
+	if err = r.listBeside(stops...); err != nil { // a cut may have left the open one without its file
+		return err
+	}
 	var last Q
 	if len(stops) > 0 {
 		last = stops[len(stops)-1]
@@ -137,10 +142,30 @@ func (r *runner) writeStop(rs []Row, st rows.FreeStage, lines, ids, form []strin
 	if err != nil {
 		return err
 	}
+	if err = r.listBeside(Q{N: n, Text: text}); err != nil {
+		return err
+	}
 	if repeat {
 		return r.showOn(rs, st.ID, Q{N: n, Text: text})
 	}
 	return r.liftStop(rs, st.ID, Q{N: n})
+}
+
+// agentLine is a line of a question that speaks to the agent, not to the person.
+var agentLine = regexp.MustCompile(`(?m)^For the agent only:.*\n?`)
+
+// listBeside leaves the last stop's own text, less the agent's lines, as the file the person opens, while that stop is open
+// (the owner's word, 31.12.2026).
+func (r *runner) listBeside(stops ...Q) error {
+	if len(stops) == 0 || !stops[len(stops)-1].open() {
+		return nil
+	}
+	q := stops[len(stops)-1]
+	name := fmt.Sprintf("%s/questions/%d.txt", r.rec.name, q.N)
+	if _, err := r.s.Read(name); !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return r.s.Write(name, []byte(agentLine.ReplaceAllString(q.Text, ""))) // whole or not at all
 }
 
 // showOn prints a repeat and carries it: nobody is waited for (the owner's word, 29.12.2026). Where nobody is asked anyway, or they lifted the
@@ -161,7 +186,7 @@ func (r *runner) liftStop(rs []Row, stage string, q Q) error {
 	if !q.open() || unattended(rs) || !knowledge.StopLifted(r.s, stage) {
 		return nil
 	}
-	if _, err := fmt.Fprintf(r.out, "The stop after %s is lifted by the person's standing word; what it showed: %s/questions/%d.json\n", stage, r.rec.Rel, q.N); err != nil {
+	if _, err := fmt.Fprintf(r.out, "The stop after %s is lifted by the person's standing word; what it showed: %s/questions/%d.txt\n", stage, r.rec.Rel, q.N); err != nil {
 		return err
 	}
 	return r.carryStop(stage, q.N, "lifted by the person's standing word")
