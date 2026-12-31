@@ -72,7 +72,7 @@ The ways to narrow a failure down on this page serve every failure you meet: a r
 
 - A value the requirement fixes is never changed after a red run. The test stays red, and the red is handed on as a discrepancy with the requirement. A value the test's author invented may change only with a recorded reason.
 - Repair the mechanism, never the expected value. A fix that changes what is asserted goes back to analysis as a new candidate; weakening an assert to match the product is masking, whichever side looks right.
-- After a red, each change you make to its test files gets an entry saying what kind of change it is: the test brought to an expectation already approved (a test error); a new expected outcome, which needs a requirement newer than the red or the person's own answer; or another change, which you ground in words. A critic reads each against the record and the files it names, and a change with no ground is a finding.
+- After a red, each change you make to its test files gets an entry saying what kind of change it is: the test brought to an expectation already approved (a test error); a new expected outcome, which needs a requirement newer than the red or the person's own answer; or another change, which you ground in words. Where your work has a critic, it reads each against the record and the files it names, and a change with no ground is a finding.
 
 ### Look around, then one bug per root cause
 

@@ -60,7 +60,7 @@ Forms named here (the parts of a case, their order and names, the title, the fil
 
 ### Self-check before you finish
 
-Ask each of these of your own cases, as the critic will:
+Ask each of these of your own cases, as whoever judges the cases will:
 
 - Could someone who did not write the case follow it from its start alone: the start stated (build, account, data, screen) and each precondition with its giver?
 - Is each step reachable from the state the step before leaves, one action with its expected result, with no branch?
