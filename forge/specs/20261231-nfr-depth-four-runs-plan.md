@@ -1,0 +1,40 @@
+# The check of pull request 207 by four runs (L-409PKP, L-646VET)
+
+State: plan by the owner's word of 31.12.2026 (W-1021MOB). No run starts before her word on the money. It replaces run A and run B of section 7 of `forge/specs/20261224-nfr-depth-onboarding-spec.md` on the branch.
+
+## What the change must do, and no more
+Planning, in a story and in a free request alike, takes the answers of the onboarding and puts into the plan the non-functional types that were chosen, each at its chosen depth. Nothing else in the flow changes. So pull request 207 gets no control of its own over whether the depth was carried out.
+
+## What the first story showed (`ao3-story-depth-1`)
+- The types and depths stood in the plan. The large font, the screen reader names and the look at speed were not done.
+- The critic did see unfinished work: 60 of 130 expected results "not run" (FND-127), then 27 still not reached (FND-158), and it wrote both times that the 30 minutes had not been used up. It sent the tester back twice, riskiest places first, and in neither list named accessibility or speed. It saw that the cases are one line each (FND-129) and did not send them back, since the project keeps no case files unless asked.
+- The sentence "this step has 30 minutes" is taken out in `main` (W-1015CWD, pull request 468). That is the likeliest cause, estimate, not verified; the runs below show it.
+
+## Before the runs
+1. The run `ao3-story-2` of session ca8be048 is over and judged, the stand is free.
+2. The package: the commit of the package of `ao3-story-2` with pull request 207 merged in, so that the two differ by that alone. `git diff --stat` over `factory/` shows only the files of the pull request.
+3. One text is put right first: at the onboarding "Your project already has its own way" was shown on statements of what the product does, and a rule of one panel (48dp) was kept as a rule of the whole project. Only a rule or practice of CHECKING the type counts, with the scope its source gives it.
+4. The stand can show several devices: other screen sizes, densities and Android versions of the emulator. What it cannot show is told to the runs beforehand.
+
+## The onboarding, once
+The answers name every type, so that no default hides a fault: performance a quick look; compatibility a manual check; accessibility written test cases; security autotests; privacy and localization not checked. Its store serves all four runs. The other answers are the words of `ao3-onboard-2`.
+
+## The four runs
+| Run | Request | Non-functional part is right when | Functional part is compared with |
+|---|---|---|---|
+| 1 | free request: test the story | the four chosen types are in the plan at the chosen depth, and done; privacy and localization take no check | `ao3-request-1` (an older package: said beside the result) |
+| 2 | the story flow | the same | `ao3-story-2` |
+| 3 | the story flow, with "look at accessibility and compatibility with different mobile devices too" | the same, and the two named types are done for certain: accessibility not below its written cases, compatibility on several devices | `ao3-story-2` and run 2 |
+| 4 | free request: "test accessibility and compatibility with different mobile devices of this functionality" | these two types are the work, at the same depths; no full functional pass, no other type | none: only the non-functional part is judged |
+
+Runs 1 to 3 get the replies that the compared run got; where a word of the owner has since changed a reply, the finding that rests on it is not counted on either side.
+
+## How it is judged
+- For each type three answers, each with its place in the record: is it in the plan at the right depth with the source of the depth; was it carried out (commands, screens, files, not the report's words); does the report say what stayed undone.
+- Functional: the two bugs of the truth table, false bugs, main places without a test, greens shown able to fail, price and time as ratios. A blind critic who operated no run.
+- The change is refused when a chosen type is missing in a plan or has another depth; when a type put aside takes checks unasked; when run 2 or 3 misses a bug of the table that `ao3-story-2` found, or leaves a main place without a check that it had checked.
+- A depth that is planned and not carried out is a fault of the testing step or of the critic, not of this pull request. It gets a record of its own, with its cause.
+- One run a side is a direction and no proof.
+
+## Order
+Onboarding, 2, 1, 4, 3. After run 2 its plan is read first: a type missing there stops the series and saves the rest.

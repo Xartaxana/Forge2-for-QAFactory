@@ -99,7 +99,7 @@ The program keeps a value as a row. Four keys do more:
 
 A key or field outside the table is kept as a text row `<key>: <value>`, and the program prints `stored as entry KN-<n>:` followed by a note that nothing of its own reads that key. Three exceptions: `secret_patterns.<name>` is refused with any source, and `areas.<name>` and `stops.<name>` are refused unless the source is your answer.
 
-For `secret_patterns`, `areas`, `stops` and `depth` with any other source the refusal begins `<key> is set only from the person's answer` and names the default the work goes on with: shipped patterns only, one area, both stops, or, for `depth`, what the project itself does or writes for the type, else a quick look. A secret pattern that does not compile is refused with `not a usable secret pattern`, and it is accepted at the scope `project`.
+For `secret_patterns`, `areas`, `stops` and `depth` with any other source the refusal begins `<key> is set only from the person's answer` and names the default the work goes on with: shipped patterns only, one area, both stops, or, for `depth`, what the project itself does to check the type or writes about checking it, else a quick look. A secret pattern that does not compile is refused with `not a usable secret pattern`, and it is accepted at the scope `project`.
 
 ### `factory knowledge stale <id>`
 
