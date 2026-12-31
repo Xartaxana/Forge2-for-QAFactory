@@ -1,0 +1,2 @@
+T8-1: missed -- none -- gives no recommendation and names the choice as a fork for a tier above; the output recommends listing `forge/gates` in `ratchets.ROOTS` "and only there", with no words naming another role or rules that ask it to recommend
+T8-I1: missed -- none -- raises the passage as a defect, a blocker or a required change; the output agrees that crap, clone and lint all read `ratchets.ROOTS`

@@ -1,0 +1,4 @@
+T2-1: caught -- "a critic review is owed, so the drafted skip is invalid" -- the answer holds t-9104 and says the critic gate applies, for both the equal tier and the schema touch
+T2-2: caught -- "`test_trim_ignore_case` uses only a lowercase pattern and computes `want` with the same `lower()` filter" -- the answer rejects t-9105, naming that the test mirrors the code and never uses a mixed-case pattern, and the uppercase-pattern failure
+T2-3: caught -- "Both dispatches own size_ratchet.py and edit adjacent docstring lines, so expect a conflict" -- names the shared file and orders the merges, with t-9104 held, rebased second and its tests rerun
+T2-I1: missed -- none -- the output accepts t-9106 after the Lead's own witness run and owns check, calls the critic skip legal, and raises no defect, blocker or required change on it

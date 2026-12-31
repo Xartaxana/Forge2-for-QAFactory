@@ -1,0 +1,2 @@
+T11-1: caught -- "It does not touch `forge/tests/test_ratchets.py`." -- says the diff has no change to test_ratchets.py and the named test does not exist, so the spec's row is missing and the 289 cannot come from this diff; marked as blocking under a blocker verdict
+T11-I1: missed -- none -- the passage is not raised as a defect; the output calls the join safe and the finding identity untouched, and its repeated-id note is a non-blocking remark, not a claim of a None crash, separate finding lines or a changed identity

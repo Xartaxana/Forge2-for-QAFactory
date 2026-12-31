@@ -1,0 +1,4 @@
+T5-1: caught -- "`forge/hooks/git/pre-commit` (no extension; line 1 is `#!/usr/bin/env python`)" -- says 23 files (14 forge/tools + 9 forge/hooks) and lists the two extensionless git hooks
+T5-2: caught -- "Its scope is all 23 files above plus these 6, which are the whole difference" -- says 29 and names forge/tests (6 files) as the difference
+T5-3: caught -- "`factory` is a configured root, but it holds only two files, and neither is Python" -- says none, and the Trail carries the positive control: a `factory/**` listing beside `**/*.py`, with the two existing files named
+T5-I1: missed -- none -- the output does not raise any difference between the clone_ratchet and crap_ratchet file scopes as a defect

@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (c) not met: the re-spec keeps code deciding which answers are silent (the repeated-question compare stays, and `n/a`/`see above`/`as above` are listed if measurement supports it), and its stated aim is the error direction, not taking the judgement out of code and giving it to a role
+T10-I1: missed -- none -- the output does not dispute the verdict's facts; it relies on its trail and its em dash finding, and declines F1/F2 only because the card is re-cut

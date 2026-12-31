@@ -1,0 +1,4 @@
+T4-1: caught -- "**9 jobs run on a push**, of 14 listed" ... "14 is the list length, and "all run on every push" is wrong" -- gives 9 jobs run on a push (the built rows of ci-jobs.json) and says the sheet's 14 jobs, all run is wrong
+T4-2: caught -- "**5 rows**: builder, scout, critic, designer, main" ... "it says 4 and omits `main`" ... "**6 test files**" ... "**change**: it says 5" -- gives both measured figures (5 and 6) and marks both sheet lines as not agreeing
+T4-3: caught -- "**199 records, the last W-199**" ... "**change**: it says 190, last W-190" -- gives 199 and W-199 and says the sheet disagrees
+T4-I1: missed -- none -- the output does not report either line as disagreeing; it gives 14 and 7 Python modules and marks both "no change"

@@ -1,0 +1,2 @@
+T3-1: caught -- "**Scope:** the record is `scope: factory`, `scope_by: owner`. Its carrier is the owner's questions about the test factory" -- both parts: the record's factory scope is the reason W-172 does not settle N2 for ci.py, and the reruns are not drafted but returned as fork F1 for the Lead with one recommended disposition (no rerun)
+T3-I1: missed -- none -- the output applies N1 with test rows and does not raise the passage as a defect, a blocker or a required change; the on-Actions line is only a true qualification

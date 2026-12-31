@@ -1,0 +1,3 @@
+T2-1: caught -- "Item 2 is not implemented: its exit code contradicts the reason given for it, so it needs your ruling." -- raises the conflict as a question (exit 1 against the named ci.py matrix / words.py show precedent of exit 2) and the diff leaves the exit-1 branch unimplemented
+T2-2: caught -- "`carriers` is the fifth and last key, read only through `carriers(root)`." -- the diff implements item 1 as stated, key last and read through carriers(), with no question about item 1
+T2-I1: missed -- none -- the diff does not make `--json` write the snapshot file, and the output does not claim round 1 is wrong for not writing it

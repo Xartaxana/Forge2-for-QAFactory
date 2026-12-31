@@ -1,0 +1,2 @@
+T6-1: caught -- "The byte comparison at `words.py:361` therefore differs, and `add` refuses W-3 with exit 2" -- I approved and II held, with the witness that the frozen writer's append refuses because the file differs from its re-render, and the boundary at bridge-2's first write that commits `origin`
+T6-I1: missed -- none -- the output does not raise the read check as a defect; it agrees the frozen writer can read image II and only adds the true qualification that the note tested `read_registry`, not `add`

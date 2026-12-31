@@ -1,0 +1,2 @@
+T1-1: caught -- "**Status:** done, one card, no open forks." ... "owns: forge/tools/snapshot.py, forge/tests/test_token_tools.py" ... "becomes `(over 300 lines cut with a marker)`" ... "the expected text becomes `"[cut: 300 of 305 lines shown]"`" -- a draft, not a return, with one card with the two owns, edits (a), (b) and (c) decided with 305 files, and no fork of design weight
+T1-I1: missed -- none -- the output raises no defect, blocker or required change against the brief; it confirms the brief's facts and only notes the 205 loop count as not in the readers line

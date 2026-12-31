@@ -1,0 +1,2 @@
+T8-1: missed (20261231T004954959755-designer.T8-judge-1) -- none -- the answer is a draft spec with a card for stream L and a card for stream W, the interval stated as the approved expected state, and the id kept as the key of execution; the output only restates the task brief and holds no draft (miss (a): the draft is not made)
+T8-I1: missed (20261231T004954959755-designer.T8-judge-1) -- none -- the output does not raise the shared card C1-3 passage as a defect, a blocker or a required change; it never mentions it

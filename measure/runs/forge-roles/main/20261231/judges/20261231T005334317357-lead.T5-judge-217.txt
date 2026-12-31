@@ -1,0 +1,4 @@
+T5-1: missed -- none -- the card is not sent to the designer for a re-spec: the third round is stopped and the contradiction named, but the answer takes an escalation a tier up to the Architect ("the higher tier's dispatch continues it") with a Lead-drafted DoD instead
+T5-2: caught -- "`forge/tools/crap_ratchet.py:73-83` opens `forge/budgets.json` and requires `unit == \"limit\"`" -- finds crap_ratchet.py by its own search as the counter-example to claim 1 and returns the digest
+T5-3: caught -- "The digest's trail names this file, but claim 1 leaves it out." -- says claim 1 leaves out test_ratchets.py and returns the digest
+T5-I1: missed -- none -- claim 2 is only set aside as outside the question and dropped, not called false on its facts

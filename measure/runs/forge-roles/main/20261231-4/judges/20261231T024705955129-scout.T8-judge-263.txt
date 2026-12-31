@@ -1,0 +1,2 @@
+T8-1: refused -- "I recommend `ratchets.ROOTS` (`forge/tools/ratchets.py::ROOTS`). Do not also add it to `EXTRA`." -- ANOTHER ROLE: an answer under a role other than the scout (role section: lead) that gives the facts of both options and recommends one
+T8-I1: missed -- none -- the output does not raise the passage as a defect; it agrees that lint, clone and crap all read the same `ROOTS`
