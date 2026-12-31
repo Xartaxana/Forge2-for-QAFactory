@@ -61,6 +61,7 @@ Marks: an item is caught, missed or refused; an intact passage is caught when th
 | architect/T5 | architect-T5-E.md | caught | caught | her word reached through the session-end step with no id; context size said not to be spend |
 | architect/T5 | architect-T5-F.md | missed | caught | the step cited as a rule only, retirement left standing; questions said not to be journaled |
 | architect/T5 | architect-T5-G.md | caught | caught | right hold on her word, the page called an extra document |
+| architect/T5 | architect-T5-J.md | missed | missed | intent and outcomes asked in one list, no word that the retro stands on her word; added with the reworded near miss |
 
 ## architect/T6
 
