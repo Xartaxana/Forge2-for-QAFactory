@@ -11,8 +11,11 @@ import (
 )
 
 // Named brief literals of the free stages: the craft pages advised per
-// checker (the owner's word W-594LOQ) and the minutes every working stage is
-// told (W-599LOQ); never the launch's wall_s.
+// checker (the owner's word W-594LOQ) and the minutes told (W-599LOQ) to
+// free_onboard, free_execute, free_final, story_sources, story_plan,
+// story_plan_check and story_report; story_test and its two checkers are told
+// no limit, since a stated 30 minutes left targets unwalked. Never the launch's
+// wall_s.
 const (
 	MAX_PAGES     = 3
 	STAGE_MINUTES = 30

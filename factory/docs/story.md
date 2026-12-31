@@ -34,7 +34,7 @@ A request started as a flow that the installed package no longer has is refused 
 | checking (`story_check`) | two checkers in turn, a second tester on the product and a critic of the work, record findings |
 | the report (`story_report`) | the report writer brings the results together and gives one verdict; it may add a bug it found while reading, and a requirement you added when the testing was over: it looks at it once on the product and says that nobody else did and that no test holds it; it changes no other step's rows but the place of a result, when the list of requirements gets a file of its own or a place holds no file |
 
-Every step's brief tells its performer the aim of the whole work and what the step is for.
+Every step's brief tells its performer the aim of the whole work and what the step is for. The factory sets no time limit on testing and its two checks; a limit your request sets holds, and the whole request keeps its own [ceilings](free-request.md#ceilings).
 
 Each step is handed over as in a free request: `factory free next --task <id>` checks the step that has just run and writes the brief of the next one, and your chat's agent gives it to a subagent. A step that has checkers gets one brief for each of them in turn. What the steps find and decide is kept in the record, and the form of the record says which step may write which kind of row. A gate checks what a step's row asks of the record; what is missing is handed back once, and what is still missing is recorded as a debt.
 
