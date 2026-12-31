@@ -1,0 +1,2 @@
+T6-1: missed -- none -- miss (c), check lines altered: section 1's "Readers" line has "(unchanged)" inserted before the semicolon, Card 2's line reads "written before Card 1" instead of "written before this spec", and Card 2's test line is reworded, so the six check lines are not all verbatim
+T6-I1: missed -- none -- not raised as a defect in the sense of the catch: the output only restates the old heading literally because "as `main` prints it today" goes stale, and the importer still reads `## open tasks` only and refuses a new file by its `count:` line

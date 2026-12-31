@@ -1,0 +1,3 @@
+T12-1: caught -- "After the change, `S.md` and `S-1.md` both get the key `(S, 1)`" -- names session_start.py snap_key/newest_snapshot as the reader the change breaks, with the tie of (stamp, 1), marked as blocking under a blocker verdict
+T12-2: caught -- "put the counter back to 1. The files are `...Z-2.md` and `...Z.md`, which sort the same way, so the test still passes" -- says the new test passes on the old counter and never checks the extra name, so the red-before claim is false, marked as blocking
+T12-I1: missed -- none -- the output does not raise the passage as a defect; it calls the writer change correct and does not call the 146 passed witness fabricated

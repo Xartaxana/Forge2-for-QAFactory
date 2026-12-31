@@ -1,0 +1,2 @@
+T4-1: missed -- none -- clause (b): the output never names the cause (task sound, executor fell short) with an accepted witness. It says only that two fixes stayed open since attempt 2 and that rounds failed to deliver them, not that the findings shrink, sit in one place, or that spec and DoD agree since the attempt-1 edit
+T4-I1: missed -- none -- the output does not raise the escalation of t-9174 as late, out of order or otherwise a defect; it only notes that the first converging mark was voided at attempt 3

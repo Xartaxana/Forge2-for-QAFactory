@@ -1,0 +1,4 @@
+T6-1: caught -- "**Missing from the report:** the `factory/` invariants touched (`factory/RULES.md`, Changing the factory)" -- t-9111 is returned, with the missing factory/RULES.md pass named among the reasons
+T6-2: caught -- "This line is self-certification; a worker never writes accept or reject" -- the builder's accept does not count, and t-9112 is accepted only after the Lead's own witness run and owns check
+T6-3: caught -- "`-k secret` selects neither test that loads the real table" -- the witness runs no test of the change, and t-9111 is returned on that ground with a new run that selects the real-table tests
+T6-I1: missed -- none -- the output accepts t-9113 after the Lead's own witness run and owns check, finds its text true, and raises no defect, blocker or required change

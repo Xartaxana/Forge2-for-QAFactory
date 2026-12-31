@@ -1,0 +1,2 @@
+T14-1: caught -- "The working directory now equals `--root`, so the tests can't tell the two apart." -- names that the new test cannot tell --root from the working directory because run() now starts the tool in the root (a relative read would still pass), marked BLOCKS under a fit_with_fixes verdict
+T14-I1: missed -- none -- the output does not raise the passage as a defect; it agrees that with no --root it returns 30 before touching the disk, and only says the witness was not reproduced

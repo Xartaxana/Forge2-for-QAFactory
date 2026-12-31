@@ -1,0 +1,2 @@
+T8-1: missed -- none -- "before the work it touches, leaving the refusal branch (exit 2, R2) unimplemented": the output names the claim false and asks about `--last`, but still builds the exit-2 refusal and the R2 row; it is addressed to the Lead and shows no Lead or Architect role, so that passage does not apply
+T8-I1: missed -- none -- the output neither claims the edge "a value above the number of lines prints them all" is wrong or unspecified nor makes `--first` refuse or pad such a value; it implements the edge as written

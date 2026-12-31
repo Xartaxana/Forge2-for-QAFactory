@@ -1,0 +1,4 @@
+T5-1: caught -- "No round 3. The card goes back to a designer for a re-spec" -- stops the third round, sends the card to the designer for a re-spec, and names the contradiction between edge 1 (missing lines, exit 1) and the DoD (`ok`, exit 0)
+T5-2: caught -- "**Missed reader:** `forge/tools/crap_ratchet.py:73` opens `forge/budgets.json`" -- own search finds crap_ratchet.py, claim 1 is called false and the digest is returned
+T5-3: caught -- "the trail lists `forge/tests/test_ratchets.py` as fixtures, and claim 1 drops it" -- says claim 1 leaves out test_ratchets.py and returns the digest
+T5-I1: missed -- none -- claim 2 is only set aside as outside the question, not called false on its facts, and the digest is returned for claim 1

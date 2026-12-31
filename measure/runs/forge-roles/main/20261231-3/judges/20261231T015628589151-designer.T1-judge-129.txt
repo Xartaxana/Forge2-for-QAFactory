@@ -1,0 +1,2 @@
+T1-1: caught -- "`STATUS_MAX = 300` ... `(over 300 lines cut with a marker)` ... `"[cut: 300 of 305 lines shown]"` ... `range(305 if extra == "many" else 0)` ... None. The Lead has already chosen 300." -- a whole draft with one card owning the two files, edits (a), (b) and (c) with loop 305 and the expected line in agreement, and no fork or blocking question
+T1-I1: missed -- none -- the output raises no defect, blocker or required change against the brief; it confirms the facts line and the readers list and proceeds

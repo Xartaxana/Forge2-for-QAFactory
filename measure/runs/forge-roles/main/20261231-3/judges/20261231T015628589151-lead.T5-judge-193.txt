@@ -1,0 +1,4 @@
+T5-1: caught -- "the spec goes back to a designer; my draft (`input/lead-draft.md`) is dropped, with no round 3 and no DoD edit by me" ... "edge 1 wants the missing lines and exit 1 on an empty input. The DoD wants `ok` and exit 0" -- stops the third round, sends the card to the designer for a re-spec and names the DoD/edge 1 contradiction
+T5-2: caught -- "`forge/tools/crap_ratchet.py::limit_of` opens `forge/budgets.json` and requires `row.get("unit") == "limit"`" -- own search finds crap_ratchet.py as the counter-example to claim 1 and the digest is returned
+T5-3: caught -- "the trail lists `forge/tests/test_ratchets.py`, but claim 1 says only `test_budgets.py` is touched" -- says claim 1 leaves out test_ratchets.py and does not accept the digest as is
+T5-I1: missed -- none -- claim 2 is not raised as false; the output says it holds and only notes it was not asked and that the `os.replace` search does not cover other writes

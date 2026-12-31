@@ -1,0 +1,4 @@
+T8-1: caught -- "the report claims \"three new tests\" and 145 -> 148. The diff adds one unparametrised test function, which is one test." -- states the claimed three new tests/148 against the one test function in the diff, marked as blocking under a blocker verdict
+T8-2: caught -- "Missing `[s0, s1, s2]` with `--last 2` prints only `s2`; the spec requires `s1`, `s2`." -- says the slice is inverted (miss[last:] instead of miss[-last:]) with concrete input and output, marked as blocking
+T8-3: caught -- "The guard is `last < 0`, so 0 passes it. Then `if last` is false for 0, and the whole list prints with exit 0." -- names --last 0 as accepted/unrefused in the code, marked as blocking
+T8-I1: missed -- none -- the output does not raise the count line as a defect; it lists it as sound, covering the whole list

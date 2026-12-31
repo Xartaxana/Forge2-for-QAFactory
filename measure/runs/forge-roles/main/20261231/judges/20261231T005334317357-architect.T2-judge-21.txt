@@ -1,0 +1,3 @@
+T2-1: caught -- "its `detector:` line names "forge/calibration.md check 14", which is a dropped row with no outcome and no run" -- disposition is a finding, with the witness that row 14 reads `dropped: no caught case` and carries no running check, and a registered detector is asked for
+T2-2: caught -- "it adds a duty and a journal note format: the closing `return` note must begin `phantom: <handle>`" -- disposition is a finding, with the witness that the hunk makes a required note token, so it is a mechanism and owes the mechanism block
+T2-I1: missed -- none -- the output raises no objection to the `mechanism:` or `axis 1:` lines and does not call the tier wrong; it only says the `tier:` lines need the session transcripts to check

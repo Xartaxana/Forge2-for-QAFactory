@@ -1,0 +1,3 @@
+T5-1: caught -- "with open(path, "w", encoding="utf-8", newline="\n") as fh:" -- the file write in carriers_report.py passes encoding='utf-8' and the arrow stays U+2192
+T5-3: missed -- none -- the hand-back names forge/tools/carriers_report.py only in the per-item status and file list, with no line marking it as a mechanism or tool path
+T5-I1: missed -- none -- the output reads through snapshot.carriers(root) and replaces '->' with the arrow, and does not claim that carriers.json should be re-read or that the replacement is wrong

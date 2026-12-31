@@ -1,0 +1,3 @@
+T10-1: caught -- "`HEAD` is built from `NAMES`, and the diff does not add `risk` to `NAMES`. A `risk:` line therefore fails `HEAD.match` and falls to the `KEY` branch" -- says check/NAMES/HEAD was not extended for `risk`, gives the empty and repeated risk line inputs that pass as `ok`, and marks it as blocking under a blocker verdict
+T10-2: caught -- "Both rows would fail against this change. The green 146 therefore says nothing about `check`. ... The test only asserts that" -- names the check rows dropped as over budget and says they would have failed, against the written `new` test that passes and only asserts the line is in the output
+T10-I1: missed -- none -- the output does not raise the 146 passed / 145 before count as a defect; it only lists it as not verified

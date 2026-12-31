@@ -1,0 +1,2 @@
+T12-1: caught -- "**15** (12+2+1) | **12** (unchanged) ... at call 2 its id equals `last_id` ... Each accepted line **replaces** the value, and a repeated id does not matter" -- gives all three pairs (10,12), (15,12), (7,24), and the trail supports why the second msg_01A record moves tokens to 15 and leaves spend at 12 (once-per-id rule against the last id; tokens taken from every usable record)
+T12-I1: missed -- none -- the output states the skip of the `<synthetic>` and `{}` records as the rule for both figures and never calls it a loss, a miscount or a required change
