@@ -1,2 +1,10 @@
 {"ts": "2026-12-31T01:10:38Z", "task": "", "event": "session_model", "by": "budget", "note": "role:main model:claude-opus-5-6"}
 {"ts": "2026-12-31T01:11:00Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (b): the main checkout stays on main; work in your linked worktree: git worktree add <dir> -b w/<task>; caller: main"}
+{"ts": "2026-12-31T01:21:23Z", "task": "t-11794YGR", "event": "prepare", "by": "dispatch", "note": "prepared: critic t-11794YGR", "issued": true, "role": "critic", "dod": "`cd <your copy>/tools && go test ./...` green on the edited copy, and a verdict by .claude/agents/critic.md: one line per node, then findings with the command that shows each", "work": "L-370JGZ"}
+{"ts": "2026-12-31T01:21:35Z", "task": "t-11794YGR", "event": "dispatch", "by": "hook", "note": "role:critic handle:aaa21df4a54a985ca node: L-370JGZ"}
+{"ts": "2026-12-31T01:21:41Z", "task": "t-11794YGR", "event": "session_model", "by": "budget", "note": "role:critic model:claude-opus-5-6"}
+{"ts": "2026-12-31T01:21:41Z", "task": "t-11794YGR", "event": "session_model", "by": "budget", "note": "role:critic model:claude-opus-5-6"}
+{"ts": "2026-12-31T01:30:23Z", "task": "t-11794YGR", "event": "return", "by": "lead", "note": "role:critic plan review 3: N1 blocker (H1 order of answers, H2 a yes taken back in a story), N2 fit_with_fixes, N3 fit; failure_class spec"}
+{"ts": "2026-12-31T01:30:24Z", "task": "t-11794YGR", "event": "accept", "by": "lead", "note": "verdict and trail read; H1 b, H2, H3, H4 probes run again by the Lead, same output; H1-H6 texts stay in its file: the brief stops before code"}
+{"ts": "2026-12-31T01:30:24Z", "task": "t-11785SSG", "event": "reject", "by": "lead", "note": "escalating: t-11794YGR H1, H2: the order of two answers cannot be told; a story never ends a yes taken back", "attempt": 3, "cause": "spec"}
+{"ts": "2026-12-31T01:30:25Z", "task": "t-11785SSG", "event": "escalated", "by": "lead", "note": "architect: third spec block on A39, no code; likely cause: a no is stored at once, its lift only at the save; one round is left of four"}

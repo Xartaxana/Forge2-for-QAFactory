@@ -4,7 +4,11 @@
 
 designer: t-11785SSG, draft of 31.12.2026 for `forge/specs/20261231-access-denials-brief.md` (its R, F and edges are cited by their ids). The plan review `forge/specs/reviews/20261231-access-denials-plan-review.md` (t-11786SSG, blocker) gave F1 to F9; the Lead put all nine in. The designer had no shell; what the critic measured is marked so.
 
-**State on 31.12.2026, second session.** The Architect judged the task: the design holds; node N1 lacked the rules of the saver its rows go through. Section 3, "The saver as it is", now states them. The re-review `forge/specs/reviews/20261231-access-denials-plan-review-2.md` (t-11787SSG, blocker) gave G1 to G7; all seven are in, each held against that model, which changed two of them (M1, M2 below). Every edit of 1a to 3d was run on a scratch copy: old texts counted, `gofmt` and `go vet` clean, `go test ./...` green. A figure marked `estimate` was not measured.
+**State on 31.12.2026, after the second session: blocked, no code written.** The Architect judged the task: the design holds; node N1 lacked the rules of the saver its rows go through. Section 3, "The saver as it is", now states them, and G1 to G7 of the second review are in. The third review `forge/specs/reviews/20261231-access-denials-plan-review-3.md` (t-11794YGR, blocker) found two more holes in N1's texts. **H1:** a stage cannot tell which of two answers is newer, so a renewed no can be ended, or a lifted one stored again. **H2:** a story's last step is never told to end a yes the person takes back. It also found one rule the model leaves out (H4, `knowledge.go::moved`). Its H1 to H6, with ready texts, are NOT in this file.
+
+**For the Architect, the likely cause of G1, M2 and H1 (the Lead's reading; the way out is an estimate, not verified).** A no is stored the moment it is heard, but its lift waits for the save, so the order of the person's words is lost between the two and three rounds of texts tried to rebuild it. H1's ready text rebuilds it from the time of the answer file. Another way: store the lift at once too, by a command, so that the order of the store is the order of their words. That needs code: today the command ends no row that rests on their answer (S13). H2 is a separate gap and needs its text either way.
+
+Every edit of 1a to 3d was run on a scratch copy: old texts counted, `gofmt` and `go vet` clean, `go test ./...` green. That shows the texts render, not that a model keeps the order. A figure marked `estimate` was not measured.
 
 ## 1. Scope, invariants, variety
 
@@ -115,7 +119,7 @@ Three nodes, disjoint owns, landed in one branch, N1 first. Code in all: 77 nonb
 
 ### The saver as it is
 
-`free/save.go` writes the rows of the stages' files into project knowledge. N1 changes no line of it. Only `allowed` rows and end rows (`stale`) go through it; **a `denied` row never does: every stage, the last ones included, stores it by the command** `factory knowledge set`. That is this node's rule against S5 and S7. Each rule was read in the code; those marked (run) were also run on a scratch copy.
+`free/save.go` writes the rows of the stages' files into project knowledge. N1 changes no line of it. Only `allowed` rows and end rows (`stale`) go through it; **a `denied` row never does: every stage, the last ones included, stores it by the command** `factory knowledge set`. That is this node's rule against S5 and S7. One rule is missing here: S14 in the third review, H4. Each rule was read in the code; those marked (run) were also run on a scratch copy.
 
 | # | Rule, and where | What it protects | What it means for N1 |
 |---|---|---|---|
