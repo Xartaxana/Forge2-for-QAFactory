@@ -1,0 +1,126 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="16" failures="9" errors="0" skipped="0" time="130.959" timestamp="2026-12-31T04:50:16" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.RatingFlowTest" tests="16" failures="9" errors="0" skipped="0" time="126.231" timestamp="2026-12-31T04:50:16" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="switchingTabs_closesTheListingRatingMenu" classname="com.example.ao3_wrapper.RatingFlowTest" time="8.795">
+      <failure>java.lang.AssertionError: rating menu still shown expected:&lt;false&gt; but was:&lt;true&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingFlowTest.then$lambda$1(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest$$ExternalSyntheticLambda0.call(D8$$SyntheticClass:0)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at com.example.ao3_wrapper.RatingFlowTest.then(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest.switchingTabs_closesTheListingRatingMenu(RatingFlowTest.kt:346)
+</failure>
+    </testcase>
+    <testcase name="switchingToAnotherWorkWithATypedNote_leavesBothRatingsAsTheyWere" classname="com.example.ao3_wrapper.RatingFlowTest" time="13.725">
+      <failure>java.lang.AssertionError: rating of the work the note was typed on expected:&lt;READ&gt; but was:&lt;DISLIKE&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingFlowTest.then$lambda$1(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest$$ExternalSyntheticLambda0.call(D8$$SyntheticClass:0)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at com.example.ao3_wrapper.RatingFlowTest.then(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest.switchingToAnotherWorkWithATypedNote_leavesBothRatingsAsTheyWere(RatingFlowTest.kt:291)
+</failure>
+    </testcase>
+    <testcase name="removingTheLastTag_removesIt" classname="com.example.ao3_wrapper.RatingFlowTest" time="6.417">
+      <failure>java.lang.AssertionError: tags left after removing Angst expected:&lt;[]&gt; but was:&lt;[Angst]&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingFlowTest.then$lambda$1(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest$$ExternalSyntheticLambda0.call(D8$$SyntheticClass:0)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at com.example.ao3_wrapper.RatingFlowTest.then(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest.removeTagAndExpect(RatingFlowTest.kt:207)
+at com.example.ao3_wrapper.RatingFlowTest.removingTheLastTag_removesIt(RatingFlowTest.kt:198)
+</failure>
+    </testcase>
+    <testcase name="tagAddedAfterDeselectAndReselect_doesNotReplaceSavedTags" classname="com.example.ao3_wrapper.RatingFlowTest" time="8.667">
+      <failure>java.lang.AssertionError: tags after adding Fluff expected:&lt;[Angst, Fluff]&gt; but was:&lt;[Fluff]&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingFlowTest.then$lambda$1(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest$$ExternalSyntheticLambda0.call(D8$$SyntheticClass:0)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at com.example.ao3_wrapper.RatingFlowTest.then(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest.tagAddedAfterDeselectAndReselect_doesNotReplaceSavedTags(RatingFlowTest.kt:226)
+</failure>
+    </testcase>
+    <testcase name="removingRating_withNothingElse_deletesTheRow" classname="com.example.ao3_wrapper.RatingFlowTest" time="3.133" />
+    <testcase name="emptyingTheNoteAndSaving_onANoteOnlyWork_removesTheNote" classname="com.example.ao3_wrapper.RatingFlowTest" time="13.875">
+      <failure>java.lang.AssertionError: note after saving an emptied field expected:&lt;null&gt; but was:&lt;only note&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingFlowTest.then$lambda$1(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest$$ExternalSyntheticLambda0.call(D8$$SyntheticClass:0)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at com.example.ao3_wrapper.RatingFlowTest.then(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest.emptyingTheNoteAndSaving_onANoteOnlyWork_removesTheNote(RatingFlowTest.kt:189)
+</failure>
+    </testcase>
+    <testcase name="closingThePanel_keepsTheTypedNote_onAnUnratedWork" classname="com.example.ao3_wrapper.RatingFlowTest" time="10.501">
+      <failure>java.lang.AssertionError: note after closing the panel expected:&lt;typed note&gt; but was:&lt;null&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingFlowTest.then$lambda$1(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest$$ExternalSyntheticLambda0.call(D8$$SyntheticClass:0)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at com.example.ao3_wrapper.RatingFlowTest.then(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest.closingThePanel_keepsTheTypedNote_onAnUnratedWork(RatingFlowTest.kt:279)
+</failure>
+    </testcase>
+    <testcase name="addingATagThatDiffersOnlyInCase_doesNotAddASecondOne" classname="com.example.ao3_wrapper.RatingFlowTest" time="7.841">
+      <failure>java.lang.AssertionError: number of tags expected:&lt;1&gt; but was:&lt;2&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingFlowTest.then$lambda$1(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest$$ExternalSyntheticLambda0.call(D8$$SyntheticClass:0)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at com.example.ao3_wrapper.RatingFlowTest.then(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest.addingATagThatDiffersOnlyInCase_doesNotAddASecondOne(RatingFlowTest.kt:359)
+</failure>
+    </testcase>
+    <testcase name="closingTheListingMenu_keepsTheTypedNote" classname="com.example.ao3_wrapper.RatingFlowTest" time="13.271">
+      <failure>java.lang.AssertionError: note after closing the menu expected:&lt;typed note&gt; but was:&lt;null&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingFlowTest.then$lambda$1(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest$$ExternalSyntheticLambda0.call(D8$$SyntheticClass:0)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at com.example.ao3_wrapper.RatingFlowTest.then(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest.closingTheListingMenu_keepsTheTypedNote(RatingFlowTest.kt:325)
+</failure>
+    </testcase>
+    <testcase name="savingAndRemovingANote_onARatedWork_keepsTheRating" classname="com.example.ao3_wrapper.RatingFlowTest" time="11.519" />
+    <testcase name="removingRating_keepsNoteAndTags" classname="com.example.ao3_wrapper.RatingFlowTest" time="3.67" />
+    <testcase name="closingThePanel_keepsTheTypedNote_onARatedWork" classname="com.example.ao3_wrapper.RatingFlowTest" time="5.154" />
+    <testcase name="listingMetadata_carriesRatingNoteAndTags" classname="com.example.ao3_wrapper.RatingFlowTest" time="3.612" />
+    <testcase name="removingOneOfTwoTags_keepsTheOther" classname="com.example.ao3_wrapper.RatingFlowTest" time="4.751" />
+    <testcase name="ratingAnUnratedWork_storesEachRatingWithTheWorkDetails" classname="com.example.ao3_wrapper.RatingFlowTest" time="8.056" />
+    <testcase name="removingRating_movesTheTimestamp" classname="com.example.ao3_wrapper.RatingFlowTest" time="3.244">
+      <failure>java.lang.AssertionError: timestamp moved past the seeded 1000 expected:&lt;true&gt; but was:&lt;false&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingFlowTest.then$lambda$1(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest$$ExternalSyntheticLambda0.call(D8$$SyntheticClass:0)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at com.example.ao3_wrapper.RatingFlowTest.then(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest.removingRating_movesTheTimestamp(RatingFlowTest.kt:372)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="14" failures="1" errors="0" skipped="0" time="28.35" timestamp="2026-12-31T05:52:10" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.rating.RatingMenuSaveTest" tests="6" failures="0" errors="0" skipped="0" time="16.87" timestamp="2026-12-31T05:52:10" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="ratedWork_erasedNoteIsDeleted" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="4.262" />
+    <testcase name="ratingIsSaved_andTappingItAgainRemovesIt" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="2.715" />
+    <testcase name="ratedWork_savedTagsCanBeOpened" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="2.373" />
+    <testcase name="unratingAWorkWithANote_keepsPositionAndPendingSend" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="2.275" />
+    <testcase name="removingOneOfTwoTags_isSaved" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="2.155" />
+    <testcase name="typedNote_isSavedByTheSaveNoteButton" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="3.09" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.rating.RatingPanelTest" tests="1" failures="0" errors="0" skipped="0" time="2.995" timestamp="2026-12-31T05:52:10" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="ratedWork_typedNoteIsSavedWhenThePanelCloses" classname="com.example.ao3_wrapper.rating.RatingPanelTest" time="2.995" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.rating.RatingOnPageTest" tests="7" failures="1" errors="0" skipped="0" time="6.441" timestamp="2026-12-31T05:52:10" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="ratingFromTheLibrary_updatesTheOpenListing" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="1.675" />
+    <testcase name="savedRatingsShowOnTheListing_andOnlyDislikedIsHiddenByDefault" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="0.383" />
+    <testcase name="panelRating_ofAnUnknownWork_storesFandomAndWordCount" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="0.961" />
+    <testcase name="eachRatingLandsInItsOwnLibraryTab_andUnratedInNone" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="0.132">
+      <failure>java.lang.AssertionError: expected:&lt;[0, 1, 2, 3, 4]&gt; but was:&lt;[0, 2, 2, 3, 4]&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at org.junit.Assert.assertEquals(Assert.java:146)
+at com.example.ao3_wrapper.rating.RatingOnPageTest.eachRatingLandsInItsOwnLibraryTab_andUnratedInNone(RatingOnPageTest.kt:128)
+</failure>
+    </testcase>
+    <testcase name="ratingTheLastVisibleWorkDislike_doesNotNavigateAway" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="1.483" />
+    <testcase name="readingToTheEnd_keepsAPendingWorkPending" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="1.514" />
+    <testcase name="dimModeAndHideToggles_applyToTheOpenPage" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="0.293" />
+  </testsuite>
+</testsuites>

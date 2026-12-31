@@ -1,0 +1,43 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="4" failures="4" errors="0" skipped="0" time="32.906" timestamp="2026-12-31T06:29:18" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.rating.RatingMenuSaveTest" tests="4" failures="4" errors="0" skipped="0" time="31.2" timestamp="2026-12-31T06:29:18" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="ratedWork_erasedNoteIsDeleted" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="9.02">
+      <failure>java.lang.AssertionError: note not deleted
+Row is: WorkRating(ao3Id=1001, title=Test Work 1001, author=Author, url=https://archiveofourown.org/works/1001, rating=READ, timestamp=1798698528088, fandoms=[Fandom A], wordCount=1234, comment=keepme, downloadPath=null, tags=null, readProgressUrl=null, readProgressPercent=null, readProgressChapter=null, readProgressChapterTotal=null, readProgressAt=null, sendRequestedAt=null, sendHandledAt=null)
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitRow(RatingTestSupport.kt:77)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.ratedWork_erasedNoteIsDeleted(RatingMenuSaveTest.kt:130)
+</failure>
+    </testcase>
+    <testcase name="unratingAWorkWithANote_keepsPositionAndPendingSend" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="7.249">
+      <failure>java.lang.AssertionError: removing the rating lost the reading position or the pending send
+Row is: WorkRating(ao3Id=1001, title=Test Work 1001, author=Author, url=https://archiveofourown.org/works/1001, rating=null, timestamp=1798698535827, fandoms=[Fandom A], wordCount=1234, comment=note, downloadPath=null, tags=null, readProgressUrl=null, readProgressPercent=53, readProgressChapter=null, readProgressChapterTotal=null, readProgressAt=null, sendRequestedAt=null, sendHandledAt=null)
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitRow(RatingTestSupport.kt:77)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.unrateAndExpectPositionAndSend(RatingMenuSaveTest.kt:208)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.unratingAWorkWithANote_keepsPositionAndPendingSend(RatingMenuSaveTest.kt:216)
+</failure>
+    </testcase>
+    <testcase name="removingOneOfTwoTags_isSaved" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="7.456">
+      <failure>java.lang.AssertionError: tag not removed
+Row is: WorkRating(ao3Id=1001, title=Test Work 1001, author=Author, url=https://archiveofourown.org/works/1001, rating=SAVE, timestamp=1798698543629, fandoms=[Fandom A], wordCount=1234, comment=null, downloadPath=null, tags=[Angst, Fluff], readProgressUrl=null, readProgressPercent=null, readProgressChapter=null, readProgressChapterTotal=null, readProgressAt=null, sendRequestedAt=null, sendHandledAt=null)
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitRow(RatingTestSupport.kt:77)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.removingOneOfTwoTags_isSaved(RatingMenuSaveTest.kt:90)
+</failure>
+    </testcase>
+    <testcase name="typedNote_isSavedByTheSaveNoteButton" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="7.475">
+      <failure>java.lang.AssertionError: note not saved
+Row is: null
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitRow(RatingTestSupport.kt:77)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.typedNote_isSavedByTheSaveNoteButton(RatingMenuSaveTest.kt:168)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

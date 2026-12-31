@@ -76,7 +76,7 @@ import json, sys
 p, r = (json.load(open(sys.argv[1] + name, encoding="utf-8")) for name in ("/prepare.json", "/run.json"))
 print("factory_mode", p["factory_mode"]); print("fingerprint.prompt", p["fingerprint"]["prompt"])
 for key in ("status", "trace", "leak"): print(key, r[key])
-print("money.price", r["money"]["price"]); print("wall_s", r["wall_s"])
+print("money.price", r["money"]["price"], "USD"); print("wall_s", r["wall_s"])
 '@ | python -B - $d
 }
 
