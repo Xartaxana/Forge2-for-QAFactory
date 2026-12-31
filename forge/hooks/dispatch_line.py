@@ -120,7 +120,7 @@ def plan(payload):
     return note, t.group(0)
 
 
-HAND_DOOR = 'write it yourself: python -B forge/tools/journal.py --event dispatch --task <id> --note="role:<role> ..."'  # L-463WAS
+HAND_DOOR = 'write it yourself: python -B forge/tools/journal.py --event dispatch --task <id> --by <lead or architect> --note="role:<role> ..."'  # L-463WAS
 
 
 def tell(why, door=HAND_DOOR):
@@ -150,17 +150,18 @@ def body(payload, note, root):
     sid = payload.get("session_id")
     if not isinstance(sid, str) or not sid:  # t-2133 N5: told as itself, not as an unprepared id
         tell("dispatch_line: no session id in the hook payload", "write it yourself: python -B forge/tools/journal.py --event dispatch "
-             "--task %s --session <your session id> --note=\"%s\"" % (task, text))
+             "--task %s --session <your session id> --by <lead or architect> --note=\"%s\"" % (task, text))
         return 0
     said = []  # L-634EVD: the line is written, but an earlier dispatch of the task was never closed
-    why = HIO.journal(root, "dispatch", "lead", sid, text, task, said)  # None: written; else journal.py's own cause (t-2133 F3, L-50)
+    # `hook`, not a role: this runs in every session and reads none (t-11788THK); the hand doors ask the session for its own
+    why = HIO.journal(root, "dispatch", "hook", sid, text, task, said)  # None: written; else journal.py's own cause (t-2133 F3, L-50)
     if why and "journal busy" in why:  # a lock held too long: nothing to prepare, the same line is written again
         tell("dispatch_line: journal.py refused the line for %s: %s" % (task, why),
-             "run it again: python -B forge/tools/journal.py --event dispatch --task %s --session %s --by lead --note=\"%s\"" % (task, sid, text))
+             "run it again: python -B forge/tools/journal.py --event dispatch --task %s --session %s --by <lead or architect> --note=\"%s\"" % (task, sid, text))
     elif why:
         # a launch names a prepared, not closed id; the refusal's own text is on stderr, which the Lead never sees (t-2133 F3)
         tell("dispatch_line: journal.py refused the line for %s: %s" % (task, why),
-             "prepare it: `dispatch.py new` (no --task) issues an id, `dispatch.py new --task %s` re-prepares one after a reject; then journal.py --event dispatch --task <id> --note=\"%s\"" % (task, text))
+             "prepare it: `dispatch.py new` (no --task) issues an id, `dispatch.py new --task %s` re-prepares one after a reject; then journal.py --event dispatch --task <id> --by <lead or architect> --note=\"%s\"" % (task, text))
     elif said:
         show(said[0])
     return 0
