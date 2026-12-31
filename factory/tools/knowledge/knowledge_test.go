@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -1556,6 +1557,33 @@ func TestPairReadingNeverShowsMore(t *testing.T) {
 				t.Errorf("%s: %q", name, x)
 			}
 		})
+	}
+}
+
+// Expected from: A39 spec N1, invariant D: what a request's answers wrote or ended is told, in the store's order, and no other write.
+func TestChangesOfOneRequest(t *testing.T) {
+	s := store(t)
+	fake(t, map[string]AnsweredQuestion{"T1/1": {Replies: []string{"yes"}, Open: true}, "T2/1": {Replies: []string{"yes"}, Open: true}})
+	runOK(t, s, "set", "denied.prod", "--value", "prod", "--source", "answer:T1/1")
+	runOK(t, s, "set", "allowed.mail", "--value", "mail", "--source", "answer:T2/1")
+	runOK(t, s, "add", "--text", "found fact", "--source", "found:x")
+	runOK(t, s, "stale", "KN-2", "--why", "taken back", "--source", "answer:T1/1")
+	runOK(t, s, "stale", "KN-1", "--why", "lifted", "--source", "answer:T2/1")
+	want := map[string][]Change{
+		"T1": {{ID: "KN-1", Kept: "denied.prod: prod", Source: "answer:T1/1"}, {Ended: "allowed.mail: mail", Why: "taken back", Hers: true, Source: "answer:T1/1"},
+			{Ended: "denied.prod: prod", Why: "lifted", Hers: true, Source: "answer:T2/1"}},
+		"T2": {{ID: "KN-2", Kept: "allowed.mail: mail", Source: "answer:T2/1"}, {Ended: "allowed.mail: mail", Why: "taken back", Hers: true, Source: "answer:T1/1"},
+			{Ended: "denied.prod: prod", Why: "lifted", Hers: true, Source: "answer:T2/1"}},
+		"T3": nil,
+	}
+	for task, w := range want {
+		if got := testpkg.Ok(Changes(s, task))(t); !slices.Equal(got, w) {
+			t.Errorf("%s:\n got %+v\nwant %+v", task, got, w)
+		}
+	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte("events: [\n"), 0o600))
+	if got, err := Changes(s, "T1"); err == nil {
+		t.Errorf("a store that cannot be read: %+v", got)
 	}
 }
 
