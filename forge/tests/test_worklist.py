@@ -233,6 +233,10 @@ def test_refs_hint(box, monkeypatch, allowed):
     assert box("set", b, "--note", " ")[0] == 2 and not box.err
     monkeypatch.setattr(__import__("refs"), "record_hints", lambda *_: 1 / 0)
     assert box("set", b, "--note", "n")[0] == 0 and box.err == "hint: refs not checked: division by zero\n"
+    monkeypatch.setattr(sys, "stderr", open(os.devnull))  # nobody reads the hint, here a write that fails: the exit stays the write's
+    assert box("set", b, "--note", "n")[0] == 0
+    monkeypatch.setattr(sys, "stderr", None)  # closed: the hint goes nowhere, never into stdout
+    assert box("set", b, "--note", "n") == (0, "set %s\n" % b)
 
 
 def test_owner_value_closed_to_agents(box):  # K12: agent writes a free field, never her value (her `none` included); she overrides
@@ -2026,7 +2030,8 @@ def taking(clone, tmp_path, monkeypatch):
 def take(root, capsys, *args, name="night", s="sa"):
     capsys.readouterr()
     code = put(root, "take", *args, "--name", name, s=s)
-    return code, capsys.readouterr().out.splitlines()
+    out, take.err = capsys.readouterr()
+    return code, out.splitlines()
 
 
 def records_at(root, ref="HEAD"):
@@ -2067,6 +2072,7 @@ def test_take_story(taking, tmp_path, capsys):  # edges 1, 2, 4, 5, 8
     code, out = take(taking, capsys, both, new, name=name)
     branch = branch_of(far)
     assert code == 0 and out[:2] == ["name: " + name, "records: %s %s" % (both, new)]
+    assert take.err.startswith("hint: ") and len(take.err.splitlines()) == 1  # refs is asked of the taken records; this world has no refs.json
     assert out[-2] == 'open it once: gh pr create --head %s --base main --title "Take records for a cloud session" --body "%s %s"' % (
         branch[len("refs/heads/"):], both, new) and out[-1].startswith("start: not yet -- ")
     assert sh(far, "diff", "--name-only", "main", branch).stdout.split() == ["forge/worklist.yaml"]

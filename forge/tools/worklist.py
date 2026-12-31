@@ -370,8 +370,11 @@ def print_hints(root, ids):
         lines = ["hint: %s: %s" % pair for pair in found]
     except BaseException as e:  # the write is done: nothing here may change the exit
         lines = ["hint: refs not checked: %s" % " ".join((str(e) or type(e).__name__).split())]
-    for line in lines:
-        print(line, file=sys.stderr)
+    if sys.stderr:  # None when closed: print would then take stdout
+        try:
+            print("\n".join(lines), end="\n" * bool(lines), file=sys.stderr, flush=True)
+        except (OSError, ValueError):  # nobody reads it: the exit stays the write's
+            sys.stderr = None
 
 
 def locked_hinted(root, fn):
