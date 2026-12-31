@@ -1,0 +1,66 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="14" failures="4" errors="0" skipped="0" time="47.298" timestamp="2026-12-31T05:47:15" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.rating.RatingMenuSaveTest" tests="6" failures="0" errors="0" skipped="0" time="16.521" timestamp="2026-12-31T05:47:15" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="ratedWork_erasedNoteIsDeleted" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="4.28" />
+    <testcase name="ratingIsSaved_andTappingItAgainRemovesIt" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="3.055" />
+    <testcase name="ratedWork_savedTagsCanBeOpened" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="2.165" />
+    <testcase name="unratingAWorkWithANote_keepsPositionAndPendingSend" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="2.321" />
+    <testcase name="removingOneOfTwoTags_isSaved" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="2.069" />
+    <testcase name="typedNote_isSavedByTheSaveNoteButton" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="2.631" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.rating.RatingPanelTest" tests="1" failures="0" errors="0" skipped="0" time="3.493" timestamp="2026-12-31T05:47:15" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="ratedWork_typedNoteIsSavedWhenThePanelCloses" classname="com.example.ao3_wrapper.rating.RatingPanelTest" time="3.493" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.rating.RatingOnPageTest" tests="7" failures="4" errors="0" skipped="0" time="25.452" timestamp="2026-12-31T05:47:15" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="ratingFromTheLibrary_updatesTheOpenListing" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="7.004">
+      <failure>java.lang.AssertionError: library rating did not reach the open page
+Expected &lt;none&gt;, page says &lt;shown&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitJs(RatingTestSupport.kt:124)
+at com.example.ao3_wrapper.rating.RatingOnPageTest.ratingFromTheLibrary_updatesTheOpenListing(RatingOnPageTest.kt:71)
+</failure>
+    </testcase>
+    <testcase name="savedRatingsShowOnTheListing_andOnlyDislikedIsHiddenByDefault" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="5.335">
+      <failure>java.lang.AssertionError: disliked work not hidden
+Expected &lt;none&gt;, page says &lt;shown&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitJs(RatingTestSupport.kt:124)
+at com.example.ao3_wrapper.rating.RatingOnPageTest.savedRatingsShowOnTheListing_andOnlyDislikedIsHiddenByDefault(RatingOnPageTest.kt:35)
+</failure>
+    </testcase>
+    <testcase name="panelRating_ofAnUnknownWork_storesFandomAndWordCount" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="0.87" />
+    <testcase name="eachRatingLandsInItsOwnLibraryTab_andUnratedInNone" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="0.058" />
+    <testcase name="ratingTheLastVisibleWorkDislike_doesNotNavigateAway" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="5.322">
+      <failure>java.lang.AssertionError: not hidden after rating
+Expected &lt;none&gt;, page says &lt;shown&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitJs(RatingTestSupport.kt:124)
+at com.example.ao3_wrapper.rating.RatingOnPageTest.ratingTheLastVisibleWorkDislike_doesNotNavigateAway(RatingOnPageTest.kt:60)
+</failure>
+    </testcase>
+    <testcase name="readingToTheEnd_keepsAPendingWorkPending" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="1.519" />
+    <testcase name="dimModeAndHideToggles_applyToTheOpenPage" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="5.344">
+      <failure>java.lang.AssertionError: disliked work not hidden
+Expected &lt;none&gt;, page says &lt;shown&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitJs(RatingTestSupport.kt:124)
+at com.example.ao3_wrapper.rating.RatingOnPageTest.dimModeAndHideToggles_applyToTheOpenPage(RatingOnPageTest.kt:49)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

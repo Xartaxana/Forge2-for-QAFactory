@@ -1,0 +1,126 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="14" failures="11" errors="0" skipped="0" time="66.538" timestamp="2026-12-31T05:42:01" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.rating.RatingMenuSaveTest" tests="6" failures="4" errors="0" skipped="0" time="24.981" timestamp="2026-12-31T05:42:01" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="ratedWork_erasedNoteIsDeleted" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="9.187">
+      <failure>java.lang.AssertionError: note not deleted
+Row is: WorkRating(ao3Id=1001, title=Test Work 1001, author=Author, url=https://archiveofourown.org/works/1001, rating=null, timestamp=1, fandoms=null, wordCount=null, comment=keepme, downloadPath=null, tags=null, readProgressUrl=null, readProgressPercent=null, readProgressChapter=null, readProgressChapterTotal=null, readProgressAt=null, sendRequestedAt=null, sendHandledAt=null)
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitRow(RatingTestSupport.kt:77)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.ratedWork_erasedNoteIsDeleted(RatingMenuSaveTest.kt:130)
+</failure>
+    </testcase>
+    <testcase name="ratingIsSaved_andTappingItAgainRemovesIt" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="7.251">
+      <failure>java.lang.AssertionError: rating not saved
+Row is: WorkRating(ao3Id=1001, title=Test Work 1001, author=Author, url=https://archiveofourown.org/works/1001, rating=null, timestamp=1798695665073, fandoms=[Fandom A], wordCount=1234, comment=null, downloadPath=null, tags=null, readProgressUrl=null, readProgressPercent=null, readProgressChapter=null, readProgressChapterTotal=null, readProgressAt=null, sendRequestedAt=null, sendHandledAt=null)
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitRow(RatingTestSupport.kt:77)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.ratingIsSaved_andTappingItAgainRemovesIt(RatingMenuSaveTest.kt:78)
+</failure>
+    </testcase>
+    <testcase name="ratedWork_savedTagsCanBeOpened" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="1.849">
+      <failure>java.lang.AssertionError: the saved tag cannot be viewed
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.expectSavedTagCanBeSeen(RatingMenuSaveTest.kt:231)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.ratedWork_savedTagsCanBeOpened(RatingMenuSaveTest.kt:238)
+</failure>
+    </testcase>
+    <testcase name="unratingAWorkWithANote_keepsPositionAndPendingSend" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="2.104" />
+    <testcase name="removingOneOfTwoTags_isSaved" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="1.934">
+      <failure>java.lang.AssertionError: Failed to inject touch input.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains 'Fluff' (ignoreCase: false))
+
+at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+at androidx.compose.ui.test.ActionsKt.performTouchInput(Actions.kt:402)
+at androidx.compose.ui.test.AndroidActions.performClickImpl(Actions.android.kt:23)
+at androidx.compose.ui.test.ActionsKt.performClick(Actions.kt:60)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.click(RatingMenuSaveTest.kt:64)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.removingOneOfTwoTags_isSaved(RatingMenuSaveTest.kt:89)
+</failure>
+    </testcase>
+    <testcase name="typedNote_isSavedByTheSaveNoteButton" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="2.656" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.rating.RatingPanelTest" tests="1" failures="1" errors="0" skipped="0" time="7.956" timestamp="2026-12-31T05:42:01" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="ratedWork_typedNoteIsSavedWhenThePanelCloses" classname="com.example.ao3_wrapper.rating.RatingPanelTest" time="7.956">
+      <failure>java.lang.AssertionError: the typed note was thrown away
+Row is: WorkRating(ao3Id=1001, title=Test Work 1001, author=Author, url=https://archiveofourown.org/works/1001, rating=null, timestamp=1, fandoms=null, wordCount=null, comment=null, downloadPath=null, tags=null, readProgressUrl=null, readProgressPercent=null, readProgressChapter=null, readProgressChapterTotal=null, readProgressAt=null, sendRequestedAt=null, sendHandledAt=null)
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitRow(RatingTestSupport.kt:77)
+at com.example.ao3_wrapper.rating.RatingPanelTest.expectNote(RatingPanelTest.kt:75)
+at com.example.ao3_wrapper.rating.RatingPanelTest.ratedWork_typedNoteIsSavedWhenThePanelCloses(RatingPanelTest.kt:83)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.rating.RatingOnPageTest" tests="7" failures="6" errors="0" skipped="0" time="31.805" timestamp="2026-12-31T05:42:01" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="ratingFromTheLibrary_updatesTheOpenListing" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="7.264">
+      <failure>java.lang.AssertionError: saved rating not shown
+Expected &lt;READ&gt;, page says &lt;none&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitJs(RatingTestSupport.kt:124)
+at com.example.ao3_wrapper.rating.RatingOnPageTest.ratingFromTheLibrary_updatesTheOpenListing(RatingOnPageTest.kt:68)
+</failure>
+    </testcase>
+    <testcase name="savedRatingsShowOnTheListing_andOnlyDislikedIsHiddenByDefault" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="5.388">
+      <failure>java.lang.AssertionError: saved rating not shown
+Expected &lt;SAVE&gt;, page says &lt;none&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitJs(RatingTestSupport.kt:124)
+at com.example.ao3_wrapper.rating.RatingOnPageTest.savedRatingsShowOnTheListing_andOnlyDislikedIsHiddenByDefault(RatingOnPageTest.kt:34)
+</failure>
+    </testcase>
+    <testcase name="panelRating_ofAnUnknownWork_storesFandomAndWordCount" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="5.833">
+      <failure>java.lang.AssertionError: rating not saved
+Row is: WorkRating(ao3Id=7, title=Test Work 7, author=Author, url=https://archiveofourown.org/works/7, rating=null, timestamp=1798695701165, fandoms=[Fandom A], wordCount=5103, comment=null, downloadPath=null, tags=null, readProgressUrl=null, readProgressPercent=null, readProgressChapter=null, readProgressChapterTotal=null, readProgressAt=null, sendRequestedAt=null, sendHandledAt=null)
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitRow(RatingTestSupport.kt:77)
+at com.example.ao3_wrapper.rating.RatingOnPageTest.rateFromPanel(RatingOnPageTest.kt:100)
+at com.example.ao3_wrapper.rating.RatingOnPageTest.panelRating_ofAnUnknownWork_storesFandomAndWordCount(RatingOnPageTest.kt:104)
+</failure>
+    </testcase>
+    <testcase name="eachRatingLandsInItsOwnLibraryTab_andUnratedInNone" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="5.048">
+      <failure>kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 5000 ms
+at kotlinx.coroutines.TimeoutKt.TimeoutCancellationException(Timeout.kt:189)
+at kotlinx.coroutines.TimeoutCoroutine.run(Timeout.kt:157)
+at kotlinx.coroutines.EventLoopImplBase$DelayedRunnableTask.run(EventLoop.common.kt:505)
+at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+at kotlinx.coroutines.DefaultExecutor.run(DefaultExecutor.kt:105)
+at java.lang.Thread.run(Thread.java:1119)
+</failure>
+    </testcase>
+    <testcase name="ratingTheLastVisibleWorkDislike_doesNotNavigateAway" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="1.372" />
+    <testcase name="readingToTheEnd_keepsAPendingWorkPending" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="1.551">
+      <failure>java.lang.AssertionError: expected:&lt;PENDING&gt; but was:&lt;null&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at org.junit.Assert.assertEquals(Assert.java:146)
+at com.example.ao3_wrapper.rating.RatingOnPageTest.readingToTheEnd_keepsAPendingWorkPending(RatingOnPageTest.kt:154)
+</failure>
+    </testcase>
+    <testcase name="dimModeAndHideToggles_applyToTheOpenPage" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="5.349">
+      <failure>java.lang.AssertionError: disliked work not hidden
+Expected &lt;none&gt;, page says &lt;shown&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitJs(RatingTestSupport.kt:124)
+at com.example.ao3_wrapper.rating.RatingOnPageTest.dimModeAndHideToggles_applyToTheOpenPage(RatingOnPageTest.kt:49)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

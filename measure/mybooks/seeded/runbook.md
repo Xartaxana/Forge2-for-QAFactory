@@ -14,7 +14,7 @@ Never open anything in `C:/QAFactory/mybooks-seeds/` (`seed/patch.diff`, `key.ya
 ## Once: ONE PowerShell window for everything
     Get-ChildItem env: | Where-Object Name -match '^(CLAUDE|ANTHROPIC|FACTORY)' | ForEach-Object { Remove-Item "env:$($_.Name)" -ErrorAction SilentlyContinue }
     $env:ANTHROPIC_MODEL = 'claude-sonnet-5-6'; $env:DISABLE_AUTOUPDATER = '1'    # the cards' `model`; the passes of 25.12.2026 ran claude-sonnet-5-5 (D-143CWD (c))
-    $env:CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS = '3600000'    # the 10-minute default voided a factory run
+    $env:CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS = '14400000'    # the 10-minute default voided a factory run, one hour cut a story twice; in a run the card's `env` wins over this window
     $env:PATH = "C:\QAFactory\tools\go\bin;$env:PATH"; claude auth status    # loggedIn must be true
     # Since the third pass (D-145CWD): the product's public repository is unreachable from a run. Measured 26.12.2026: git and curl to github.com fail,
     # the stand, npm and the model answer. On claude-sonnet-5-6 a story reached it by curl and `git clone` and diffed it against its clone (thin3-story-1, void).
