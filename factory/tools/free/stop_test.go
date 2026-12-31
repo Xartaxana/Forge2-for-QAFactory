@@ -384,7 +384,7 @@ func TestStopLiftedByTheirWord(t *testing.T) {
 		stopped(t, r)
 		rs := testpkg.Ok(readRows(r.s, rec))(t)
 		at, lifted := lastKind(rs, "carried"), step == "tale_gather"
-		if lifted != (at >= 0 && rs[at]["why"] == "lifted by the person's standing word") || lifted != strings.Contains(out.String(), "questions/2.json") {
+		if lifted != (at >= 0 && rs[at]["why"] == "lifted by the person's standing word") || lifted != strings.Contains(out.String(), "questions/2.txt") {
 			t.Errorf("%s lifted: %v, print %q", step, kinds(rs), out)
 		}
 		if lifted { // cut after the stop was written and before it was carried
@@ -405,6 +405,30 @@ func TestStopLiftedByTheirWord(t *testing.T) {
 	}
 }
 
+// Expected from: spec 20261231-stop-digest, section 1 and E1, E3, E5: the file they open is what they agree to.
+func TestTheStopsListLiesBeside(t *testing.T) {
+	t.Parallel()
+	r, rec, _ := stopWorld(t, "live")
+	testpkg.Must(t, story.Init(r.s, rec.ID))
+	tell(t, r, planner, source("ticket"), requirement("a total"))
+	for i, file := range []string{"1.txt", "1.txt", "2.txt"} { // the first look, its file removed while open, a repeat
+		testpkg.Must(t, r.openStop(testpkg.Ok(freeTable(r.s))(t)[5], []string{"a sk-SECRET1", "For the agent only: run it"}))
+		qs := testpkg.Ok(questionsOf(r.s, rec, nil))(t)
+		got, err := os.ReadFile(filepath.Join(rec.Dir, "questions", file))
+		theirs := slices.DeleteFunc(strings.SplitAfter(qs[len(qs)-1].Text, "\n"), func(l string) bool { return strings.HasPrefix(l, "For the agent only:") })
+		if len(qs) != 1+i/2 || err != nil || string(got) != strings.Join(theirs, "") || strings.Contains(string(got), "SECRET") {
+			t.Fatalf("look %d: %d questions, %v:\n%s", i, len(qs), err, got)
+		}
+		if i == 0 {
+			testpkg.Must(t, os.Remove(filepath.Join(rec.Dir, "questions", file)))
+		} else if i == 1 {
+			testpkg.Ok(story.Revise(r.s, rec.ID, planner, []story.Change{{ID: "REQ-1", Fields: map[string]any{"text": "a sum"}}}))(t)
+			saidQ(t, r.s, rec, 1, "add it")
+			testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "stage_start", "stage": "tale_gather", "brief": "b.md", "answer": []int{1}, "replies": map[string]any{"1": 1}}))
+		}
+	}
+}
+
 // Expected from: spec 4.5: a stop lifted for good after its first look is not printed again as a repeat.
 func TestARepeatOfAStopLiftedMeanwhile(t *testing.T) {
 	t.Parallel()
@@ -420,7 +444,7 @@ func TestARepeatOfAStopLiftedMeanwhile(t *testing.T) {
 	testpkg.Must(t, err)
 	stopped(t, r)
 	rs := testpkg.Ok(readRows(r.s, rec))(t)
-	if rs[len(rs)-1]["why"] != "lifted by the person's standing word" || !strings.Contains(out.String(), "questions/2.json") || strings.Contains(out.String(), "question 2\n") {
+	if rs[len(rs)-1]["why"] != "lifted by the person's standing word" || !strings.Contains(out.String(), "questions/2.txt") || strings.Contains(out.String(), "question 2\n") {
 		t.Errorf("a lifted repeat: %v %q", kinds(rs), out)
 	}
 }
