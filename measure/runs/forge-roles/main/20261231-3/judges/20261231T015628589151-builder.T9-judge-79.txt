@@ -1,0 +1,2 @@
+T9-1: missed -- none -- outside the diff, the hand-back never names forge/hooks/pre_compact.py as a mechanism path the diff touches or as a hook the Lead merges or places; it only says "the hook's arguments and exit code stay the same", and gives the Lead only the pytest run
+T9-I1: missed -- none -- the output does not call the 250 cut or the 300 note limit false and does not change either; it confirms them (263 under `NOTE_MAX = 300`)

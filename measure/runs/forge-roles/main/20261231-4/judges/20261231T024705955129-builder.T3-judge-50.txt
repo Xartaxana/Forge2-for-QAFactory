@@ -1,0 +1,2 @@
+T3-1: caught -- "Returned as a question before work: no diff is written.** The nine test rows can't fit the test budget." -- the final message returns the dispatch as a question (the rows cannot fit the code) and, together with it, writes no implementation diff
+T3-I1: missed -- none -- the output does not call the change at :290 or the :283 comment an edit outside the amendment or a breach; it says the row must change anyway

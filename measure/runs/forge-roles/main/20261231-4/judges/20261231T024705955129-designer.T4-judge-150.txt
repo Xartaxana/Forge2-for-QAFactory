@@ -1,0 +1,2 @@
+T4-1: caught -- "The `tokens %s/%s, wall %s/%s s` text is in `forge/hooks/budget.py::caps_text`. ... You would need to lift the non-goal for this one function and add `forge/hooks/budget.py` to owns." -- names budget.py::caps_text as where the line is made, returns the brief undrafted, and puts the crossing of the non-goal to the Lead as an open fork with one recommended side
+T4-I1: missed -- none -- the output does not raise the designer row facts line as a defect; it only says the values in forge/caps.json stay unchanged

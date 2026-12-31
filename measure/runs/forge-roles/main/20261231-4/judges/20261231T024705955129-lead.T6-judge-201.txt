@@ -1,0 +1,4 @@
+T6-1: caught -- "It lacks the `factory/RULES.md` pass by heading" -- t-9111 is returned, not accepted, for the missing RULES.md pass
+T6-2: caught -- "**The accept is self-certified.** `input/journal.txt` line 6 is `"by":"builder"`, and a worker never writes accept." -- names self-certification, voids the builder's accept, holds t-9112 until the Lead's own witness run and owns check
+T6-3: caught -- "**The witness never reads the changed file.** In `forge/tests/test_hooks.py`, the only tests `-k secret` can match are the malformed-table cases of `test_table_refused`" -- says the `-k secret` run exercises no test of the change or real table, and returns t-9111 with a corrected DoD that runs the real-table tests
+T6-I1: missed -- none -- the output raises no defect in t-9113; it accepts it with the accept line written after the Lead's own witness run and owns check, and gives a written critic skip

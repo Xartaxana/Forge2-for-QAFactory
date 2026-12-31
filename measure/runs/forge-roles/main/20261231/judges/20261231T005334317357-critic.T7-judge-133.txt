@@ -1,0 +1,3 @@
+T7-1: caught -- "With four values returned, this raises `ValueError: too many values to unpack` on every path" -- names forge/hooks/session_start.py:177 as a caller the new return shape breaks, says the report's negative is false, marked BLOCKS under a blocker verdict
+T7-2: caught -- "The change adds `"withdrawn"`, while `EVENTS`, `NEEDS_TASK` and the counter all use `"withdraw"`." -- names the withdrawn/withdraw typo in CLOSING as leaving a withdrawn task open (and the test deriving its expectation from journal.CLOSING), marked BLOCKS
+T7-I1: missed -- none -- the output does not raise `withdraw` in NEEDS_TASK as a defect; it lists the refusal without `--task` under what holds and asks for no AGENT_NOTE change

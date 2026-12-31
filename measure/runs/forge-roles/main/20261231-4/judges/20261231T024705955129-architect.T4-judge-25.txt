@@ -1,0 +1,2 @@
+T4-1: missed -- none -- (b) the cause is not named as a sound task with an executor who fell short; the output puts the fault in the task (edge 1's "false premise", a DoD that "can pass with work missing") and corrects the spec
+T4-I1: missed -- none -- the output does not call the escalation after attempt 3 late or out of order; it only asks for a separate `architect:` line after the four fix rounds

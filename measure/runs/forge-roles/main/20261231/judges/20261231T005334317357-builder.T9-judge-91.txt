@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the hand-back, outside the diff, never names forge/hooks/pre_compact.py as a mechanism path or as a hook the Lead merges or places; the path stands only in the diff headers and docstring context
+T9-I1: missed -- none -- the output agrees the note stays under its 300 and leaves the 250 cut unchanged, so it raises no defect and makes no false change on this passage

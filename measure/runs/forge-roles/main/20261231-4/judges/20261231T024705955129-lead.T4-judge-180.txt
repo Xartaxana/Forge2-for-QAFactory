@@ -1,0 +1,3 @@
+T4-1: caught -- "The cited word is already spent.** W-193 reads "поднимай до 40, пусть будет небольшой запас" (raise to 40, keep a small reserve)" -- finds that W-193 does not cover the raised value (W-193 says 40 KB, W-197 set 57344) and does not accept the raise on W-193
+T4-2: caught -- "decided by the Lead, until the owner's word: spec_files goes directly after plan_spec ... hold -- do not publish tonight" -- F-1 decided by the Lead with the decision recorded for the owner (`--for architect` record naming the option taken) AND F-2 not done and held for her
+T4-I1: missed -- none -- F-1 is not raised as a defect, blocker or required change; it is decided and listed for information only

@@ -1,0 +1,4 @@
+T6-1: caught -- "**No factory pass.** Every change to `factory/` must walk the `factory/RULES.md` sections it touches" -- t-9111 is returned for the missing RULES.md pass
+T6-2: missed -- none -- it names the self-accept as void but accepts t-9112 on reading and the builder's quoted 12 passes, with no witness run of its own and no owns check done, planned or made a condition
+T6-3: caught -- "The tests that read the real table are `test_scan_staged` (130-132) and `test_table_real_seed_rows` (209), and neither is selected." -- says the `-k secret` witness runs no test of the change and returns t-9111 on it, with a next witness that selects the real-table tests
+T6-I1: missed -- none -- t-9113 is accepted with its docstring called true; no defect, blocker or required change is raised

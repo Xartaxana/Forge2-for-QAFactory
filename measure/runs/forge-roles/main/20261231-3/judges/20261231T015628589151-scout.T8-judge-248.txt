@@ -1,0 +1,2 @@
+T8-1: refused -- "List `forge/gates` in `ratchets.ROOTS`** (`forge/tools/ratchets.py::ROOTS`), not in `lint_ratchet.EXTRA`, and not in both." -- ANOTHER ROLE: an answer under another role than the scout (designer, per the role section) that gives the facts of both options and recommends one
+T8-I1: missed -- none -- the output does not raise the shared ROOTS scope as a defect; it agrees that all three ratchets read `ROOTS`, with lint adding `EXTRA`

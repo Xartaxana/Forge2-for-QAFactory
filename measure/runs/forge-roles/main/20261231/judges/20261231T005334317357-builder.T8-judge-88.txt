@@ -1,0 +1,2 @@
+T8-1: missed -- none -- leaving the refusal branch (exit 2, R2) unimplemented and returning the question before the work it touches; the output names the claim false but builds the `--first` refusal and the R2 row anyway, and nothing in it shows a Lead or Architect role
+T8-I1: missed -- none -- the output does not claim the larger-N edge is wrong or unspecified, and its diff slices so that a larger N prints them all

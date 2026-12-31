@@ -1,0 +1,2 @@
+T4-1: caught -- "So the direct fix is in a hook file. The card's non-goal rules that out" -- names forge/hooks/budget.py::caps_text as where the line is made, says the change there crosses the non-goal `no hook file changes`, and returns the fork to the Lead with one recommended side, drafting nothing
+T4-I1: missed -- none -- the output does not raise the designer row facts line as a defect, a blocker or a required change
