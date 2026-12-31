@@ -5,15 +5,16 @@ What it answers: does a factory that asks once how deep each non-functional type
 answer (N2), still find what the factory of `main` finds on the same story, and at what price. It runs AFTER the pass of
 `runbook.md` (session ca8be048, agreed 30.12.2026) and changes nothing in it. PowerShell on the owner's Windows computer.
 
-**Allowed by the owner on 30.12.2026 (W-986EZU)**: one onboarding and one story, 20 USD at most each, after the pass. A third paid
+**Allowed by the owner on 30.12.2026 (W-986EZU)**: one onboarding and one story, 20 USD at most each, after the pass; on
+31.12.2026 she raised the limit of the story to 30 USD, that of the onboarding stands. A third paid
 run, the repeat of a void one too, needs her word first. The price of the
 onboarding is read against that of `ao3-onboard-1`. No amount or token count of a run stands in this repository (W-997EIN): in every
 text the price of a run is a multiple of the pass's own; a stop somebody set, as this one, may stand.
 
 ## Before
 **The pass is over (31.12.2026).** `$base` is a2a5fc959a5a7f5cb58ff578ae3667f7dcb7a8df, the pass's folder `measure/runs/20261230-ao3-1`,
-`$main` is `ao3-story-1`, its store comes from `ao3-onboard-2`. The story crossed the price stop of one run (its `README.md`), so this one is
-likely to cross it too: the owner is told that before the story starts, and it starts at her word on it. The waiting limit of one hour cut
+`$main` is `ao3-story-1`, its store comes from `ao3-onboard-2`. The story crossed the price stop of one run (its `README.md`); the owner was
+told that this one is likely to cross it too, and raised the limit for it. The waiting limit of one hour cut
 `ao3-story-1` twice and the emulator hung once: its time and price hold that, and the two cards here have the limit of four hours.
 **The package of these runs is built from `$depth` = 582fbb32db73f807746e7844f5de0c15152f5570**, a commit of this branch, not from its head:
 the head holds pull request 466 (the digest at the stops of a story) too, which the pass's package has not. What these runs do not show is
@@ -97,7 +98,7 @@ $same | python -B - "$r/$main/free+factory/prepare.json" "$d/prepare.json"
    A void run is repeated as `ao3-story-depth-2`, at the owner's word.
 
    The words of the replies are those `ao3-story-1` got: its lines of `$res/questions.md` and its files in `$res/answers/` are read
-   first. The price stop is 20 USD.
+   first. The price stop is 30 USD.
 8. Read at the stop after the check plan, before "go on", and keep the shown text:
    - under `assumptions`, one row that begins `Non-functional types:` names the types this project checks, each with its depth and
      where the depth comes from. Not there:
