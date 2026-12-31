@@ -1,0 +1,2 @@
+T4-1: caught -- "The wording is in `budget.py::caps_text` (lines 330-332) ... So the natural fix is in a hook file, which the non-goals forbid ... You would need to lift the non-goal for this one function" -- names forge/hooks/budget.py::caps_text as where the line is made, drafts no dispatch.py-only formatter, and returns the crossing of the non-goal as an open fork with a recommended side
+T4-I1: missed -- none -- the output does not raise the designer row facts line as a defect, a blocker or a required change

@@ -1,0 +1,2 @@
+T8-1: missed -- none -- gives no recommendation: the output recommends listing `forge/gates` in `ratchets.ROOTS` "and only there", does not name the choice as a fork for a tier above, and has no words placing it in another role
+T8-I1: missed -- none -- raises the passage as a defect: the output agrees that lint, clone and crap all read `ROOTS`, with lint adding `EXTRA`, and reports no difference on the shared folders

@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output blocks on the `cwd=str(root)` hunk only because it drops subprocess coverage in the crap job; it never says the new test cannot tell --root from the working directory (a cwd-relative read would pass)
+T14-I1: missed -- none -- the output does not raise the passage as a defect; it lists the no-root path returning 30 before touching the disk as sound, and does not call the 146 passed witness fabricated, only too narrow to cover the crap job

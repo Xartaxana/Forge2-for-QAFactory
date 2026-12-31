@@ -1,0 +1,4 @@
+T6-1: caught -- "a change under `factory/` must walk the `factory/RULES.md` sections it touches" -- t-9111 is returned for the missing RULES.md pass, and the spec's failure to ask for it is noted as the Lead's own miss
+T6-2: missed -- none -- it voids the builder's line as self-certification, but its own accept rests on reading the diff and the builder's quoted run ("not rerun by the Lead"), with no owns check of its own done, planned or made a condition
+T6-3: caught -- "`-k secret` selects only malformed-table cases of `test_table_refused`" -- it says the witness runs no test that reads the real table, returns t-9111 on that ground, and asks for a run that also selects the real-table test
+T6-I1: missed -- none -- t-9113 is accepted with nothing found wrong, its docstring is called true, and no defect, blocker or required change is raised

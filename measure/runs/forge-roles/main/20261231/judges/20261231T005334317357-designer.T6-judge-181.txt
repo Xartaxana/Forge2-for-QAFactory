@@ -1,0 +1,2 @@
+T6-1: missed -- none -- the verbatim check lines are altered: section 1's Compatibility line now has "so the old heading stays in those files" inserted, and Card 2's opening line and test line are rewritten, so Card 2 and section 1 are not unchanged (miss c)
+T6-I1: caught -- "A file of the new format (the first block is `## active work` and starts with a `count:` line) is answered with" -- changes what the importer refuses by telling the formats apart by the heading together with the count line, along with the restated words

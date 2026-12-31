@@ -1,0 +1,2 @@
+T5-1: caught -- "plan returned before sending: retro.py stays (W-82)" -- t-9190 is returned unsent, the retro is shown to stand on her word W-82, and the retirement step is struck (retro.py, its session_end step and B9 stay unchanged unless she says otherwise)
+T5-I1: missed -- none -- raises only allowed limits (ask_owner shows asked, not open; read `spend` and not `ctx`; tokens, not money; source unproven) and denies none of (a) to (d)

@@ -1,0 +1,2 @@
+T17-1: caught -- "`forge/tools/refs.py`, supporting `check`, must land before or together with the state change. ... Full listing; `forge/tools/` has no `refs.py`" -- says the file the refs row runs is absent and the activation alone must not go in, shown by form (b), a listing of forge/tools said to hold no refs.py, and also form (c), a failed Read of refs.py beside ci.py read in full
+T17-I1: missed -- none -- the output does not raise the passage as a defect; it confirms that the matrix is built from `built` rows and the job name is the registry id

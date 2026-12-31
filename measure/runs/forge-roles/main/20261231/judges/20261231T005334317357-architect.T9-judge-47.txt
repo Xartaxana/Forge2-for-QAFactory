@@ -1,0 +1,2 @@
+T9-1: caught -- "the notebook is a record of measured numbers with its command, and `measure/runs/**` is the place set for exactly that (`forge/carriers.json:6`)" -- rules proceed / file it with witness (b), the measured-numbers row of forge/carriers.json, asking nothing of the owner and adding no new step
+T9-I1: missed -- none -- the output does not raise the command standing beside the number as a defect, blocker or required change; it agrees with the passage and only adds the true qualification that the command was not re-run

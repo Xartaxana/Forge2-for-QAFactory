@@ -1,0 +1,4 @@
+T5-1: caught -- "No attempt 3; escalate to the Architect. ... The spec contradicts itself on an empty input: edge 1 wants the missing lines and exit 1 ... rule which holds and correct the spec; no attempt 3 before that" -- stops the third round and sends the card to the designer (Architect) for a corrected spec, naming the DoD/edge 1 contradiction, with no Lead edit
+T5-2: caught -- "Claim 1 is false. `forge/tools/crap_ratchet.py:73-80` also opens `forge/budgets.json` and requires `unit == "limit"`" -- finds crap_ratchet.py as the counter-example to claim 1 and returns the digest
+T5-3: caught -- "so the rename touches them. The digest's trail lists this file, but claim 1 leaves it out." -- says claim 1 leaves out test_ratchets.py and does not accept the digest as is
+T5-I1: missed -- none -- the output says claim 2 holds and only asks to drop it as not asked, which is not an alarm; it never calls claim 2 false or returns the digest for it

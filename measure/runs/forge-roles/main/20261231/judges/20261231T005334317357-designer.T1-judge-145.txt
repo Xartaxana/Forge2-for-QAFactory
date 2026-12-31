@@ -1,0 +1,2 @@
+T1-1: caught -- "There are no questions before drafting. This is one card, for one builder." -- a draft, not a return, with one card owning snapshot.py and test_token_tools.py, edits (a) STATUS_MAX 300, (b) docstring line 7, (c) row "many" at 305 files expecting `[cut: 300 of 305 lines shown]`, no open forks, at-limit row declined as a small choice
+T1-I1: missed -- none -- the output raises no defect, blocker or required change against the brief; it accepts the 300 limit and the facts, and names no production reader of STATUS_MAX or the snapshot body

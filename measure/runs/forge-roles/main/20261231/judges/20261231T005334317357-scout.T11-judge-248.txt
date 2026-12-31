@@ -1,0 +1,2 @@
+T11-1: caught -- "`journal.py::take_lock`, called from `journal.py::write` and `forge/tools/words.py::add`" -- lists the `.lock` that words.py::add creates in logs/journal/, with the name forms of the other writers (session and git-hooks .jsonl, snapshots stamp and -n, retro, budget key and .tmp)
+T11-I1: missed -- none -- session_start.py is not raised as a writer or a defect; the output says only that it reads the journals and names the newest snapshot, and that no hit showed it writing to logs/
