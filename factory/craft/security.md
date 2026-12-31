@@ -68,7 +68,7 @@ The finished work names what was tried against the story's access, input and ses
 
 ### What waits for the person's word
 
-- These wait for the person's word, for the stand they name: an active scan or fuzzing (a tool sending attack or random inputs); password guessing; anything that may stop the service; a crawling scan; installing a scanner; any probe of production, of a partner's or third party's system, or of an account that is not a test account. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
+- These wait for the person's word, for the stand they name: an active scan or fuzzing (a tool sending attack or random inputs); password guessing; anything that may stop the service; a crawling scan; installing a scanner; any probe of a partner's or third party's system (production is closed), or of an account that is not a test account. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
 - With the word, agree the scope, dates and accounts before starting, and keep a scanning tool limited to the addresses named (ZAP has Safe and Protected modes for this). Anything that could deny service or expose real personal data goes to a non-production system with test data.
 - Meeting real people's data by accident: stop, copy none of it into evidence, say where it is.
 

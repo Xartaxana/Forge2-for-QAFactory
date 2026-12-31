@@ -31,6 +31,7 @@ Craft page for every stage that has to ask a person, or has to decide whether to
 - A row id is explained where it first appears: "TS-14 (the import size limit)"; a link on another line explains nothing. A stage name never stands alone: "the test plan (stage 3)".
 - Several items of one kind are ONE question: one answer for all, the exceptions named.
 - At least two options, each leading to a different move. An option is written only when you can say who acts on it; called "recommended" only after you named who carries it out; with no one to act, it is not offered. An option that changes a setting needs a reader of that setting: no reader, no option.
+- The last choice is always their own words: "something else, in your words". It stands beside whatever options this page allows, is not one of the two, and needs no price line. What they write there, or in place of any option, is an answer wherever options are offered, also when the question forgot to say so: act on what it settles, by the table under "Their words after a question", and ask again only about what it leaves open. In a requirement question it is the place for their own wording and is no reading. Only three questions, whose options the factory words itself, stay closed: `allow` or `deny`, `keep` or `undo`, and going on or stopping when the request has reached its limit. There words alone choose nothing, and the offered words are asked for again.
 - An option carries its price where the options differ in it: the lines of the three below that differ, and no other. A line that would say the same under every option, or only repeat the option's own words, is left out: the person reads their choice, not a form. A price line is worded only from this closed list; the page is its one home, no data file holds a copy and no code checks it. A cost nobody measured is one of these words, never a number; no factory role name stands in a price line.
   - the factory: nothing runs / a record only / a factory command runs, no agent works / one more pass by the factory (<what>) / <stages> run again / the factory reviews it itself
   - you: nothing more / this answer / your work outside: <what> / checks left with you: <which>
@@ -64,7 +65,7 @@ Craft page for every stage that has to ask a person, or has to decide whether to
 Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
 
 - Could the sources, the product, the project's files or an earlier answer settle it? Then it is no question.
-- Is it asked once, in the words of the work, with a closed set of answers they can give in a sentence and the price where it differs?
+- Is it asked once, in the words of the work, with a closed set of answers they can give in a sentence, the last one "in your words", and the price where it differs?
 - Did the work go on past it, with what rests on the answer marked?
 - Is any factory word, unexplained id or machine state left in it?
 
@@ -90,21 +91,23 @@ Whose gap it is (a weak text and its good form):
 - Weak: "cannot fill person.review_recorded. Decide?" A form field they have never seen, a decision they could have made in a sentence.
 - Good: "The review of the two import checks (the oversize check and the format check) is finished and both passed; no real problem was found. What is missing is our own paperwork: the tool that stamps a review as accepted cannot yet verify two technical details. That is a gap in our tooling, not in the checks. I tried the stamping tool again and a second route; both stopped at the same two details. Which should happen?
   (a) pass: the factory records the problem. the factory: a record only. you: nothing more. the story: goes to the report as open.
-  (b) stop. the factory: nothing runs. you: nothing more. the story: not ready from the testing side."
+  (b) stop. the factory: nothing runs. you: nothing more. the story: not ready from the testing side.
+  (c) something else, in your words."
 
-Options with their price (a stand question; their free words were not one of the offered answers):
+Options with their price (a stand question; their own words were taken and left one thing open):
 
 - Weak: "The stand is not up. Retry, skip or abort?" No price, "skip" is the factory's own skip, and nothing says who acts on retry.
-- Good: "The checks of this story need a stand and none is confirmed. Your words, 'the staging one should be up by now', are not one of the offered answers, so nothing was recorded and nothing has run. Which should happen?
+- Good: "The checks of this story need a stand and none is confirmed. By your words, 'the staging one should be up by now', I tried the staging stand: it does not answer, so nothing has run. Which should happen?
   (a) prepare the stand: the factory starts it with the command your project names and checks that it answers. the factory: a factory command runs, no agent works. you: nothing more. the story: waits.
   (b) retry: you start the stand and tell me to look again. the factory: nothing runs. you: your work outside: starting the stand. the story: waits.
-  (c) stop. the factory: nothing runs. you: nothing more. the story: not ready from the testing side."
+  (c) stop. the factory: nothing runs. you: nothing more. the story: not ready from the testing side.
+  (d) something else, in your words."
 
 An answer at a stop that was not approval:
 
 - Weak: "Approve, rework or retry?" Their words 'the export check only tests the status' are not mentioned, and no option says what it costs.
-- Good: "Your answer was not an approval: you wrote 'the export check only tests the status'. Nothing is recorded as approved. (a) rework the export check with your words as the instruction, then you see this stop again. the factory: one more pass by the factory (the export check and what follows). you: this answer. the story: waits. (b) approve as it is: the factory: a record only. you: nothing more. the story: what the export check should prove stays unverified: its content. (c) retry: you change it yourself; the factory: nothing runs; you: your work outside: changing the export check; the story: waits."
+- Good: "Your answer was not an approval: you wrote 'the export check only tests the status'. Nothing is recorded as approved. (a) rework the export check with your words as the instruction, then you see this stop again. the factory: one more pass by the factory (the export check and what follows). you: this answer. the story: waits. (b) approve as it is: the factory: a record only. you: nothing more. the story: what the export check should prove stays unverified: its content. (c) retry: you change it yourself; the factory: nothing runs; you: your work outside: changing the export check; the story: waits. (d) something else, in your words."
 
-Two readings in one question: "Booking BK-41 says 'a booking can be cancelled up to the start time'. A comment by the developer on 4 March says 'cancel only until 24 h before'. Reading a: until the start. If chosen: the late-cancel check is written as 'allowed'. Reading b: 24 h before. If chosen: it is written as 'refused'. Needed: which one applies."
+Two readings in one question: "Booking BK-41 says 'a booking can be cancelled up to the start time'. A comment by the developer on 4 March says 'cancel only until 24 h before'. Reading a: until the start. If chosen: the late-cancel check is written as 'allowed'. Reading b: 24 h before. If chosen: it is written as 'refused'. Needed: which one applies, or how it should be, in your words."
 
 Assume or ask: a booked slot shows in the list after a reload (assumed, shown at the next stop). The cancellation window and the maximum number of bookings per member (asked: they are this business's decisions, no source states them).
