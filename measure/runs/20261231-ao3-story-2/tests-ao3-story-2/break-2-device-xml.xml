@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="9" failures="1" errors="0" skipped="0" time="37.238" timestamp="2026-12-31T18:31:28" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.AutoDownloadTest" tests="1" failures="0" errors="0" skipped="0" time="22.272" timestamp="2026-12-31T18:31:28" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="autoDownload_startsFromEveryRatingPath" classname="com.example.ao3_wrapper.AutoDownloadTest" time="22.272" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.ListingBridgeTest" tests="3" failures="1" errors="0" skipped="0" time="10.933" timestamp="2026-12-31T18:31:28" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="listingFilters_hideExactlyTheHiddenRatings" classname="com.example.ao3_wrapper.ListingBridgeTest" time="4.777">
+      <failure>java.lang.AssertionError: dim, hidden [SAVE, LIKE, READ, PENDING, DISLIKE]: greyed cards
+Expected: "1,2,3,4,5"
+but: was ""
+at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:20)
+at org.junit.Assert.assertThat(Assert.java:964)
+at org.junit.rules.ErrorCollector$1.call(ErrorCollector.java:77)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at org.junit.rules.ErrorCollector.checkThat(ErrorCollector.java:75)
+at com.example.ao3_wrapper.ListingBridgeTest.expect(ListingBridgeTest.kt:24)
+at com.example.ao3_wrapper.ListingBridgeTest.listingFilters_hideExactlyTheHiddenRatings(ListingBridgeTest.kt:87)
+</failure>
+    </testcase>
+    <testcase name="workEnd_marksReadOnlyOnLastChapter" classname="com.example.ao3_wrapper.ListingBridgeTest" time="4.154" />
+    <testcase name="listingPage_bridgeButtonsAndBadges" classname="com.example.ao3_wrapper.ListingBridgeTest" time="2.002" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.PanelRatingTest" tests="1" failures="0" errors="0" skipped="0" time="0.413" timestamp="2026-12-31T18:31:28" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="panelRating_firstSaveAndChange" classname="com.example.ao3_wrapper.PanelRatingTest" time="0.413" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingRulesTest" tests="4" failures="0" errors="0" skipped="0" time="2.076" timestamp="2026-12-31T18:31:28" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="onWorkFinished_keepsNoteTagsAndChosenRating" classname="com.example.ao3_wrapper.RatingRulesTest" time="1.11" />
+    <testcase name="noteSave_roundTripAndClear" classname="com.example.ao3_wrapper.RatingRulesTest" time="0.522" />
+    <testcase name="deselect_removesRowOnlyWhenNothingRemains" classname="com.example.ao3_wrapper.RatingRulesTest" time="0.209" />
+    <testcase name="listingRating_savesMetadataAndReplaces" classname="com.example.ao3_wrapper.RatingRulesTest" time="0.235" />
+  </testsuite>
+</testsuites>
