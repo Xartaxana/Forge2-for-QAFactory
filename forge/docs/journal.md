@@ -21,7 +21,7 @@ read the repository and you keep your token use to yourself.
 
 `dispatch.py new` writes the line that issues a task. In Claude Code a hook writes the line for a launch, and
 another the `ask_owner` line for a question put to you through the app's question window; its note holds the first
-words of the question that have no digit and are no address or path, and a session already closed gets no line. By rule the session records the return, the acceptance and the rejection
+words of the question that have no digit and are no address or path, and a session already closed gets no line. These two lines say `hook` in `by`, not a role. By rule the session records the return, the acceptance and the rejection
 with `journal.py`. By rule it also records, for example, a question to you in plain chat (`ask_owner`), a worker's
 job it did itself (`dispatch_skipped`), a move one level up (`escalated`) and work on a model weaker than the Lead's (`lead_degraded`).
 
