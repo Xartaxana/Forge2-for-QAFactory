@@ -250,13 +250,14 @@ func (d Story) names(refs []string, id string) bool {
 type chain struct {
 	d                     Story
 	outcomes, links, reds map[string][]Item
+	whys                  []string // uncased
 }
 
 // Chain is the record read from each requirement to what came of it, in the words the rows hold and with no row number:
-// the counts, then a line a requirement and under it a line per expected result that proves it. Code counts them, so
+// the counts, each reason why there is no case, then a line a requirement and under it a line per expected result that proves it. Code counts them, so
 // that a report does not judge them by hand.
 func (d Story) Chain() []string {
-	c := chain{d, d.Outcomes(), d.ByExpected("links"), d.ByExpected("reds")}
+	c := chain{d, d.Outcomes(), d.ByExpected("links"), d.ByExpected("reds"), d.uncased()}
 	count, assumed, unsure, total := map[string]int{}, 0, 0, 0
 	var body []string
 	for _, req := range d.Live("requirements") {
@@ -291,7 +292,31 @@ func (d Story) Chain() []string {
 	}
 	first := fmt.Sprintf("%d requirements: %d hold (%d of them on an assumption), %d broken, %d blocked, %d not proven, %d not checked; %d are assumptions",
 		total, count["holds"], unsure, count["broken"], count["blocked"], count["not proven"], count["not checked"], assumed)
-	return append([]string{first}, body...)
+	head := []string{first}
+	for i, why := range c.whys {
+		head = append(head, "- "+c.numbered("no case", i)+": "+why)
+	}
+	return append(head, body...)
+}
+
+// uncased is why there is no case, each reason once, in the order of the case rows: of those with no file whose checks print
+// a line. One reason repeated on every line filled the report of a story (L-767CWD).
+func (d Story) uncased() (out []string) {
+	for _, row := range d.Live("cases") {
+		prints := func(check Item) bool { return len(check.List("then")) > 0 }
+		if why := flat(row.Text("why")); why != "" && row.Text("path") == "" && slices.ContainsFunc(d.standing(row.List("checks")), prints) {
+			out = append(out, why)
+		}
+	}
+	return once(out)
+}
+
+// numbered is the word, with the number of reason i where there is more than one.
+func (c chain) numbered(word string, i int) string {
+	if len(c.whys) > 1 {
+		return fmt.Sprintf("%s, reason %d", word, i+1)
+	}
+	return word
 }
 
 // unchecked is why something was not checked, each once, of the checks whose requirements are asked for.
@@ -435,12 +460,16 @@ func (c chain) expected(e Expectation, check Item) string {
 		c.cased(check.ID), c.evidence(e.ID, check.Text("mode")))
 }
 
-// cased is the cases of a check: where each stands and its name, or why there is none.
+// cased is the cases of a check: where each stands and its name, or that there is none, by the number of its reason.
 func (c chain) cased(check string) string {
 	var out []string
 	for _, row := range c.d.Live("cases") {
 		if c.d.names(row.List("checks"), check) {
-			out = append(out, strings.TrimSuffix(cmp.Or(row.Text("path"), row.Text("why"))+", "+row.Text("name"), ", "))
+			where := row.Text("path")
+			if i := slices.Index(c.whys, flat(row.Text("why"))); where == "" && i >= 0 {
+				where = c.numbered("none", i)
+			}
+			out = append(out, strings.TrimSuffix(where+", "+row.Text("name"), ", "))
 		}
 	}
 	return cmp.Or(strings.Join(out, "; "), "-")
