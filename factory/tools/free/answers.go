@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 
+	"factory/tools/journal"
 	"factory/tools/knowledge"
 	"factory/tools/local"
 )
@@ -28,8 +29,8 @@ func AnswerOf(s local.Store, task string, n int) (knowledge.AnsweredQuestion, er
 	case len(qs[n-1].Replies) == 0:
 		return knowledge.AnsweredQuestion{}, fmt.Errorf("question %d of %s is not answered yet", n, task)
 	}
-	q := qs[n-1]
-	return knowledge.AnsweredQuestion{Replies: q.Replies}, nil
+	rs, err := readRows(s, rec) // rows that cannot be read never hinder storing a word; they only end nothing
+	return knowledge.AnsweredQuestion{Replies: qs[n-1].Replies, Open: err == nil && !journal.StateClosed(lastState(rs))}, nil
 }
 
 // free imports knowledge, so knowledge cannot call free: every binary and test that links free checks a cited answer through it (S10).

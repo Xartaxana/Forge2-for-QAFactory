@@ -15,6 +15,7 @@ import (
 	"factory/tools/dashboard"
 	"factory/tools/knowledge"
 	"factory/tools/local"
+	"factory/tools/opened"
 	pagescheck "factory/tools/pages_check"
 	story "factory/tools/record" // the tests of this package have a `record` of their own
 	"factory/tools/rows"
@@ -351,6 +352,11 @@ func (r *runner) brief(st rows.FreeStage, k int) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	acts, err := r.acts(st)
+	if err != nil {
+		return "", err
+	}
+	safety += acts
 	text = strings.TrimRight(text, "\n") + "\n\n" + safety + "\n\n" + fault
 	if r.live {
 		if text, err = r.withAsk(text); err != nil {
@@ -774,4 +780,46 @@ func deadEnd(s local.Store, rec Record, st rows.FreeStage, why string, as deadAs
 		return err
 	}
 	return errStop
+}
+
+// acts is the block of the person's lasting no and yes, "" when there is none. Outside the live mode no part_ask stands in the
+// brief, so the file places they denied stand here. What cannot be read whole is said, never passed over.
+func (r *runner) acts(st rows.FreeStage) (string, error) {
+	kind := "part_acts"
+	text, err := knowledge.Acts(r.s) // "" with an error
+	if _, skipped, unread := opened.Read(r.s); err != nil || unread != nil || skipped > 0 {
+		kind = "part_acts_unread"
+	}
+	if no := slices.DeleteFunc(standing(r.s), func(o opened.Row) bool { return o.Option != "deny" }); !r.live && len(no) > 0 {
+		said, err := testPlaces(r.items, no)
+		if err != nil {
+			return "", err
+		}
+		text = strings.TrimSpace(text + "\n- files " + strings.Join(said, "\n- files "))
+	}
+	last, err := r.lastActs(st)
+	if err != nil || text == "" && kind == "part_acts" {
+		return last, err
+	}
+	out, err := r.render(kind, "", map[string]string{"rows": knowledge.Outside(r.s, knowledge.KnowledgeLabel, text)})
+	return "\n\n" + strings.TrimRight(out, "\n") + last, err
+}
+
+// lastActs is what the last stage of the route looks over once the person has answered anything: what the answers changed so far,
+// and what to do with a word nobody stored. A planner that has no plan yet is not known to be the last.
+func (r *runner) lastActs(st rows.FreeStage) (string, error) {
+	if r.plan == nil || !r.lastOnRoute(st) {
+		return "", nil
+	}
+	qs, err := questionsOf(r.s, r.rec, nil)
+	if err != nil || !slices.ContainsFunc(qs, func(q Q) bool { return q.Reply != "" }) {
+		return "", err
+	}
+	var changes strings.Builder
+	answerNotes(r.s, r.rec.ID, nil, &printer{w: &changes})
+	if changes.Len() == 0 {
+		changes.WriteString("nothing")
+	}
+	out, err := r.render("part_acts_last", "", map[string]string{"task_id": r.rec.ID, "changes": strings.TrimSpace(changes.String())})
+	return "\n\n" + strings.TrimRight(out, "\n"), err
 }

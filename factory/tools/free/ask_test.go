@@ -95,7 +95,13 @@ func TestAgentLedQuestionAndAnswerBrief(t *testing.T) {
 	}
 	out, err := say(t, s, "next", "--task", rec.ID)
 	got := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "briefs/2-free_plan.md")))(t)
-	answer := render(t, items, "part_answer", map[string]string{"task_id": rec.ID, "n": "1", "question": route, "reply": "### reply 1\nthe flow"})
+	lasting := render(t, items, "part_lasting", map[string]string{"task_id": rec.ID, "n": "1"})
+	answer := render(t, items, "part_answer", map[string]string{"task_id": rec.ID, "n": "1", "question": route, "reply": "### reply 1\nthe flow", "lasting": lasting})
+	// A39 spec N1 test 6: words said mid-work carry the four commands with their own number.
+	said, merr := midwork(s, items, rec, Q{N: 7, Stage: "free_plan", Reply: "never"})
+	src := " --source answer:" + rec.ID + "/7"
+	holdsAll(t, said, []string{`set "denied.<short name with no dot>"`, `set "allowed.<short name with no dot>"`, `stale KN-<n> --why "<what they said>"` + src, "with the id of that `allowed` row", src})
+	testpkg.Must(t, merr)
 	if err != nil || string(got) != expected(t, s, rec, "free_plan", 0)+"\n\n"+answer || !strings.Contains(out, render(t, items, "part_next_same", map[string]string{"brief": rec.Rel + "/briefs/2-free_plan.md", "task_id": rec.ID, "stage": stageOf(t, "free_plan").Label})) {
 		t.Fatalf("the answer brief: %v\n%s", err, out)
 	}

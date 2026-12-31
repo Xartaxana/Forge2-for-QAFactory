@@ -49,3 +49,7 @@ part_check_return
 part_check_again
 part_report_counts
 part_aim
+part_lasting
+part_acts
+part_acts_unread
+part_acts_last

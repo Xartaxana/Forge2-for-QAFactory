@@ -3,6 +3,7 @@
 package free
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -14,6 +15,7 @@ import (
 	"testing"
 
 	"factory/tools/local"
+	"factory/tools/opened"
 	"factory/tools/rows"
 	"factory/tools/testpkg"
 )
@@ -324,6 +326,66 @@ func TestSaidTextIsRedacted(t *testing.T) {
 }
 
 // Expected from: the spec of 24.12.2026 (factory blocks), sections 6 and 8 test 9.
+// Expected from: A39 spec N1 test 3 (R2, F3 to F5, G4, G7, H3, E): every brief holds every live no and yes whole, says what it cannot
+// read, shows no block for what only looks like one, and the last stage alone looks over the answers.
+func TestActsInEveryBrief(t *testing.T) {
+	t.Parallel()
+	r, s := saver(t, checked, map[string]string{})
+	know := filepath.Join(s.Work, "knowledge.yaml")
+	open := filepath.Join(s.Work, "opened.jsonl")
+	const block, unread, look = "## What the person forbade and allowed for good", "Not known in full:", "## What this request's answers changed for good"
+	all := func(has []string, lacks ...string) {
+		t.Helper()
+		for _, live := range []bool{true, false} {
+			r.live = live
+			for _, st := range r.table {
+				b, err := r.brief(st, min(st.GroupsMax, 1))
+				testpkg.Must(t, err)
+				holdsAll(t, b, has, lacks...)
+			}
+		}
+	}
+	all(nil, block, look)
+	answered(t, s, r, "never")
+	a := "answer:" + r.rec.ID + "/1"
+	write := func(events ...string) {
+		testpkg.Must(t, os.WriteFile(know, []byte(`{"version":1,"events":[`+strings.Join(events, ",")+`]}`), 0o600))
+	}
+	row := func(seq int, key, value, source, scope string) string {
+		if key == "" {
+			return fmt.Sprintf(`{"kind":"entry","seq":%d,"entry":{"id":"KN-%d","seq":%d,"text":%q,"source":%q,"by":"session","applies":"all","scope":%q}}`, seq, seq, seq, value, source, scope)
+		}
+		return fmt.Sprintf(`{"kind":"set","seq":%d,"key":%q,"value":%q,"source":%q,"by":"session","scope":%q}`, seq, key, value, source, scope)
+	}
+	write(row(1, "stand.name", "local", "found:x", "project"), row(2, "denied.look", "v1", a, "stand:unknown"), row(3, "denied.known", "v2", a, "stand:local"),
+		row(4, "allowed.z", "v3", a, "project"), row(5, "denied. stage", "v4", a, "stand:unknown"), row(6, "", "Denied.uat: v5", a, "project"))
+	all([]string{block, "v1 -- " + a, "v2 -- " + a, "v3 -- " + a, "v4 -- " + a, "v5 -- " + a}, unread)
+	for _, st := range r.table {
+		b := testpkg.Ok(r.brief(st, min(st.GroupsMax, 1)))(t)
+		if last := st.ID == "free_final"; strings.Contains(b, look) != last || last && !strings.Contains(b, "kept from your answer 1") {
+			t.Errorf("%s: the last look, want %v", st.ID, last)
+		}
+	}
+	deny := `{"glob":"c/**","branch":"` + opened.Any + `","option":"deny","task":"r-1","question":1}` + "\n"
+	for _, c := range []struct {
+		know, open string
+		named      bool
+	}{{"{broken", deny, true}, {"", deny + "{torn", true}, {"", deny + strings.Repeat(" ", 2<<20), false}} {
+		testpkg.Must(t, os.WriteFile(know, []byte(cmp.Or(c.know, `{"version":1,"events":[]}`)), 0o600))
+		testpkg.Must(t, os.WriteFile(open, []byte(c.open), 0o600))
+		all([]string{unread})
+		r.live = false
+		if b := testpkg.Ok(r.brief(r.table[0], 0))(t); c.named && !strings.Contains(b, "- files c/**") {
+			t.Errorf("a denied place outside the live mode: %s", b)
+		}
+	}
+	testpkg.Must(t, os.Remove(open))
+	write(row(1, "denied.x", "v", a, "project"), `{"kind":"stale","seq":2,"target":"KN-1","why":"w","source":"`+a+`","by":"session"}`,
+		row(3, "", "x: denied.y: z", "found:x", "project"), row(4, "", "Access of a guest to /admin: denied: a 403 page is shown", a, "project"),
+		row(5, "", "Upload types: allowed.pdf and .png", a, "project"), row(6, "", "Roles: denied.html is the page a guest sees", a, "project"))
+	all(nil, block)
+}
+
 func TestFactoryPartInEveryBrief(t *testing.T) {
 	s := fixture(t, "")
 	rec, plan := sealed(t, s)

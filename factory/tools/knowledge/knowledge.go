@@ -377,13 +377,53 @@ func live(d document) []Entry {
 		if v == nil || dead[v.ID] {
 			continue
 		}
-		row := *v
-		if d.asText[e.Seq] {
-			row.Key, row.Text = "", row.Key+": "+row.Text
-		}
-		entries = append(entries, row)
+		entries = append(entries, d.seen(*v))
 	}
 	return entries
+}
+
+// seen is row v as its readers take it: one the key table no longer permits is the note "<key>: <value>" (W-693IMT F3t).
+func (d document) seen(v Entry) Entry {
+	if d.asText[v.Seq] {
+		v.Key, v.Text = "", v.Key+": "+v.Text
+	}
+	return v
+}
+
+// Change is one write of the store that a request's answers have a part in; Source is what the write cites.
+type Change struct {
+	ID, Kept   string // the row written on such an answer and its line as Line prints it; "" when the write only ended one
+	Ended, Why string // the line of the row it ended, and the reason given
+	Hers       bool   // the ended row rested on an answer of theirs
+	Source     string
+}
+
+// Changes is what the answers of request task did to the store, in its order, whoever wrote it: each row stored on them, each row
+// ended on them, and each row resting on them that another request ended.
+func Changes(s local.Store, task string) ([]Change, error) {
+	d, err := read(s)
+	if err != nil {
+		return nil, err
+	}
+	ours := func(source string) bool { t, _, ok := Cited(source); return ok && t == task }
+	rows, out := map[string]Entry{}, []Change(nil)
+	for _, e := range d.Events {
+		c, gone := Change{Source: e.Source, Why: e.Why}, e.Target
+		if v := e.observation(); v != nil {
+			rows[v.ID] = d.seen(*v)
+			c.Source, gone = v.Source, v.Supersedes
+			if ours(v.Source) {
+				c.ID, c.Kept = v.ID, flat(rowText(s, rows[v.ID]))
+			}
+		}
+		if old, ok := rows[gone]; ok && (ours(c.Source) || ours(old.Source)) {
+			c.Ended, c.Hers = flat(rowText(s, old)), fromAnswer(old.Source)
+		}
+		if c.Kept != "" || c.Ended != "" {
+			out = append(out, c)
+		}
+	}
+	return out, nil
 }
 
 // find is the first live row that match takes.
@@ -531,9 +571,20 @@ func exact(d document, key, w string) (Entry, bool) {
 	return find(d, func(e Entry) bool { return e.Key == key && where(e) == w })
 }
 
+// answerOpen says whether source cites their answer of a request that has not ended. What cannot be read is not open.
+func answerOpen(s local.Store, source string) bool {
+	task, n, ok := Cited(source)
+	if !ok || Answers == nil {
+		return false
+	}
+	q, err := Answers(s, task, n)
+	return err == nil && q.Open
+}
+
 // answerRule: a live row that cites their answer is superseded, and staled, only by a write that cites an answer of the current
-// request (FACTORY 7: their answer > found practice; W-693IMT). The one home of the rule: the command line has no request, so it
-// never changes such a row -- a stage can call it, and nothing it does there is shown to the person (review t-10794IMT finding 2).
+// request (FACTORY 7: their answer > found practice; W-693IMT). The one home of the rule. The command line has no request, so it
+// replaces no such row; Stale alone lets it end one, named by its id, on their answer of a request that has not ended: the
+// request's prints show that end (Changes), so it is seen by the person (review t-10794IMT finding 2).
 func answerRule(s local.Store, old Entry, source string) error {
 	if task, _, ok := Cited(source); fromAnswer(old.Source) && (!ok || task != s.Request) {
 		return fmt.Errorf("%s is from the person's answer (%s) and stays: only a new answer of theirs changes it, so say it in a request; there a stage asks them and cites the new answer as the source: %s", Quoted(s, old.ID), Quoted(s, old.Source), askDoor)
@@ -775,7 +826,7 @@ func Ending(s local.Store, target, key, scope string) (old Entry, line string) {
 }
 
 // Stale ends a row, for a closing file and the command line alike: by the session, the source checked as any session row's; an id
-// needs no scope.
+// needs no scope. The command line ends a row of their answer by its id alone: a name could by now hold another word of theirs.
 func Stale(s local.Store, id, why, source, scope string) error {
 	if err := valid(s, "<id>", id, "--why", why, "--source", source); err != nil {
 		return err
@@ -783,12 +834,13 @@ func Stale(s local.Store, id, why, source, scope string) error {
 	if err := sessionSource(s, source); err != nil {
 		return err
 	}
+	open := s.Request == "" && answerOpen(s, source) // before the lock: the request's record is no part of the store
 	return save(s, func(d *document) error {
 		e, err := staleTarget(s, *d, id, Tidy(scope))
 		if err != nil {
 			return err
 		}
-		if err = answerRule(s, e, source); err != nil {
+		if err = answerRule(s, e, source); err != nil && !(open && e.ID == id) {
 			return err
 		}
 		d.Events = append(d.Events, event{Kind: "stale", Target: e.ID, Why: why, Source: placed(s.Project, source), By: "session", Seq: len(d.Events) + 1})
@@ -1141,6 +1193,37 @@ func index(s local.Store, d document) string {
 		lines = append(lines, fmt.Sprintf("- other scope %s: %d rows, not shown; name it in plan.json `scope` when this request runs there", Quoted(s, w), counts[w]))
 	}
 	return Outside(s, KnowledgeLabel, strings.Join(lines, "\n"))
+}
+
+// actRow finds a lasting no or yes in a row kept as text (an unknown place in front, a dotted name, an old package) by the whole
+// form of its label; a row with a key is told by its key.
+var actRow = regexp.MustCompile(`(?i)(?:^|: )(?:denied|allowed)\.\S.*?: |^(?:(?:stand|area) [^:]+: )?(?:denied|allowed)(?:\..*?)?: `)
+
+// ActKey says whether a key's name is of the two families that hold the person's lasting no and yes.
+func ActKey(key string) bool {
+	name, _, _ := strings.Cut(strings.ToLower(key), ".")
+	return name == "denied" || name == "allowed"
+}
+
+// Act says whether the row is the person's lasting no or yes: it rests on their answer, and its key or its label says so.
+func (e Entry) Act() bool {
+	return fromAnswer(e.Source) && (ActKey(e.Key) || e.Key == "" && actRow.MatchString(e.Text))
+}
+
+// Acts is every live row of every scope that holds the person's lasting no or yes, whole, each with the answer it rests on.
+func Acts(s local.Store) (string, error) {
+	d, err := read(s)
+	if err != nil {
+		return "", err
+	}
+	var acts []Entry
+	for _, e := range live(d) {
+		if e.Act() {
+			e.Text += " -- " + e.Source
+			acts = append(acts, e)
+		}
+	}
+	return wholeRows(s, acts), nil
 }
 
 // Rows is the text of the record's knowledge.md: every live project row whole, same order as Index; "" when there is none.
