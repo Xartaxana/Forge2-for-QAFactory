@@ -544,7 +544,7 @@ def _descend(root, rel, above, clear):
         if here in above:  # the entry met again may be a real folder under the link, so the last link is named
             chain = [*above.values(), rel]
             link = next((p for p in reversed(chain) if os.path.islink(os.path.join(root, p))), rel)
-            raise Loop("%s: a link loop: it leads back into a folder on its own path; remove the link, or name narrower paths"
+            raise Loop("%s: a link loop: it leads back into a folder on its own path; door: remove the link, or name narrower paths"
                        % link.replace(os.sep, "/"))
         if here in clear:
             return
@@ -575,7 +575,15 @@ def _there(root, path):
     if "*" not in path and "?" not in path:
         return os.path.exists(os.path.join(root, path))
     pattern = path.replace("[", "[[]")
-    no_loop(root, [pattern])
+    try:
+        no_loop(root, [pattern])
+    except Loop:  # a file met through no link is there, whatever loops beside it; only an unfound one cannot be judged
+        want = path + "/*" if path.split("/")[-1] == "**" else path  # glob: what stands before a last `**` is a folder, never the file
+        for folder, _, names in os.walk(root):
+            at = os.path.relpath(folder, root).replace(os.sep, "/")
+            if any(covers([want], name if at == "." else at + "/" + name) and os.path.isfile(os.path.join(folder, name)) for name in names):
+                return True
+        raise
     matches = glob.iglob(pattern, root_dir=root, recursive=True, include_hidden=True)
     return any(os.path.isfile(os.path.join(root, match)) for match in matches)
 
