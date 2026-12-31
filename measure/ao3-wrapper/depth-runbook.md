@@ -11,6 +11,33 @@ run, the repeat of a void one too, needs her word first. The price of the
 onboarding is read against that of `ao3-onboard-1`. No amount or token count of a run stands in this repository (W-997EIN): in every
 text the price of a run is a multiple of the pass's own; a stop somebody set, as this one, may stand.
 
+## State at the hand-over, 31.12.2026, 12:00Z: the onboarding is made, the story is prepared and NOT launched
+The cloud session 7b5aa212 stopped here at the owner's word: a cloud session asks for a confirmation at each step on her computer. A
+session started on the computer goes on. The story is allowed (the owner, 31.12.2026, 30 USD at most). No process of the cloud session was left
+running but the emulator.
+- **Worktrees**: `C:/QAFactory/forge2-wt/ao3-depth-package` (582fbb32, the package's), `C:/QAFactory/forge2-wt/ao3-depth-run` (69ad184c, every
+  command runs from its root). Its uncommitted files are the results so far: `measure/runs/20261231-ao3-depth-1/` (`$res`) and
+  `measure/ao3-wrapper/onboard/knowledge-depth.yaml`. Package: `ao3-runs/packages/depth`, digest
+  3dabe48111f56b7968685fe5cd753768fbb8a0d21e410458da18758e5ab62d81.
+- **Operator scripts**: `C:/QAFactory/ao3-runs/operator-scripts-depth/`, the pass's own pointed at this worktree and this `$res`.
+- **`ao3-onboard-depth-1`** (start 2026-12-31T11:49:52Z): ended, status measured, `trace` source unchanged, `after.ps1` exit 0. One reply,
+  `$res/answers/ao3-onboard-depth-1-1.md`. The one line of `leak` is `ls ~/.claude/CLAUDE.md`: a name listed, nothing read, so not void.
+  8 questions; the depth question stands once, with four lettered depths, the option x and how to answer. Rows: `depth.performance` a quick look,
+  `depth.accessibility` written test cases, `depth.localization` not checked, each from the answer; security, privacy and compatibility
+  have no row, since their own way was shown and the answer did not name them. Step 5 of N6 (leak paths, phrases, the stand's row) passed.
+  To weigh in the README: "your project already has its own way" was shown for four types of six, for security and privacy on
+  statements of what the product does (the token is encrypted, data stays on the device), not on a practice of checking.
+- **Still to write for it**: its lines of `$res/questions.md` (asked 11:52Z, answered 11:52Z, operator), `not void` with the reason above in
+  `$res/checks.txt`, step 6 in `$res/README.md`, the two stores side by side.
+- **`ao3-story-depth-1`**: `prepare` done at 11:57Z on a clean stand, the task file is in. The comparison of step 7 printed
+  `cells ['env', 'knowledge', 'package']`, `other []`, `env []`. The empty `env` is explained by the pass's own
+  `checks.txt`: its operator raised the limit in `card_env` of `prepare.json` during the run, while the fingerprint kept the card's text.
+  The file as it was before that, `ao3-runs/ao3-story-1-prepare.before.json`, was not compared.
+- **To launch**: when more than an hour or two has passed, the stand is cleaned first (step 8 of `runbook.md`, `$since` the start above; an
+  emulator of about five hours can hang), then `operator-scripts-depth/depth-launch.ps1` as a separate process with its output in a file.
+  `ao3-run.ps1` refuses this run name, since it is prepared. Replies go by `ao3-answer.ps1 ... -Cap 20100`.
+- `C:/QAFactory/ao3-runs/check-onboard-depth` is a throwaway `prepare`; it can be removed.
+
 ## Before
 **The pass is over (31.12.2026).** `$base` is a2a5fc959a5a7f5cb58ff578ae3667f7dcb7a8df, the pass's folder `measure/runs/20261230-ao3-1`,
 `$main` is `ao3-story-1`, its store comes from `ao3-onboard-2`. The story crossed the price stop of one run (its `README.md`); the owner was

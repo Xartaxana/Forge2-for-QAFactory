@@ -63,7 +63,7 @@ KEEP = (
 # path -> fragments that are not read, the rest of their line is: each is a stop somebody set, not the price of a run
 STOPS = {
     "measure/ao3-wrapper/depth-runbook.md": ("20 USD at most each", "`money.price` over 20 USD", "limit of the story to 30 USD",
-                                             "The price stop is 30 USD"),
+                                             "The price stop is 30 USD", "30 USD at most"),
     "measure/ao3-wrapper/runbook.md": ("`money.price` over 20 USD",),
     "measure/mybooks/seeded/runbook.md": ("cost over 20 USD", "a price over 20 USD", "The price stop is 20 USD a story"),
     "measure/mybooks/traps/runbook.md": ("over 46 USD in a phase",),
