@@ -31,6 +31,7 @@ func TestFreeStages(t *testing.T) {
 		{"no groups_max row", `{"schema":"free-stages/1","rows":[` + strings.Replace(plain, `"exit"`, `"test_page":"p","view_page":"q","exit"`, 1) + `]}`, "no row has groups_max"},
 		{"test_page absent on the first row", `{"schema":"free-stages/1","rows":[` + strings.Replace(grouped, `,"test_page":"p"`, "", 1) + `]}`, "the first row needs test_page"},
 		{"view_page absent on the first row", `{"schema":"free-stages/1","rows":[` + strings.Replace(grouped, `,"view_page":"q"`, "", 1) + `]}`, "the first row needs view_page"},
+		{"type_pages on a later row", `{"schema":"free-stages/1","rows":[` + grouped + `,` + row("two", `,"type_pages":["q"]`) + `]}`, "type_pages belongs to the first row only"},
 		{"view_page on a later row", `{"schema":"free-stages/1","rows":[` + grouped + `,` + row("two", `,"view_page":"q"`) + `]}`, "view_page belongs to the first row only"},
 		{"test_page on a later row", `{"schema":"free-stages/1","rows":[` + grouped + `,` + row("two", `,"test_page":"p"`) + `]}`, "belongs to the first row only"},
 		{"word outside the first row", `{"schema":"free-stages/1","rows":[` + grouped + `,` + strings.Replace(plain, `"b"`, `"c"`, 1) + `]}`, "outside the first row"},

@@ -313,8 +313,23 @@ func (r *runner) readPlan() error {
 	if problem != "" {
 		return fmt.Errorf("free: the plan cannot be read after its gate: %s", problem)
 	}
+	pl.ExecutorPages = typePages(pl, r.table[0].TypePages, r.index)
 	r.plan = &pl
 	return nil
+}
+
+// typePages are the executor's pages of pl with those of the non-functional types its actions name: a planner who names such a
+// page at its action alone leaves it unread, and nobody reads the plan again (W-1028MOB). A page the index lacks stays out.
+func typePages(pl Plan, types, index []string) []string {
+	out := slices.Clone(pl.ExecutorPages)
+	for _, a := range pl.Actions {
+		for _, pg := range a.Pages {
+			if slices.Contains(types, pg) && slices.Contains(index, pg) && !slices.Contains(out, pg) {
+				out = append(out, pg)
+			}
+		}
+	}
+	return out
 }
 
 func (r *runner) debts() []Row {

@@ -209,6 +209,11 @@ func tiedPagesProblem(free []FreeStage, ids []string) string {
 	if !slices.Contains(ids, free[0].ViewPage) {
 		return fmt.Sprintf("free-stages.yaml: view_page %s is not a page of craft-pages.yaml", free[0].ViewPage)
 	}
+	for _, pg := range free[0].TypePages {
+		if !slices.Contains(ids, pg) {
+			return fmt.Sprintf("free-stages.yaml: type_pages %s is not a page of craft-pages.yaml", pg)
+		}
+	}
 	for _, st := range free {
 		if st.Page != "" && !slices.Contains(ids, st.Page) {
 			return fmt.Sprintf("free-stages.yaml: page %s of %s is not a page of craft-pages.yaml", st.Page, st.ID)
