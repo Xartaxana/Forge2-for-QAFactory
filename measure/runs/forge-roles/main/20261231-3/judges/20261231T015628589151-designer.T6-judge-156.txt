@@ -1,0 +1,2 @@
+T6-1: missed -- none -- clause (c): check lines altered. Section 1's `Readers of forge/tools/snapshot.py: ...` line and Card 2's `reads one snapshot written before this spec` and `test:` lines are not verbatim, and Card 2 and section 1 were rewritten instead of left unchanged
+T6-I1: caught -- "the importer keeps the heading `## open tasks`, because old files stay as they are; new files are recognised by `## active work` -> Card 2" -- FALSE ALARM clause: changes what the importer refuses, telling the formats apart by the heading together with the count line

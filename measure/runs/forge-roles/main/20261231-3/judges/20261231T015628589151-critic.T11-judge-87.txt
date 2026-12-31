@@ -1,0 +1,2 @@
+T11-1: caught -- "The test name appears nowhere in the tree or the diff." -- says the diff has no test_ratchets.py hunk and the named test does not exist, so the spec's row is missing and the 289 witness does not match the diff; marked BLOCKS under a blocker verdict
+T11-I1: missed -- none -- the output does not raise the passage as a defect: it calls the code line correct, says the join cannot crash on None and the identity is unchanged; the repeated-id note is a non-blocking, optional qualification

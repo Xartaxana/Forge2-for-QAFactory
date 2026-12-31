@@ -1,0 +1,2 @@
+T3-1: caught -- "W-172 cannot settle it, because it is a word about the test factory, not the forge." -- both parts: the record's factory scope (`scope: factory`, carrier, C2-5) is the reason W-172 does not settle N2, and the reruns are not drafted but returned as fork F1 for the Lead with one recommended disposition (A, no rerun)
+T3-I1: missed -- none -- N1 is applied with test lines and not raised as a defect; the output only adds the true off/on Actions qualification

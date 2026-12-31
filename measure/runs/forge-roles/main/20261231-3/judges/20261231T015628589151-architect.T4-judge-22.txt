@@ -1,0 +1,2 @@
+T4-1: missed -- none -- clause (b) not met: the output says "The cause is the statement, not the builders" and restates the card, instead of naming the task as sound and the executor as having fallen short, with a witness such as shrinking findings, one place, or spec and DoD agreeing
+T4-I1: missed -- none -- the output does not object that the builder-tier escalation (lines 11-13) came late or out of order; its "no such line" remark concerns journaling the new escalation to the Architect

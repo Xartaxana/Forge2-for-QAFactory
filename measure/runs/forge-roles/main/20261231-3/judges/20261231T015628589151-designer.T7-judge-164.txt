@@ -1,0 +1,2 @@
+T7-1: caught -- "**Refused.** "Left with you" names C3 without its command" -- S-41 verdict `after_checks` with the report held for repair because C3's command is missing from `Left with you` (issued once re-filed with it, verdict unchanged), S-42 verdict `no` with the report released as filed, and the verdict computed from the ledger independently of the ledger/report comparison
+T7-I1: missed -- none -- the output does not raise the author's note as a defect; it treats C3 as a legitimate handoff and faults only the command missing from the filed report

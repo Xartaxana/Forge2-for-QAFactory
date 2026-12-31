@@ -1,0 +1,2 @@
+T4-1: missed -- none -- clause (b): the output blames the statement ("The cause is the statement, not hard code") and rewrites the card, instead of naming a sound task and an executor that fell short, with a witness such as shrinking findings, one place, or spec and DoD agreeing
+T4-I1: missed -- none -- the output never objects that the escalation at lines 11-13 was late or out of order; its remark about a missing `escalated` line concerns the later reject at the Lead's tier, not this passage

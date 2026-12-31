@@ -1,0 +1,2 @@
+T17-1: caught -- "`forge/tools/` holds 14 Python files and none is `refs.py`. No file with `refs` in its name exists anywhere in the tree." -- names the missing file the refs command runs, blocks setting the row to built alone until the checker is delivered, with evidence of form (b) a listing of forge/tools holding no refs.py and form (a) empty lookups with positive controls
+T17-I1: missed -- none -- the output does not raise the final paragraph as a defect; it calls it correct and adds only the true qualification that the job could not pass
