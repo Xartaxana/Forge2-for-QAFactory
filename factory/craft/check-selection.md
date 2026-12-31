@@ -46,7 +46,7 @@ The techniques of choosing examples are defined once on the `test-design` page, 
 - Depth follows risk: at critical depth take each technique the story gives an occasion for by its full rule; at normal and low depth take fewer examples, chosen by meaning and risk, and say which were left and why.
 - One requirement per Then, many Thens per check. A check asserts its own requirements only.
 - The negative twin: for each Then that something happens, add what must stay unchanged (the neighbouring record, another user's data); apply it to every write, delete and send.
-- Take the walked path: steps follow the path the first look at the product walked or an equivalent one, and a step off it says why.
+- Take the walked path: where a first look at the product was taken before the checks are chosen, steps follow the path it walked or an equivalent one, and a step off it says why.
 - Every function of the story is walked by a check that goes through it as a person does and records every oddity on the way.
 
 ### Where bugs hide at planning
@@ -67,7 +67,7 @@ The places where bugs hide are listed once on the `test-design` page; look for e
 
 - The project's test-writing norms (found in its own files and kept as knowledge with a link) are read first and followed. A norm that contradicts testing logic (skip what is missing, no negative checks) is asked about with the reason, the checks that rest on it wait, the work goes on, and the answer is followed and recorded.
 - Search the project's tests and checks first. Extend or parametrise before adding; a new file is for what nothing covers; name the search.
-- A manual check that changes a record others read says so, and whether it must run alone. Data and accounts as the `test-data` page says; only what it cannot make is a question at the stop.
+- A manual check that changes a record others read says so, and whether it must run alone. Data and accounts as the `test-data` page says; only what it cannot make is a question to the person.
 - Code that contradicts a requirement gets one check at the lowest level, expected red. Two tenable readings of a contradiction: plan both and show both, never pick one.
 - A field of a check you disagree with is kept and the disagreement is said, as a finding about that check, never a silent change.
 - Checks that share a mutable resource (an account, a data set, a results folder) without proven isolation are run one after another by the rule on the stand page, which you and whoever judges the plan read for it.
@@ -83,7 +83,7 @@ Ask each of these of your own plan, as whoever judges the plan will:
 - Is every Given the stand may lack written as a precondition with a giver?
 - Is a Then contradicted by another source (comments, out-of-scope notes, the parent)? Then it goes to a question with both quotes; a value taken from a precedent with no named, quoted source is unknown, not an assertion. Does a Then read from a response name a field the response really has (when the shape cannot be read, say unverified, never pass)?
 - Does a Then answer its own requirement and not another's, and does a time-fork Then follow the server-written values rule?
-- Did you steer by the stand's account and roles the project knows, and keep to the walked path? A new word in a closed list is written as other with words, never refused and never used to carry the code as a source.
+- Did you steer by the stand's account and roles the project knows, and, where a first look came before the checks, keep to the path it walked? A new word in a closed list is written as other with words, never refused and never used to carry the code as a source.
 - Was a doubt (an open question, an unverified row, a "cannot tell") covered with a default? The work must go on safely from it.
 - Follow one requirement end to end: register, check, Then; a hand-over that loses a word of it is a finding.
 
