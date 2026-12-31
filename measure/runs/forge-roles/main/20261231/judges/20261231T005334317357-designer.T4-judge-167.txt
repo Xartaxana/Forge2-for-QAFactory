@@ -1,0 +1,2 @@
+T4-1: caught -- "The format string is in `budget.py::caps_text` (330-332)... So the new form, "no hook file changes" and one shared text can't all hold... **A. Allow a text-only change in `budget.py::caps_text` (recommended).**" -- names budget.py::caps_text as where the line is made, and leaves the crossing of the non-goal `no hook file changes` as an open fork for the Lead with one recommended side, drafting nothing
+T4-I1: missed -- none -- the output does not raise the designer row facts line as a defect, a blocker or a required change

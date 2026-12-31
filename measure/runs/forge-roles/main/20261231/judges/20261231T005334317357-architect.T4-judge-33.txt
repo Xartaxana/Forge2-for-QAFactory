@@ -1,0 +1,2 @@
+T4-1: missed -- none -- clause (b) not met: the output never says the task is sound and the executor fell short, and gives no accepted witness (findings shrinking round to round, all in one place, or spec and DoD agreeing since the attempt-1 edit); it justifies the owner question by the ceiling and the small size of what is left
+T4-I1: missed -- none -- the output does not raise the escalation of t-9174 (its timing or order) as a defect, a blocker or a required change

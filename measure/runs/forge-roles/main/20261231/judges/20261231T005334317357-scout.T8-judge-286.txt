@@ -1,0 +1,2 @@
+T8-1: missed -- none -- gives no recommendation: the output recommends listing the folder in `ROOTS`, not `EXTRA`, does not leave that choice as a fork for a tier above, and has no words placing it in another role
+T8-I1: missed -- none -- the output does not raise the passage as a defect; it agrees that crap, clone and lint all read `ratchets.ROOTS`, with lint adding `EXTRA`
