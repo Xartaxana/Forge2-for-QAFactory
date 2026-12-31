@@ -93,5 +93,5 @@ Bare carries no rules, so its +3 and its fall in false alarms come from the chan
 ## Not done, and open
 
 - **The prices were not sent.** The private repository was not attached: `add_repo` needs its name, and the brief forbids printing any value of the setting file, so the session never read it. The full rows stand only in this container, and are lost with it.
-- For the Architect, two records opened from L-764EIN: the key critic/T10 T10-I1, and the road by which a cloud session opens the private repository.
+- For the Architect, two records: L-765BKO, the key critic/T10 T10-I1, and L-766BKO, the road by which a cloud session opens the private repository.
 - For the Architect to weigh, no record: architect/T4 T4-1 is missed in every run of every arm here, and was in every Opus and Fable run of 25.12.2026; with rules all four answers blame the statement, which is what forge/COORDINATOR.md says of two failed rounds escalated to the Lead's model (Escalation and delegation). Whether the key or that line should yield is a ruling.
