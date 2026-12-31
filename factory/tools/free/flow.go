@@ -85,7 +85,9 @@ func (r *runner) storyPlan(flow string) error {
 	r.noPlan, r.plan = true, &Plan{Route: flow, TestsProduct: true, Targets: storyTargets(d), TargetsSet: true}
 	// no planner of a flow names a scope before its first step, so every step is handed the rows of each stand and area, each with
 	// its scope in front; an unreadable store is told in the brief's own knowledge slot
-	r.plan.Scope, _ = knowledge.Scopes(r.s)
+	if scopes, err := knowledge.Scopes(r.s); err == nil {
+		r.plan.Scope = scopes
+	}
 	for _, st := range r.table {
 		if st.Checkers == nil {
 			r.plan.ExecutorPages = withPages(r.plan.ExecutorPages, r.parts(st, 0))

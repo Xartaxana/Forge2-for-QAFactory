@@ -100,7 +100,7 @@ If a listed page file cannot be read, the start is refused with a message that b
 |---|---|
 | planning | the path of `index.md` and of the pages, to open when the agent needs one; no page text |
 | getting to know the project | the onboarding page, whole |
-| doing the work | the pages the plan sets aside for this step, whole; the other pages of its actions by path |
+| doing the work | the pages the plan sets aside for this step and the page of each non-functional type its actions name, whole; the other pages of its actions by path |
 | checking | the pages of one checker, whole, one page at a time |
 | the final answer | no page whole; where its instructions rest on a page, they name its path |
 
