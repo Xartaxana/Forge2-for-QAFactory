@@ -268,11 +268,11 @@ func goOn(s local.Store, id string) {
 func openedNote(s local.Store, out io.Writer) error {
 	list, skipped, err := opened.Read(s)
 	if err != nil {
-		_, err = fmt.Fprintf(out, "%s is not read (%v); it allows no change\n", opened.File, err)
+		_, err = fmt.Fprintf(out, "%s is not read (%v); it allows no change, and until it can be read a request's end asks about files in the places for results too\n", opened.File, err)
 		return err
 	}
 	if skipped > 0 {
-		if _, err := fmt.Fprintf(out, "%s: %d unreadable line(s) ignored; they allow no change\n", opened.File, skipped); err != nil {
+		if _, err := fmt.Fprintf(out, "%s: %d unreadable line(s) ignored; they allow no change, and one may hold a refusal: until you mend or delete them, a request's end asks about files in allowed places and in places for results too\n", opened.File, skipped); err != nil {
 			return err
 		}
 	}

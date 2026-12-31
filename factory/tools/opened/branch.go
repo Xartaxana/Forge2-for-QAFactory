@@ -14,7 +14,7 @@ import (
 	"unicode/utf8"
 )
 
-// None is a place with no repository; Unknown one whose branch cannot be read (it matches no row). Git refuses a colon in a ref
+// None is a place with no repository; Unknown one whose branch cannot be read (no allow stands on it, a deny does). Git refuses a colon in a ref
 // name, so none of these can be a branch; a person is shown the words of the ban_question row, never these. Any is a row's
 // branch only: a place answered at onboarding stands on every branch (W-711IMT).
 const (

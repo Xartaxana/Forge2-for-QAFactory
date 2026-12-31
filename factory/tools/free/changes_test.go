@@ -387,7 +387,7 @@ func TestOutputsAreNotAsked(t *testing.T) {
 			t.Errorf("status after %s: %v\n%s", c.kind, err, out)
 		}
 	}
-	const allow, cut = `{"glob":"closed/**","branch":"*","option":"allow","question":1}` + "\n", `{"glob":"closed/**","branch":"*","option":"deny",`
+	const allow, cut = `{"glob":"closed/**","branch":":any","option":"allow","question":1}` + "\n", `{"glob":"closed/**","branch":"*","option":"deny",`
 	for name, text := range map[string]string{"cut": cut, "over the bound": strings.Repeat(" ", opened.Max+1), "allow before the cut": allow + cut} {
 		testpkg.Must(t, os.WriteFile(filepath.Join(r.s.Work, opened.File), []byte(text), 0o600))
 		left, made, _, _, err = exitChanges(r.s, r.rec, asked, row, "x")
