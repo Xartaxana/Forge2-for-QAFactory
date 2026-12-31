@@ -9,3 +9,4 @@
 {"ts": "2026-12-31T00:34:44Z", "task": "t-11785BBI", "event": "return", "by": "lead", "note": "critic: fit_with_fixes, four fixes, none stops the change; file forge/specs/reviews/20261231-craft-pages-old-road-review.md"}
 {"ts": "2026-12-31T00:34:45Z", "task": "t-11785BBI", "event": "accept", "by": "lead", "note": "the verdict taken; fixes checked by Lead: forge/specs/reviews/20261231-craft-pages-old-road-review.md, border 0; spot check: the first look stands in story_test, after both stops (free-stages.yaml)"}
 {"ts": "2026-12-31T00:35:49Z", "task": "", "event": "session_end", "by": "lead", "note": "unseen: nothing; retro logs/retro/1e8dce8b-ce53-5cd7-ab38-0d56b88530af.md; pull request 457 waits for the owner's word, after release 2.0.0"}
+{"ts": "2026-12-31T00:37:17Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 302511 of 300000"}
