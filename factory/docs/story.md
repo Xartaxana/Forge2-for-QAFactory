@@ -86,7 +86,7 @@ The gates hold the record to form and not to meaning. After the sources the step
 
 The check plan records a place for each of the six, or why there is none. Its brief gives this order: the place you or your request give, else the one the project's own practice gives, else `results/` in the request's folder. Cases take the project's form; with none, one Markdown file of cases with steps. Where nobody gives the requirements a place, they get a file of their own beside the report, unless you ask for one file: the report says by targets what was checked, and names that file.
 
-Where you, or what the project knows of your word, want screens, answers and logs in another place than the request's folder, the plan records one more row, `evidence`, with a folder for these alone, never one that holds product code; the tester adds it when the plan has none. New and changed files there are not asked about; a deleted one is. With no such wish the evidence stays in the request's folder.
+Where you, or what the project knows of your word, want screens, answers and logs in another place than the request's folder, the plan records one more row, `evidence`, with a folder for these alone, never one that holds product code; the tester adds it when the plan has none. New and changed files there are not asked about; a deleted one is, as is one in a place where you answered `deny`. With no such wish the evidence stays in the request's folder.
 
 The report's author gets from the program the number of requirements added after the first list you agreed to, or were shown once corrected, with the question it is counted from. The words of the report are not read by the program.
 
