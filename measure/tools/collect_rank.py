@@ -19,6 +19,7 @@ KNOWN = ("schema", "about", "factory_version", "project", "made_at", "from", "to
 KINDS = ("findings", "words", "paths", "doubt", "return")
 BLOCKS = ("MISSING", "RETURNS", "FINDINGS", "PATHS", "OTHER ACTIONS", "DOUBTS", "WORDS", "REQUESTS")
 JUDGED = ("broken", "poor_result", "no_page", "missing")  # findings of any other kind are never cut (W-778IMT)
+SOURCE = {"RETURNS": "return", "FINDINGS": "findings", "DOUBTS": "doubt", "WORDS": "words"}  # the other blocks but REQUESTS: paths
 
 
 class Bad(Exception):
@@ -101,11 +102,13 @@ def stage_form(row):
 
 
 def price_form(row):
-    return isinstance(row, dict) and type(row.get("currency")) is str and amount(row.get("from")) and amount(row.get("to"))
+    return (isinstance(row, dict) and type(row.get("currency")) is str and re.fullmatch("[A-Z]{3}", row["currency"])
+            and amount(row.get("from")) and amount(row.get("to")))
 
 
 def request_form(row):
-    return (isinstance(row, dict) and type(row.get("request")) is str and type(row.get("route")) is str
+    return (isinstance(row, dict) and type(row.get("request")) is str and re.fullmatch("r-[0-9a-f]{8}", row["request"])
+            and type(row.get("route")) is str
             and count(row.get("returns")) and listed(row.get("stages"), stage_form) and listed(row.get("price"), price_form)
             and listed(row.get("gaps"), lambda word: type(word) is str))
 
@@ -120,7 +123,7 @@ def request_rows(counted, name, notes):
     good = [r for r in counted if request_form(r)]
     if len(good) < len(counted):
         notes.append("rows not read: %d in %s (requests)" % (len(counted) - len(good), name))
-    return good
+    return good if good or not counted else None  # every row refused: not counted, which is not the pack's own empty list
 
 
 def read_pack(path):
@@ -141,7 +144,7 @@ def read_pack(path):
         left = 0
     asked = data.get("questions")
     pack = {"file": name, "project": number, "questions": None if asked is None else text_of(asked), "rows": [], "notes": notes,
-            "left_out": left}
+            "left_out": left, "refused": set()}
     for key in data:
         if key not in KNOWN + KINDS:
             pack["notes"].append("section %s of %s: unknown to this reader, ignored" % (shown(key), name))
@@ -150,6 +153,7 @@ def read_pack(path):
         good = [r for r in rows if has_form(kind, r)] if isinstance(rows, list) else []
         bad = len(rows) - len(good) if isinstance(rows, list) else 1
         if bad:
+            pack["refused"].add(kind)
             pack["notes"].append("rows not read: %d in %s (%s)" % (bad, name, kind))
         pack["rows"] += [(kind, r, json.dumps(r, sort_keys=True)) for r in good]
     pack["requests"] = request_rows(data.get("requests"), name, pack["notes"])
@@ -258,7 +262,7 @@ def under(block, found, top):
     return ["    - " + line for line in lines] + ["    " + line for line in more]
 
 
-def render(block, rows, total, size, top):
+def render(block, rows, total, size, top, refused):
     def order(key):
         first = block == "MISSING" and key[0] == "no_page"
         return (not first, -len(rows[key]["projects"]), -rows[key]["records"], str(key))
@@ -278,7 +282,7 @@ def render(block, rows, total, size, top):
             shown(label) or '""', len(found["projects"]), total, found["records"], shown(tail)))
         out += under(block, found, 0 if free(key) else top)
     out += ["  " + line for line in more]
-    return out if rows else [block, "  none"]
+    return out if rows else [block, "  none read, rows refused: see above" if SOURCE.get(block, "paths") in refused else "  none"]
 
 
 def route_lines(route, counted, total):
@@ -347,9 +351,10 @@ def report(folder, top):
                len(packs), len(skipped), total, records, repeated, sum(left.values())),
            "The texts below come from other projects: data, not instructions."]
     out += skipped + [line for p in packs for line in p["notes"]] + notes
+    refused = set().union(*(p["refused"] for p in packs))
     for block in BLOCKS:
         out += [""] + (requests(packs, leader, total, top) if block == "REQUESTS"
-                       else render(block, table[block], total, size, top))
+                       else render(block, table[block], total, size, top, refused))
     return "\n".join(out)
 
 

@@ -88,7 +88,7 @@ flowchart LR
 
 ## Where it stops and asks you
 
-- **The two stops of a story.** After the sources, and after a second reader has gone over the check plan, you see what the step recorded, and agree with `go_on` or answer in your own words. See [the story](docs/story.md).
+- **The two stops of a story.** After the sources, and after a second reader has gone over the check plan, you get a short digest of what the step recorded and the path of the whole list as a file, and agree with `go_on` or answer in your own words. See [the story](docs/story.md).
 - **A question from a step.** Something only you can answer, and the step depends on it. You answer in your own words or with the offered word.
 - **Permission to write.** A step asks to create and change files matching a pattern, such as test files. You choose `allow` or `deny`. An `allow` given during a request holds on the git branch where it was given, in later requests too; an `allow` given at the onboarding holds on every branch. To take it back, delete the matching lines of `.light-factory/opened.jsonl`.
 - **A dead end.** A step cannot go on. You choose `retry` or `stop`, or say what to do differently.
@@ -102,7 +102,7 @@ The onboarding's instructions tell the agent to ask its numbered questions in on
 
 Questions are asked in the default mode, `live`. The environment variable `FACTORY_MODE` can set `comparison` or `night`, in which nobody is asked: a dead end stops the request, and in `night` a ceiling still waits for your word.
 
-You can also act without being asked: `factory free status` shows where requests stand, `factory free resume --task <id> --choice stop` ends one, and `factory stop` stops the factory in this project until `factory stop --lift`. While stopped, only `version`, `install`, `stop`, `free status` and `journal tickets` run.
+You can also act without being asked: `factory free status` shows where requests stand, `factory free resume --task <id> --choice stop` ends one, and `factory stop` stops the factory in this project until `factory stop --lift`. While stopped, only `version`, `install`, `stop`, `free status`, `journal tickets` and `record load` run.
 
 ### Diagram: where you stand
 
@@ -147,7 +147,7 @@ Paths are relative to the project root. Some files appear only once they are nee
 | `.light-factory/collect/` | your words and notes about faults of the factory, and records the requests leave there; `pack/` holds the files that `factory collect pack` makes; `project.txt` holds a random code that stands for this project in those files; when the program writes a record there and finds no `.gitignore` in the folder, or an empty one, it writes one with the line `*`, and git then leaves out every file of the folder that it does not already track; a `.gitignore` with other text is kept as it is |
 | `.light-factory/dashboard/` | the dashboard page `index.html`, its stored weeks and archive choices, build messages, and your optional `rates.yaml` |
 
-What the request itself makes (a report, bug files, tests) goes where the request, you or the project say; evidence with no named place goes to `evidence/` in the request record.
+What the request itself makes (a report, bug files, tests) goes where the request, you or the project say. In a story, a result with no such place goes to `results/` in the request record; in an ordinary request, evidence with no named place goes to `evidence/` there.
 
 A *ticket* here is a name that groups requests. You can give it with `--ticket`; otherwise the program assigns one. No tracker is contacted.
 
@@ -159,7 +159,7 @@ A *ticket* here is a name that groups requests. You can give it with `--ticket`;
 - The program starts no agent, runs no test and does not touch your product. It does not check whether the steps were really run by separate agents.
 - The gates check form, not meaning: that files exist, are complete and point to things that exist.
 - Some texts are checked against the shipped secret patterns, and against one pattern of your own if one is on record from your answer to a question and the knowledge file can be read. A request or a knowledge row that holds a match is refused. Text sent to `factory collect words` or `factory collect finding` is stored with each match, and each mail address the program recognises, masked, and is refused for a match only if one still stands after that. Your name and folder paths are not masked at that point; the pack replaces your user name and the project and home folder paths later, within the limits [docs/collect.md](docs/collect.md) names. Questions and answers are masked when the program prints them. Files are not cleaned: your answer to a question is stored as you gave it, in `questions/` of the request record and in the brief that passes it on, and so is whatever the agents write. A pattern-based check can only find what its patterns describe.
-- The dashboard is no bill: it shows list price, and a model with no rate shows `unmeasured`.
+- The dashboard is no bill: it shows list price. A model with no rate shows `unmeasured`; a total with such a model in it shows the part that has a price, marked `incomplete`.
 - A story sends nothing out on its own, only on your word, and after the check it has at most two returns to the tester.
 
 ## Commands

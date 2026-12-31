@@ -24,7 +24,7 @@ PARTIAL REPORT. All 243 node rows were counted. Only 40 rows were read whole: co
 | q3H-3 | H | Conductor retelling changed the person's words in the summary at the gate | plans/piles/conductor/batch-5-vhodyashchie-3.md:24 | found | — | C5-9 | t9 |
 | q3H-4 | H | Question text named a script or gave no price and no consequence per option ("What should happen?") | plans/piles/conductor/batch-1-p22-seams.md:54 | found | — | C1-1,C1-2,C5-2,C3-16 | t7,t9 |
 | q3H-5 | H | Conductor/story ran into a question the person cannot answer: S1 attachments question asked about files of the same ticket 55 s later | plans/piles/conductor/batch-5-vhodyashchie-3.md:25 | found | — | C5-10 | t9 |
-| q3C-1 | C | Rework dispatch for a second finding of the same plan line cost 39K tokens | plans/piles/driver-controller/batch-1-controller-seams.md:59 | found | — | DC1-18 | t14 |
+| q3C-1 | C | Rework dispatch for a second finding of the same plan line cost [private] tokens | plans/piles/driver-controller/batch-1-controller-seams.md:59 | found | — | DC1-18 | t14 |
 | q3C-2 | C | Loop `report_check -> rebuild_report` called the retro analyst 7 times ([price figure], about 38 min) | plans/piles/driver-controller/batch-1-controller-seams.md:64 | found | — | DC1-23 | t14 |
 | q3C-3 | C | S5 window cycle cost 25 minutes of management; dashboard refresh 2.4 s per commit; `--resume` 1.95x | plans/piles/driver-controller/batch-1-controller-seams.md:50 | found | — | DC1-9,SC2-46,SC5-14 | t14,t11 |
 | q3C-4 | C | Conductor assembled routine moves by hand: 19 of 165 Bash calls; 22 form refusals per run (about 10 min) | plans/piles/driver-hosts/batch-1-driver-hosts-sources.md:46 | found | — | SC5-11,SC5-8 | t11,t12 |

@@ -53,7 +53,7 @@ A and B were tried together on a copy: every variant above refuses by name, `ans
 
 End to end, `recount` with a reader lacking `message_use` prints `refused: ...` and returns 2.
 
-**Prices.** The rows of `money.py` (the note's and the extra ones): the outputs of both commits differ only in the two session rows; `not as wanted` 2 before, 0 now. Real transcripts, equal in total, per file and in token sums: the first review's frozen copy (17 files, 278 calls, 34.7828318 USD) and today's (23 files, 364 calls, 43.5334533 USD); `why` is None.
+**Prices.** The rows of `money.py` (the note's and the extra ones): the outputs of both commits differ only in the two session rows; `not as wanted` 2 before, 0 now. Real transcripts, equal in total, per file and in token sums: the first review's frozen copy (17 files, 278 calls, [private] USD) and today's (23 files, 364 calls, [private] USD); `why` is None.
 
 ## Verdict lines
 

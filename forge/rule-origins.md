@@ -213,7 +213,7 @@ carry: FR-2008, FR-2009, FR-2010, FR-2018, FR-2055, FR-2072, FR-2017, FR-2011, F
 carry: FR-254
 rows: fp:A16
 - "The old repository is frozen" (case: owner, "v novyj", old rule 254)
-- "A release copy equals the" (case: B-215 of the old plans/BACKLOG.md, 30.09.2026)
+- "A release copy equals the" (case: B-215 of the old plans/BACKLOG.md, 30.09.2026: a critic found that a copy over the release would keep the split-away test_story_run.py, which would time out in its selftest)
 
 ## forge/COORDINATOR.md::Dispatch form
 
@@ -249,9 +249,9 @@ rows: fr:A3, fr:A2, fr:A27
 
 ## forge/CLOUD.md::Before the start
 
-- "For Lead-class work name the" (case: L-696CWD; pull requests 317, 318 and 332)
+- "For Lead-class work name the" (case: L-696CWD; pull requests 317, 318 and 332; W-995EIN)
 - "A cloud session sees only" (case: L-700VTL, L-684YTF)
-- "The app refused a cloud" (case: retro 2cf7c849; W-811CWD)
+- "The app refused a cloud" (case: retro 2cf7c849; W-811CWD; W-998EIN)
 
 ## forge/CLOUD.md::Role and acceptance
 
@@ -464,6 +464,10 @@ carry: FS-145, FS-146
 
 carry: FS-149
 
+## .claude/skills/session-handoff/SKILL.md::3. What only this chat knows
+
+- "Every note this session saved" (case: W-995EIN)
+
 ## .claude/skills/session-handoff/SKILL.md::4. Size and the boot chain
 
 - "Every file forge/BOOT.md and the" (case: B13)
@@ -551,6 +555,7 @@ carry: FS-48, FS-204
 - "K24" (case: forge/specs/recon/20261226-product-docs-recon.md F2; forge/specs/recon/20261227-docs-first-pass-notes.md; its numbers and its phase 4: forge/specs/20261226-product-docs-plan.md)
 - "K26" (case: W-880CWD; owner 27.12.2026)
 - "K27" (case: L-709CWD; ruling of the Architect 28.12.2026)
+- "K28" (case: W-998EIN; W-997EIN)
 - "PR1" (case: W-574MQX, W-575MQX, W-576MQX, W-579MQX)
 
 ## Tools

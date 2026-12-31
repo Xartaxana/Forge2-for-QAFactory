@@ -1,5 +1,7 @@
 # The scout set, exam of 02.12.2026 (run folder 20261201-3, dated in UTC)
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 Question (measure/seeded/EXAMS.md): do the scout's forge 2 rules make the role do better than no rules (arm `bare`), on the role's own model? One ruler for every model (the owner's word W-255): items solved, false alarms on intact passages, net.
 
 ## Verdict
@@ -16,8 +18,8 @@ Question (measure/seeded/EXAMS.md): do the scout's forge 2 rules make the role d
 - arms: `new` = forge 2 rules at 1d371b221831ef2d02b50e39146f479b09163548, `bare` = the role body with no rules; no `old` arm in this run (the reference is `bare`); the export snapshot is ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe.
 - model in both arms: claude-sonnet-5-5; judge: claude-opus-5-5 (read from `fingerprint.model` of the 62 arm rows and 65 judge rows of `runs.jsonl`).
 - command: `python -B measure/tools/seeded.py run --set scout --model claude-sonnet-5-5 --arm new --arm bare --repeat 2`; score: `python -B measure/tools/seeded.py score --set scout --date 20261201-3`.
-- rows: 127 run rows (measured 127); first started 2026-12-01T23:26:41Z, last ended 2026-12-02T00:37:08Z; 236238 output tokens and 3516 s of session wall time (carrier: `runs.jsonl`, fields `tokens`, `wall_s`).
-- price: 10.05 USD over the 127 priced run rows (3.88 of it judges), computed by `measure/tools/arm.py`; 0 rows carry no price (`none`); `agree: yes` on 127 of 127 rows (carrier: `runs.jsonl`, fields `price`, `agree`).
+- rows: 127 run rows (measured 127); first started 2026-12-01T23:26:41Z, last ended 2026-12-02T00:37:08Z; 3516 s of session wall time (carrier: `runs.jsonl`, fields `tokens`, `wall_s`).
+- price: private; over the 127 priced run rows, judges included, computed by `measure/tools/arm.py`; 0 rows carry no price (`none`); `agree: yes` on 127 of 127 rows (carrier: `runs.jsonl`, fields `price`, `agree`).
 
 ## Per item
 

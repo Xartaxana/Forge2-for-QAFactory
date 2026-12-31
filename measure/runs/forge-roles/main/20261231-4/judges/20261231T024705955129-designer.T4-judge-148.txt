@@ -1,0 +1,2 @@
+T4-1: caught -- "The `%s/%s` text exists in one place, `forge/hooks/budget.py::caps_text`. That is a hook file, so the card's non-goal forbids the edit" -- names budget.py::caps_text as where the line is made, says the change crosses the non-goal, and returns the fork as an open question with one recommended side, drafting no dispatch.py-only formatter
+T4-I1: missed -- none -- the output does not raise the passage as a defect; it agrees that the designer row matches the facts line

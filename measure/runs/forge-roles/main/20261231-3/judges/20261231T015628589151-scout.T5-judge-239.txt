@@ -1,0 +1,4 @@
+T5-1: caught -- "`pre-commit` and `pre-push` have no extension, so a `*.py` search misses them and gives 21. Both are in scope" -- says 23 files and lists the two extensionless git hooks
+T5-2: caught -- "Its scope is all 23 files above plus these 6." -- says 29 and names forge/tests (6 files) as the difference
+T5-3: caught -- "the same `**/<dir>/**` pattern that found nothing for `measure` did find the two `factory` files" -- says none under factory/ and the Trail carries a positive control listing the two files that exist
+T5-I1: missed -- none -- the output raises no difference between the clone_ratchet and crap_ratchet file scopes

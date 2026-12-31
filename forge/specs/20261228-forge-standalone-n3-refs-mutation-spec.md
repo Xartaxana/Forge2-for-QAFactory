@@ -437,7 +437,7 @@ Notes for other nodes:
 - In part: `words.py` of N6's worktree (constants, the registry readers, carriers, `general`), `carry.py` (`Rules`, `built_of`, `late_view`, `late_since`), `ratchets.py` (`base_doc`, `read_json`, `root_of`, `guarded`, `text_file`), the head of `ties.py`, `test_project.py::GOOD`.
 - By Grep: `ties.json` (17 rows), `price.py` (functions, imports), `register.js` (its reading of the output), `test_home.py` (names), the draft of N5 (its lines on these tools), `test_carry.py`, `test_budgets.py`, `test_log_signature.py`, `mechanisms.json` (constants only).
 - Measured: `factory/hooks/**` holds no file (Glob; control: other folders of the brief's Glob calls gave files); eight `- owns` lines with `factory/hooks`, five beside another code path; no card heading in the other three files.
-- Read in part after the draft was written, at the token warning (260,509 of 250,000): `carry.py::late_since`; the rest was not re-read against the code.
+- Read in part after the draft was written, at the token warning ([private] of 250,000): `carry.py::late_since`; the rest was not re-read against the code.
 - Not read: the bodies of the late tests in `test_carry.py`, `calibration.py` beyond its import, the text of the five tools' rows in `mechanisms.json`.
 - From knowledge, `estimate, not verified`: `git diff` with an empty path list prints every file; the id of git's empty tree works with no object stored; `spec_from_file_location` gives `None` for a file that is not `.py`.
 

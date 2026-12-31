@@ -3,7 +3,6 @@
   "claude-sonnet-5-5": {
    "runs": 186,
    "judge_runs": 191,
-   "usd": 32.45,
    "unpriced": 0,
    "unpriced_arm": 0,
    "wall_h": 2.9,
@@ -13,7 +12,6 @@
   "claude-haiku-5-5": {
    "runs": 186,
    "judge_runs": 188,
-   "usd": 11.47,
    "unpriced": 186,
    "unpriced_arm": 186,
    "wall_h": 3.6,
@@ -23,7 +21,6 @@
   "claude-fable-5-2": {
    "runs": 186,
    "judge_runs": 189,
-   "usd": 183.64,
    "unpriced": 0,
    "unpriced_arm": 0,
    "wall_h": 4.8,
@@ -33,7 +30,6 @@
   "claude-opus-5-5": {
    "runs": 186,
    "judge_runs": 186,
-   "usd": 75.48,
    "unpriced": 0,
    "unpriced_arm": 0,
    "wall_h": 4.7,
@@ -45,7 +41,6 @@
   "scout claude-sonnet-5-5": {
    "runs": 141,
    "judge_runs": 146,
-   "usd": 25.19,
    "unpriced": 0,
    "unpriced_arm": 0,
    "wall_h": 2.0,
@@ -55,7 +50,6 @@
   "scout claude-haiku-5-5": {
    "runs": 138,
    "judge_runs": 140,
-   "usd": 8.41,
    "unpriced": 138,
    "unpriced_arm": 138,
    "wall_h": 2.6,
@@ -65,7 +59,6 @@
   "critic claude-opus-5-5": {
    "runs": 137,
    "judge_runs": 140,
-   "usd": 50.59,
    "unpriced": 0,
    "unpriced_arm": 0,
    "wall_h": 3.0,
@@ -75,7 +68,6 @@
   "designer claude-opus-5-5": {
    "runs": 134,
    "judge_runs": 134,
-   "usd": 52.38,
    "unpriced": 0,
    "unpriced_arm": 0,
    "wall_h": 3.1,
@@ -85,7 +77,6 @@
   "lead claude-opus-5-5": {
    "runs": 138,
    "judge_runs": 142,
-   "usd": 48.08,
    "unpriced": 0,
    "unpriced_arm": 0,
    "wall_h": 2.8,
@@ -462,5 +453,6 @@
     "result": "measure/runs/forge-roles/all-20261202/result.md"
    }
   ]
- }
+ },
+ "figures": "private"
 }

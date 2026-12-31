@@ -46,7 +46,7 @@ Diff 7bf21d69..1bde83e2. failure_class: capability (the work, not the dispatch).
    - Step 5 can outlast a tool call's limit: run it in the background.
    - Launched wall time needs a formula: from `start` in run.json to the `done` row, less the waits for the Lead's answers.
 
-7. **Fix before the run. Text. What one pair can say.** Earlier free+factory runs: 0.92 and 0.97 USD, 139 and 289 s; free: 1.06 and 0.92, 193 and 167. Price moves about 5 to 15 percent, time twofold. Those runs had no launched stages and used `harness_cost`, with answers, so the spread of `money.price` is unknown.
+7. **Fix before the run. Text. What one pair can say.** Earlier free+factory runs: [private] and [private] USD, 139 and 289 s; free: [private] and [private], 193 and 167. Price moves about 5 to 15 percent, time twofold. Those runs had no launched stages and used `harness_cost`, with answers, so the spread of `money.price` is unknown.
    - May claim: this request, this machine, this model, one pair; a price gap of 1.5 times or more points to a direction (threshold is my estimate).
    - May not claim: a price gap under about 30 percent, any time gap under two times, equal quality, or other tasks, models and harnesses.
    - Write the deciding threshold before the first run. Between 1.3 and 1.5, run a second pair in the reverse order.

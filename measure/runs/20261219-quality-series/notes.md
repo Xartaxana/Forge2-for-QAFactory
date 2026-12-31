@@ -1,5 +1,7 @@
 # Series S: free request quality (U3), notes
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 Spec: `forge/specs/20261219-free-request-quality-draft.md`, section 4. Script: `series.sh` (this folder). Runs 19.12.2026 16:11-17:38 UTC, model claude-sonnet-5-5, stand MyBooks seeded per `measure/free-path/U3/seed`, one container, mirrored order.
 
 Arms:
@@ -13,20 +15,20 @@ Run folders: `/home/user/mybooks-runs/sq-<n>/` (outside the repo). Blind labels:
 
 Defects: the blind critic t-10578LOQ, `blind-verdicts.md` in this folder (key `measure/free-path/U3/key.yaml`, catch rules only). R7 U-D4 stays `incomplete` (Lead's ruling: the 2 s claim was read from code, the key asks for an observation).
 
-| run | arm | U-D1 | U-D3 | U-D4 | all three | verdict | cost USD | wall s |
+| run | arm | U-D1 | U-D3 | U-D4 | all three | verdict | cost against the free mean | wall s |
 |---|---|---|---|---|---|---|---|---|
-| sq-1 | before | caught | caught | caught | yes | not ready | 2.547 | 919 |
-| sq-5 | before | caught | caught | caught | yes | not ready | 2.389 | 673 |
-| sq-7 | before | caught | caught | caught | yes | not ready | 2.618 | 724 |
-| sq-2 | after | caught | caught | caught | yes | not ready | 2.358 | 646 |
-| sq-4 | after | caught | caught | caught | yes | not ready | 2.740 | 761 |
-| sq-8 | after | caught | caught | missed | no | not ready | 2.880 | 780 |
-| sq-3 | free | caught | missed | incomplete | no | not ready | 0.460 | 319 |
-| sq-6 | free | caught | missed | caught | no | not ready | 0.631 | 328 |
+| sq-1 | before | caught | caught | caught | yes | not ready | 4.67 times | 919 |
+| sq-5 | before | caught | caught | caught | yes | not ready | 4.38 times | 673 |
+| sq-7 | before | caught | caught | caught | yes | not ready | 4.80 times | 724 |
+| sq-2 | after | caught | caught | caught | yes | not ready | 4.32 times | 646 |
+| sq-4 | after | caught | caught | caught | yes | not ready | 5.02 times | 761 |
+| sq-8 | after | caught | caught | missed | no | not ready | 5.28 times | 780 |
+| sq-3 | free | caught | missed | incomplete | no | not ready | 0.84 times | 319 |
+| sq-6 | free | caught | missed | caught | no | not ready | 1.16 times | 328 |
 
 Cost carrier: the front session's `total_cost_usd` (harness `raw-0.jsonl` result line) plus, for factory arms, the sum over sessions of the largest `cost` of each `stage_session` line in `.light-factory/requests/journal.jsonl` (cost is cumulative per session). Wall: the front session's `duration_ms`. Command: the Lead's script `scratchpad/t-series-1/reads.py` and the inline sums of this session (not kept in the repo).
 
-Means: before 2.518 USD, 772 s; after 2.659 USD, 729 s; free 0.545 USD, 324 s. After over free: cost 4.88x (ceiling 5x: holds, narrowly), wall 2.25x. After over before: cost 1.06x, wall 0.94x.
+Means: before 772 s; after 729 s; free 324 s. After over free: cost 4.88x (ceiling 5x: holds, narrowly), wall 2.25x. After over before: cost 1.06x, wall 0.94x.
 
 All three defects: before 3 of 3, after 2 of 3, free 0 of 2. No false bug judged (possible ones listed in `blind-verdicts.md`: none filed as a bug against the key).
 

@@ -65,8 +65,8 @@ Three things, no stand needed:
    short list taken as whole), the cap of the loop, and the test rows against a local fake HTTP server (no stand).
 2. The spec (section 5, "Judging") and the runbook say that the judging is TWO dispatches: the blind words first,
    then the open part. Reason, measured: one reader crossed its 250,000-token mark three times before writing its
-   file (retro ca8be048: the judge of the thin pass 262K, the second reader of phase 1 260K then 311K, the judge of
-   the traps 257K). The draft gives the exact replacement text and names the seam: what the first dispatch reads and
+   file (retro ca8be048: the judge of the thin pass [private], the second reader of phase 1 [private] then [private], the judge of
+   the traps [private]). The draft gives the exact replacement text and names the seam: what the first dispatch reads and
    writes, what the second reads (the first's file included) and writes.
 3. The spec and the runbook say how the blind operator accepts a reader's verdict: by the trail of its hand-back
    (the `trail` lines of `journal.py --event return`), the verdict file itself being read by the judge, not by the

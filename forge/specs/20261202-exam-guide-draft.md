@@ -68,7 +68,7 @@ F4 (scope of "every set"). `positive` is built from measurements and `all` is a 
 
 F5 (contradiction in EXAMS.md section 4, "Spent sets"). "After a series the examinees have seen the package: the set is burned" contradicts the regular exam, which reruns `main` on fresh sessions (forge/calibration.md). RECOMMENDED tightening (in the text below): a set is spent when its keys, answers or scores reach a place an examinee reads; fresh sessions rerunning `main` do not spend it.
 
-F6 (lesson 7 against section 6 "Judge calibration": three answers per top-of-ruler key). RECOMMENDED (in the text below): every new or changed item before its first run row (four answers, about 4 judge runs, 0.26 USD, per item; part 2 C1, C2); keys already run are not recalibrated backwards.
+F6 (lesson 7 against section 6 "Judge calibration": three answers per top-of-ruler key). RECOMMENDED (in the text below): every new or changed item before its first run row (four answers, about 4 judge runs, [private] USD, per item; part 2 C1, C2); keys already run are not recalibrated backwards.
 
 Not forks, for the Lead:
 - W-345 to W-349 and L-123 to L-130 are in the main checkout's stores only; this worktree's forge/owner-words.yaml ends at W-344 and its worklist.yaml at L-122 (Grep, control W-340 and L-120 found). The guide cites them, so G1's L-key check fails in the worktree until the Lead commits them before the builder's PR (the Lead's zone). The LOSS classification that section 9 cites is in this worktree at measure/runs/forge-roles/all-20261202/loss-classification.md (read); its commit is the Lead's.
@@ -85,7 +85,7 @@ Not forks, for the Lead:
 
 ## 4. Removed
 
-- Section 6 "Cost": "Two runs of 6 tasks were 95 sessions and about 251K output tokens" -- superseded by the measured per-run prices and times of 02.12.2026 (part 2, Part B budget step); the old carrier stays in the critic runs.jsonl files. The session-count rule is kept, tightened to two or three arms.
+- Section 6 "Cost": "Two runs of 6 tasks were 95 sessions and about [private] output tokens" -- superseded by the measured per-run prices and times of 02.12.2026 (part 2, Part B budget step); the old carrier stays in the critic runs.jsonl files. The session-count rule is kept, tightened to two or three arms.
 - Nothing else is dropped. Moved: judge calibration (section 6) into section 4 (done below); old section 6's protocol into Part B steps 3 to 5; old "Cost": its session count into Part B step 2, its price fields into section 6 "Price fields"; the harness clause of "Verify the model" into Part B step 7; old section 7's last bullet (exam row, `"set"`, `due`) into Part B step 11 (part 2); old section 10 into section 10, Part C (part 3).
 
 ## 5. Readers of measure/seeded/EXAMS.md

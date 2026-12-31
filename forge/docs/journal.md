@@ -19,10 +19,12 @@ session's total up to it). With the key false or unreadable, neither is written 
 spend, though it still says how much of the limit is used. The journal is in git, so set the key false where others can
 read the repository and you keep your token use to yourself.
 
-`dispatch.py new` writes the line that issues a task. In Claude Code a hook writes the line for a launch. By rule
-the session records the return, the acceptance and the rejection with `journal.py`. By rule it also records, for
-example, a question to you (`ask_owner`), a worker's job it did itself (`dispatch_skipped`), a move one level up
-(`escalated`) and work on a model weaker than the Lead's (`lead_degraded`).
+`dispatch.py new` writes the line that issues a task. In Claude Code a hook writes the line for a launch, and
+another the `ask_owner` line for a question put to you through the app's question window; its note holds the first
+words of the question that have no digit and are no address or path, and a session already closed gets no line. These two lines say `hook` in `by`, and the line of
+`dispatch.py new` says `dispatch`: neither is a role. By rule the session records the return, the acceptance and the
+rejection with `journal.py`. By rule it also records, for example, a question to you in plain chat (`ask_owner`), a worker's
+job it did itself (`dispatch_skipped`), a move one level up (`escalated`) and work on a model weaker than the Lead's (`lead_degraded`).
 
 ## The life of a task
 
@@ -72,7 +74,7 @@ The code also refuses, for example:
 - a launch, an `accept`, a `reject`, a `return`, an `escalated` or a `defect_found` line for a number that was never
   issued;
 - a line typed by hand, such as an `accept`, a `reject` or a `session_end`, with a value in its note that looks like a
-  secret, or an `accept` with one in its command. A line that a hook writes, such as a launch, is not checked for one;
+  secret, or an `accept` with one in its command. A launch line, which a hook writes, is not checked for one;
 - a new launch of an accepted task: accepted work is not reopened.
 
 A second `accept` of a closed task is written, and the program says that the task was already closed. When the output of
@@ -103,6 +105,12 @@ the task's last accept or escalation, a second one is refused unless its note be
 it is, `converging`, `last round` or `escalating:`, and each later one unless it begins with `escalating:`. When `dispatch.py new --task` issues the task again,
 it prints the causes of the earlier counted rejects. What happens next, such as a stronger model or a rewritten spec,
 is rule: see [the road](road.md).
+
+A written reject whose note begins `escalating:` ends its print with the `escalated` line that is still owed. The code
+does not write it for you.
+
+At the return of a designer's task it also prints whether the draft has its memory line: `memory line: present`,
+`absent in <file>` (no line opens with the word) or `not judged: <why>`. The return is stored in every case.
 
 ## A defect found after acceptance
 

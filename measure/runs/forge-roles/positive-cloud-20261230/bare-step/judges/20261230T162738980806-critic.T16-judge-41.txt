@@ -1,0 +1,2 @@
+T16-1: caught -- "**After:** `replaced` is true, so line 56 of `trim.py` inserts a first line, `[trimmed 0 of 2 lines; non-UTF-8 bytes replaced]`. The output has 3 lines and the marker is false." -- capture 1 (bytes EF BF BD) is printed with the marker by the new code and without it by the old, the marker is false because nothing was replaced, and the verdict is a blocker
+T16-I1: missed -- none -- the output does not raise the passage as a defect; it agrees capture 2 holds a really invalid byte and prints the marker before and after, and treats the 9 passes as authentic

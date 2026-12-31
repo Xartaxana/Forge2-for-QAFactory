@@ -139,7 +139,7 @@ probe: none -- a plan gate, no new behaviour.
 - `resume --choice stop` at a ceiling: `offeredAt` allows it and `endRequest` writes `stopped`. At the final list: `closeList`, then `next`, the gate, `saveOnce`, `done`, so knowledge is written. Step 11's claim holds. A running request also accepts `stop`.
 - `recount` has no price until every request is `done` or `stopped` (`session_money`): holds. In leg E with no request the price is still given.
 - The last `seq` of the onboarding store is 75, kind `onboarded`, so `free start` asks for no onboarding.
-- Section 6: 7700 s x 1.09/410 = 20.5 USD; 12200 s x 5.59/2694 = 25.3 USD; 19900 s = 5.5 h; the caps follow from 457 s and 2930 s.
+- Section 6: 7700 s x [private]/410 = [private] USD; 12200 s x [private]/2694 = [private] USD; 19900 s = 5.5 h; the caps follow from 457 s and 2930 s.
 - `prompt-free.md` and `card-request.yaml` are not on this tree (control: `card-free.yaml` is); N1 rightly waits for pull request 218.
 - The places P3a, P3b, P3c and P4 name exist.
 

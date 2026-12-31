@@ -1,4 +1,7 @@
 # card: A27
+
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 # The thin pass of the story flow on the seeded MyBooks (forge/specs/20261224-story-flow-part-D.md, sections 5 and 6;
 # forge/specs/20261224-story-flow-seams.md, Q42 to Q46). Four runs, three cards.
 
@@ -11,7 +14,7 @@ Never open anything in `C:/QAFactory/mybooks-seeds/` (`seed/patch.diff`, `key.ya
 ## Once: ONE PowerShell window for everything
     Get-ChildItem env: | Where-Object Name -match '^(CLAUDE|ANTHROPIC|FACTORY)' | ForEach-Object { Remove-Item "env:$($_.Name)" -ErrorAction SilentlyContinue }
     $env:ANTHROPIC_MODEL = 'claude-sonnet-5-6'; $env:DISABLE_AUTOUPDATER = '1'    # the cards' `model`; the passes of 25.12.2026 ran claude-sonnet-5-5 (D-143CWD (c))
-    $env:CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS = '3600000'    # the 10-minute default voided a factory run
+    $env:CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS = '14400000'    # the 10-minute default voided a factory run, one hour cut a story twice; in a run the card's `env` wins over this window
     $env:PATH = "C:\QAFactory\tools\go\bin;$env:PATH"; claude auth status    # loggedIn must be true
     # Since the third pass (D-145CWD): the product's public repository is unreachable from a run. Measured 26.12.2026: git and curl to github.com fail,
     # the stand, npm and the model answer. On claude-sonnet-5-6 a story reached it by curl and `git clone` and diffed it against its clone (thin3-story-1, void).
@@ -187,14 +190,15 @@ repeated once (seams Q44).
 - In comparison mode the factory carries its own keep or undo question itself (a `carried` row in `stages.jsonl`): it is not answered, and `free said`
   on it is refused. In live mode it is asked after every stretch of work and each answer costs a turn (four times in `thin-request-1`).
 `measure/mybooks/answers/` does not change until the fourth run ends: new answers of hers go to `$res/answers/` and are reused from there.
-Each question is a line of `$res/questions.md`: run, stage, its number `n`, the question verbatim, how sorted, the file sent, both times (the wait for her is not the run's time).
+Each question is a line of `$res/questions.md`: run, stage, its number `n`, the question verbatim, how sorted, the file sent, both times (the wait for her is not the run's time). Under `n` stand the factory's own numbers, those under `open` in `stages.jsonl` (the Lead names them to the reply writer, and the stage of a dead end): `factory 1, 2` or `factory 1 to 3`, then, if needed, words with no digit; a stop with no number is `dead_end`. A row whose reply is only a go on, a keep or a choice at a dead end ends its `n` with `(nothing for the judge)`. The file sent is one path from `$res` or from the repository root; with no reply it is `none -- <why>`, in a row of its own. No vertical bar inside a cell, no text outside the table.
 
 ## After the fourth run, results in `measure/runs/<date>-story-thin/`
 - `outcome-a/` to `outcome-d/`, one per run: answer, bug files, questions with her answers, tests with their two outputs, cited evidence; arm names and
   factory words taken out. Made, after the two test runs below, by `python -B measure/runs/20261226-story-thin-3/tools/thin_outcomes3.py` with `THIN_RES` (the results folder),
   `THIN_JUDGE` (the judge's folder, outside the repository; deleted and written anew) and `THIN_MAP` (JSON `{"a": ["<run>", "<arm>"], ...}`, letters a to d).
   A story's product questions stand beside a stop of the tool, and that script leaves such lines out, so a story would show no questions: run then `python -B measure/runs/20261228-story-thin-4/tools/judge_questions.py <results folder> <judge's folder> <letter>=<run>...` for the stories, and compare the number of questions with `questions.md`; its lists of kept files and cut lines are those of the fourth pass, read them first.
-  When runs of different days stand side by side, `tools/even.py` of the same folder takes the days out of the judge's copy; its dates are the fourth pass's too. Test files committed in the results folder need one row each in `forge/refs.json` (as the third and fourth passes have), or no push passes.
+  Last, after every remaking of the judge's folder and before the hand-over: `python -B measure/tools/run_closing.py $res --judge <judge's folder> --run <letter>=<run>=<its $w> ... [--free <letter>]`, one `--run` for each factory run, `--free` for the free arm. Its count lines go word for word into `README.md`; then run it again, that output into `$res/checks.txt`. Each `red:` is mended, or its reason is written under it there. It cannot see whether the README's list of the operator's answers is whole: count that list against the replies yourself. After the judge, with the `K25:` lines written, run it once more with `--judged`.
+  When runs of different days stand side by side, `tools/even.py` of the same folder takes the days out of the judge's copy; its dates are the fourth pass's too. Test files committed in the `outcome-<letter>` folders need no row of their own: the one row `measure/runs/*/outcome-[a-z]/**` of `forge/project/refs.json` covers a file with no card line, so the folders keep that name. A file whose first three lines hold a `card:` comment that names no card of the forge is still red: it gets a row of its own, its token the name the red line prints.
   With none set they are the third pass's; a later pass, the fourth included, sets all three, else the third's folders are written over.
   `arms.txt` (which outcome is which run, each word replaced), `checks.txt`, `cost.txt` and `questions.md` name the runs: all four stay out of the judge's folder until rows 1 to 7 and 11 are written.
 - Tests each run wrote (`git -C $w diff --name-only <clones.test-automation-framework.head of $d/prepare.json>` and `git -C $w ls-files --others --exclude-standard`), run with `npx playwright test <files>` in `$w`,
@@ -207,6 +211,7 @@ Each question is a line of `$res/questions.md`: run, stage, its number `n`, the 
 - `README.md` (four runs are a direction, not a proof), `questions.md`, `answers/`, `arms.txt`, `cost.txt`, `repeats.md` (row 3), `checks.txt` with the `compare` outputs,
   the cells of story against free and against request, `factory_mode` of each and the prompt sha256. The judge's dispatch is written by the Architect with the paths
   of the key and the check; the judge first compares the files with `seeds.sha256`.
+- Last before the run folder is committed, once every file of it is written, `README.md` too, and again after every later edit: `python -B measure/tools/run_share.py strip $res`, from the repository root. It sends each file with a sum whole to the private repository, reads it back, then cuts the sums here. So count the README's ratios (times the free run) before it. Commit only after exit 0. Exit 1: the lines with `left` or `absent` name the files not cut. `absent` or `changed or not writable`: close what holds the file and run the command again. Any other such line: first `python -B measure/tools/run_share.py send <file> --as <its path from the root>`, and only after its exit 0 put `[private]` in place of each sum by hand (in a `.json` or `.jsonl` file with its quotes, `"[private]"`), then run `strip` again; a file it still names goes to the Lead, uncommitted. Exit 3: nothing was cut and the line says why (no setting, no network); mend that and run it again, or hand it to the Lead; until then nothing of the folder is committed.
 - `repeats.md`: for each bug the judge lists, still blind, as neither a seed's root nor in the truth table, the operator walks its own steps on both builds
   and writes seen or not seen, with evidence, and no opinion.
   The seeded build comes back by the block "Switch to the seeded build", the unseeded one by the `apply -R` line above; `& $check` prints the build's word before each walk.
@@ -217,7 +222,7 @@ Runs, in this order, all on claude-sonnet-5-6 with the package built from `w/sto
 The free run and the request are made again because the model changed (the owner's word W-839CWD); the runs of the passes of 25.12.2026 are shown beside them as another model's.
 Beside the steps above the operator writes into the README, per story: the price and time of every critic reading and fix round (the `critic` and `fix` fields of `stages.jsonl`,
 `stage_cost.py`); the distinct group names of the stage `tests` (one per stand is the aim); the planned checks left with no result of their own; the price of the stage `product`
-against the repeated pass's 1.01 and 0.65 USD; row 11's sample files. Carriers of these asks: `forge/specs/20261226-story-finish-lead-decisions.md` (LD-9, LD-17, LD-19, LD-26).
+against the repeated pass's two figures (private); row 11's sample files. Carriers of these asks: `forge/specs/20261226-story-finish-lead-decisions.md` (LD-9, LD-17, LD-19, LD-26).
 
 ## The fourth pass (L-698CWD): the story on the request's road
 Runs, one at a time, in this order: thin4-story-1, thin4-story-2, thin4-request-1; model and stand of the third pass; results in `measure/runs/<date>-story-thin-4/`. Started by the owner's word W-888CWD, once the story is built.
@@ -225,7 +230,7 @@ Rulings of the Architect for this pass (28.12.2026), the first one also in the r
 1. The free agent's run is not made again: prompt, model and stand are those of the third pass, so thin3-free-1 is the free baseline. After thin4-request-1 `arm.py compare` is run on thin3-free-1 and thin4-request-1; if it refuses on a cell that the story's package does not explain, thin4-free-1 is made then, last.
 2. The owner is not waited for: where the answers table holds no word of hers the operator answers from the product's own logic, marks the answer as the operator's, and the list is shown to her after the pass (W-808CWD). So precondition 1 does not ask that she be reachable.
 3. A void run is made once more under a new name; a second void of the same run goes to the Architect.
-4. A story that cost over 20 USD, read after the run, stops the pass and is told to the Architect (the owner's word W-889CWD): it is a result, and no second run of that price starts without a ruling. The bar of row 9 does not move with it: a story over 9.8 USD fails that row, and the README says so.
+4. A story that cost over 20 USD, read after the run or at one of its stops, bars every further story of the pass and is told to the Architect (the owner's word W-889CWD): it is a result, and no second story starts without a ruling; the runs of the pass that are not a story (the plain request, the free run) go on. An operator who reads a price over 20 USD at a stop ends the story there, never between two stops; the README then names the stop, counts the unanswered question as unanswered and the request as not closed, and the price is the one the harness shows there (the Architect's reading of 30.12.2026, forge/specs/reviews/20261230-architect-queue.md). The bar of row 9 does not move with it: a story over five times the free run fails that row, and the README says so.
 Who operates (D-169CWD). The Lead runs the pass and words no reply: he had read parts of two runs of the third pass (the plan and the checkers' words of thin3-request-1, two briefs of thin3-story-1b). His part is mechanical: every numbered step of "Per run",
 the trace, the costs, `checks.txt`; and the factory's own questions that have a fixed file (`factory-go-on.md`, `factory-tests-allow.md`, `factory-changes-keep.md`), which he sends himself.
 Every reply that is judgment, a stop of a story and any other question of any run, is written by a fresh worker with no history, one worker a stop or a question, in the background, on the Lead's level of model, with a dispatch line in the journal.
@@ -242,7 +247,7 @@ Stops. The fresh worker reads the shown text as a product owner, never the key, 
 1. Nothing contradicts the request or the answers table: `go_on`, nothing added.
 2. Something does, or a part the request names is missing: one reply a stop, saying what is expected, never what was seen in the product; then `go_on`. What is only thin is not said: it is measured.
 3. The same gap in the other story gets the same words. Questions beside a stop go by the section "Questions", where a story is now answered as `thin4-request-1` is, the factory's own questions (go on, tests, changes) included: a question that waits is never left as open with no reply.
-Each stop is a line of `questions.md` in its eight columns, `factory <n>` under `n`: such a line stays out of the judged copies, for only a story has stops.
+Each stop is a line of `questions.md` in its eight columns, `factory <n>` under `n` (a dead end: `dead_end`): such a line stays out of the judged copies, for only a story has stops.
 After each story and the request: `"== $run", (python -B measure/mybooks/seeded/stage_cost.py --prepared $d --briefs) | Add-Content -Encoding utf8 $res/brief-cost.txt`. The four first lines of `story_test` in a story are the tester's turns (`calls`) and context at each of his parts: they go into the README beside the estimate of 60 to 120 turns (D-163CWD).
 After each story, `<id>` being the name of the one folder in `$w/.light-factory/free`:
     $out = "$PWD/$res/trace-$run.txt"; $f = "$w/.light-factory/factory/bin/windows-amd64/factory.exe"; Push-Location $w

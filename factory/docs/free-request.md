@@ -101,7 +101,7 @@ The diagram leaves out the questions and the ceilings, which can pause a request
 
 The program starts no agent for a stage. It prints the path of the brief and tells the chat's agent to give it to a fresh subagent, a helper with none of the chat's context. A stage that goes on from earlier work (a returned step, an answered question, a checker's next page) may go back to the same subagent. If the agent cannot start a subagent, it does that one step itself and then says in its answer that the stages were not independent.
 
-A checker receives its craft pages (written testing know-how) one at a time. After each page the agent writes the checker's reply to a file and passes it with `factory free said --task <id> --checker <n> --page <p> --file <file>`. `next` refuses to go on until the reply is there.
+In a free request a checker receives its craft pages (written testing know-how) one at a time. After each page the agent writes the checker's reply to a file and passes it with `factory free said --task <id> --checker <n> --page <p> --file <file>`. `next` refuses to go on until the reply is there. How a story hands out its pages is on [the story](story.md).
 
 `factory free status --task <id>` shows a step that was handed out and not yet checked, with the time it was handed out. The program cannot see whether anyone is still working on it.
 
@@ -114,7 +114,7 @@ A gate is the program's check of the files a stage left. It checks their form: t
 | T1, the plan | a goal and a reason for the kind; a kind the program knows; `answer.md` for `answer`; actions and risks for the later kinds; checkers for `work_checked` and only there; every named craft page exists and no two checkers share one; the targets (the parts of the product in scope) |
 | T2, the work | the lists are lists; each done item names evidence files that exist in the project and can be opened; each item not done says what and why; every planned target is accounted for |
 | T3, a check | the checker's file exists and accounts for every target |
-| T4, the final answer | the answer file exists and can be opened (or the answer is the final message); each defect names an existing file that can be opened; the verdict, when present, is `ready`, `ready after your checks`, `not ready` or `not decided`, and a request to test a product has one |
+| T4, the final answer | the answer file exists and can be opened (or the answer is the final message); each defect names an existing file that can be opened; the verdict, when present, is `ready`, `ready after your checks` (a check, or a risk to accept, is left with you), `not ready` or `not decided`, and a request to test a product has one |
 | T5, onboarding | a list of knowledge rows; each topic has an outcome with what that outcome needs |
 
 When a gate finds a problem, the stage is handed back once with the problems listed. If the plan's form is still wrong, the request stops; in the live mode it waits for your choice. A remaining problem with the project knowledge the plan names or adds does not stop it: a named row that does not exist is dropped, a faulty new row is recorded as a debt. For the other stages each remaining problem is recorded as a `debt` line and the request goes on. A step that left no record file and was not sent back before is handed out once more; that does not count as its one return, so a gate may still send it back.
@@ -137,7 +137,7 @@ The program cannot see who writes a reply: the agent shows you the question and 
 
 When you add words to an ordinary question after its stage has passed, the stage at work gets them: at once where your harness can send a message to a working subagent, and otherwise before that stage is closed. A permission and the question about changed files take only the offered answers.
 
-**Questions.** A stage asks only what it cannot settle itself, with `factory free ask --task <id> --blocks <what rests on it> --file <question file>`. The question file must be inside the request folder. The agent goes on with whatever does not depend on the answer. What rests on a missing answer is marked not done. After `without`, no question of a stage or about changed files is put to you again in that request; a dead end or a ceiling still waits for you.
+**Questions.** A stage asks only what it cannot settle itself. Before it asks how the product should behave, it looks for the answer in your words, your replies and the documents named; a reply of yours that gives a rule decides every case it plainly covers, but leave to do one thing is not leave for another. It asks with `factory free ask --task <id> --blocks <what rests on it> --file <question file>`. The question file must be inside the request folder. The agent goes on with whatever does not depend on the answer. What rests on a missing answer is marked not done. After `without`, no question of a stage or about changed files is put to you again in that request; a dead end or a ceiling still waits for you.
 
 **The list at the end.** You get the whole answer first, then the questions left open. A question you were asked during the work and left undecided is not asked again: it stays among the open questions the request closes with. Closing the list with `stop` ends the request with what was done kept; an answer you already passed is not taken in. If the plan or a question file cannot be read, or the request's log is full, `stop` still ends the request, but the program then saves nothing to the project knowledge.
 
@@ -195,7 +195,7 @@ Everything about a request is in `.light-factory/free/<id>/`, relative to the pr
 | `plan.json`, `answer.md`, `work.json`, `checks/`, `save.json`, `onboard.json` | what the stages wrote |
 | `evidence/` | evidence the agents saved |
 | `runs.jsonl` | the agents' log of autotest runs, when the request tests the product |
-| `questions/` | questions and your replies |
+| `questions/` | questions and your replies; beside each stop of a [story](story.md), its whole list as `<n>.txt` |
 | `stages.jsonl` | the log of the request's steps, stops and choices |
 | `baseline.json` | how the repository looked at the start |
 

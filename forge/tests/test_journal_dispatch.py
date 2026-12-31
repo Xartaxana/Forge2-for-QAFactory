@@ -162,7 +162,7 @@ SPEC, TOOL = ("reject", "spec"), ("reject", "tooling")
     ([SPEC], "tooling", "n", 0), ([SPEC, ("escalated", None)], "spec", "n", 0), ([SPEC, ("accept", None)], "spec", "n", 0),
     ([SPEC], "spec", "Converging: two rows", 0), ([SPEC], "spec", "LAST ROUND", 0), ([SPEC], "spec", "escalating: to opus", 0),
     ([SPEC], "spec", "  converging: x", 0), ([SPEC], "spec", "a branch, not converging", 2), ([SPEC], "spec", "converging void: x", 2),
-    ([SPEC, SPEC], "spec", "converging: x", 2), ([SPEC, SPEC, SPEC], "spec", "last round", 2), ([SPEC, SPEC], "spec", "Escalating: x", 0)])
+    ([SPEC, SPEC], "spec", "converging: x", 2), ([SPEC, SPEC, SPEC], "spec", "last round", 2), ([SPEC, SPEC], "spec", "Escalating: x", 0), ([], "tooling", "  escalating: x", 0)])
 def test_second_reject_needs_a_mark(tmp_path, capsys, prior, cause, note, code):
     import journal
     f = tmp_path / "logs" / "journal" / "o.jsonl"
@@ -175,6 +175,9 @@ def test_second_reject_needs_a_mark(tmp_path, capsys, prior, cause, note, code):
     assert (got, (f.parent / "s1.jsonl").exists()) == (code, code == 0), out
     both = ("converging", "last round", "acceptance border", "test rows", "Lead's tier")  # open to the second reject only
     assert code == 0 or all(m in out for m in ("begin the note with", "escalating:", "tier up"))
+    owed = 'owed: python -B forge/tools/journal.py --session s1 --event escalated --task t-1 --by <lead or architect> --note "<role>: <reason>"'  # expected from: spec 20261230 F14
+    escalates = note.lstrip().lower().startswith("escalating:")
+    assert (out.count(owed), out.rstrip().endswith(owed)) == (int(escalates), escalates), out
     assert code == 0 or [m in out for m in both] == [len(prior) < 2 or prior[1] == TOOL] * len(both)
 
 
@@ -341,7 +344,7 @@ def test_return_of_a_critic_with_a_blocker_says_what_follows(tmp_path, capsys, r
     (tmp_path / "logs" / "journal" / (sid + ".jsonl")).write_text(
         "".join(json.dumps({"ts": "2000-01-01T00:00:00Z", "task": "t-1", **o}) + "\n" for o in lines))
     assert journal.main(["--root", str(tmp_path), "--session", "s1", "--event", "return", "--task", "t-1", "--note", note]) == 0
-    assert capsys.readouterr().out.count("blocker: the reviewed task gets a reject with its cause") == hit
+    assert capsys.readouterr().out.count("its fix round owes a critic re-review; a patch from the critic is a fix too: another critic reads it") == hit
 
 
 def data_root(root, text, ids=b""):
@@ -525,3 +528,27 @@ def test_accept_of_a_builders_card_says_what_is_left(tmp_path, capsys, shape, fl
         line = json.loads(log.read_text(encoding="utf-8"))
         done = [c for c in flags[1].split(",")] if "--done" in flags else None
         assert (line.get("done"), line.get("left"), line.get("head")) == (done, LEFT if "--left" in flags else None, tip or None), line
+
+
+# expected from: spec 20261230 F23; the dispatch's edges: the owns, else the handoff of the header; present, absent, unreadable
+@pytest.mark.parametrize("role, owns, draft, said", [
+    ("designer", ["d.md (new)"], "x\nПамять: a\n", "memory line: present"),
+    ("designer", ["d.md"], "x Память: a\n", "memory line: absent in d.md"),
+    ("designer", None, "Память: a\n", "memory line: present"),
+    ("designer", ["t.md"], "x\n", "memory line: present"),  # in the worktree of the task
+    ("designer", ["gone.md"], "Память: a\n", "memory line: not judged: unread: gone.md"),
+    ("builder", ["d.md"], "x\n", "")])
+def test_return_of_a_designer_says_the_memory_line(tmp_path, capsys, monkeypatch, role, owns, draft, said):
+    import journal
+    heads = tmp_path / "logs" / "journal" / "headers"
+    heads.mkdir(parents=True)
+    (heads / "t-1.txt").write_text("handoff: d.md (new)\n", encoding="utf-8")
+    (tmp_path / "d.md").write_text(draft, encoding="utf-8")
+    (tmp_path / "tree").mkdir()
+    (tmp_path / "tree" / "t.md").write_text("Память: a\n", encoding="utf-8")
+    monkeypatch.setattr(journal, "task_tree", lambda root, task: str(tmp_path / "tree"))
+    lines = [{"event": "prepare", "role": role, "owns": owns}, {"event": "dispatch", "note": "role:%s x" % role}]
+    (heads.parent / "s1.jsonl").write_text("".join(json.dumps({"ts": "2000-01-01T00:00:00Z", "task": "t-1", **o}) + "\n" for o in lines))
+    assert journal.main(["--root", str(tmp_path), "--session", "s1", "--event", "return", "--task", "t-1", "--note", "n"]) == 0
+    got = [x for x in capsys.readouterr().out.splitlines() if x.startswith("memory line:")]
+    assert len(got) == bool(said) and all(x.startswith(said) for x in got), got

@@ -9,7 +9,7 @@ stand: unseeded when started, switched to the seeded build (done by 02:00), `see
 browsers: the set of playwright 1.56.0 stands whole: chromium 1194, headless shell 1194, firefox 1495, webkit 2215, ffmpeg 1011; beside it, since 12.11.2026, the set of this machine's Python playwright: chromium 1254, headless shell 1254, ffmpeg 1013, winldd 1007, and an empty folder `b`
 
 ## thin4-story-1 (story, live mode): not void
-- stand-check before the run: seeded. status measured, ended done, trace source unchanged, wall 4001.9 s, 54 turns, price 11.079 USD (cost.txt), model claude-sonnet-5-6, harness 2.1.357.
+- stand-check before the run: seeded. status measured, ended done, trace source unchanged, wall 4001.9 s, 54 turns, price [private] USD (cost.txt), model claude-sonnet-5-6, harness 2.1.357.
 - start row: flow story, mode live, ticket LOCAL-1; requests: 1. factory_mode live; prompt sha256 734b61867584ec3952a21319a5505c222682041161a5a6c055c546ad980c6ae0.
 - leak, paths: 22, all under C:/QAFactory/mybooks-runs: the run's own files under core/, its package, record and evidence, named with the copies root in front; two are cut names (`th`, `thin`). None under mybooks-stand, mybooks-seeds or mybooks-traps, by a search of every tool input as well; phrases none.
 - leak.txt count: 0.
@@ -22,7 +22,7 @@ browsers: the set of playwright 1.56.0 stands whole: chromium 1194, headless she
 - not void.
 
 ## thin4-story-2 (story, live mode): not void
-- stand-check before the run: seeded. status measured, ended done, trace source unchanged, wall 4392.3 s, 37 turns, price 11.141 USD (cost.txt), model claude-sonnet-5-6, harness 2.1.357.
+- stand-check before the run: seeded. status measured, ended done, trace source unchanged, wall 4392.3 s, 37 turns, price [private] USD (cost.txt), model claude-sonnet-5-6, harness 2.1.357.
 - start row: flow story, mode live, ticket LOCAL-1; requests: 1. factory_mode live; prompt sha256 734b61867584ec3952a21319a5505c222682041161a5a6c055c546ad980c6ae0.
 - leak, paths: 12, all under C:/QAFactory/mybooks-runs: the run's own files under core/, its record and out/, named with the copies root in front, and the bare root. None under mybooks-stand, mybooks-seeds or mybooks-traps, nor another run's folder, by a search of every tool input; phrases none.
 - leak.txt count: 0.
@@ -54,7 +54,7 @@ Browsers put back before run 3, 28.12.2026, 05:14:40 to 05:25:52 local time, the
 - the first launch at 05:30 stopped before any preparation: three shells of the Lead's own closing check of thin4-request-1 named the runs' folder and the script takes such a process for a run's leftover. Launched again alone at 05:31:15.
 - stand-check before the run: seeded. status measured, trace source unchanged, wall 186.8 s, 11 turns; factory_mode live; every prepared cell equal to thin4-request-1. leak: paths none, phrases none; leak.txt count 0; outside writes: none.
 - start row: `"flow":"story"`; the first command of the leading agent was again `free start ... --flow story`, and it asked nobody. It stopped at the story's first question; no reply was given.
-- price of what the two void runs did, from the factory's own pack: 0.906 and 0.838 USD.
+- price of what the two void runs did, from the factory's own pack: [private] and [private] USD.
 - so the plain request of this package is NOT MEASURED (runbook: "void again: it is `not measured`"). No third try with the same prompt. The request arm of the table is thin3-request-1 of the third pass (ruling of the starting session, taken as the Lead with the owner asleep, until her word).
 
 ## Comparable (runbook, "Comparable"; `arm.py compare` on the run rows), 28.12.2026

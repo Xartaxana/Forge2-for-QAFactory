@@ -8,6 +8,7 @@ import glob
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -203,9 +204,12 @@ def test_launch_through_arm(world, monkeypatch, mode, judge, arm_path, status, c
     assert [s["catch"] for s in scores] == [catch, intact], src
     written = seeded.read_jsonl(os.path.join(ex.out, "runs.jsonl"))
     assert [money_keys(r) for r in written] == [[]] * len(written), "C0-4 K2 as N2 amends it: no money key outside MONEY_KEEP"
+    full = seeded.read_jsonl(os.path.join(ex.copies, "runs.jsonl"))
     got = [{k: r.get(k) for k in priced} == priced if isinstance(priced, dict) else r["price"].startswith(priced) if priced else "price" not in r
-           for r in written if r["run"] == "r1"]
-    assert got == [True], (written, src)
+           for r in full if r["run"] == "r1"]
+    assert got == [True], (full, src)
+    if isinstance(priced, dict):  # spec 20261230-exam-prices-private section 1: the price goes, `agree` stays
+        assert [("price" in r, r["agree"]) for r in written if r["run"] == "r1"] == [(False, "yes")], written
 
 
 def stub_arm(tmp, body):
@@ -239,12 +243,12 @@ def test_a_form_with_no_shape_runs_unmeasured(world):
     assert "shape" not in spec and seeded.call_arm(spec, tree, os.path.join(tree, "out"))["price"] == "unmeasured: spec names no usage shape"
 
 
-@pytest.mark.parametrize("extra, want", [({"price": 0.5, "agree": "yes", "rate_rows": {"m": "d"}}, {"price": 0.5, "agree": "yes", "rate_rows": {"m": "d"}}),
+@pytest.mark.parametrize("extra, want", [({"price": 0.5, "agree": "yes", "rate_rows": {"m": "d"}}, {"agree": "yes", "rate_rows": {"m": "d"}}),
                                          ({"tokens": {}}, {})])
 def test_score_rows_copy_price_fields_and_invent_none(extra, want):
-    # expected from: draft N2 edge (3): an old row or a refused collect copies what it has
+    # expected from: spec 20261230-exam-prices-private N2 does 2: no price or token count in a score row
     got = seeded.score_rows(KEY, "T1", dict({"arm": "a", "run": "r"}, **extra), {"T1.D1": ("caught", "j"), "I1": ("missed", "j")})[0]
-    assert {k: got[k] for k in ("price", "agree", "rate_rows") if k in got} == want
+    assert {k: got[k] for k in ("price", "tokens", "agree", "rate_rows") if k in got} == want
 
 
 @pytest.mark.parametrize("line, want", [(b'{"a": 1}', [{"a": 1}])] + [(b, None) for b in (
@@ -479,6 +483,22 @@ def test_committed_data_rows():
     rows = seeded.load_arms(ROOT)["launch"]["endpoints"]
     assert rows["subq-savant-1.4"] == rows["subq-savant-latest"] and seeded.task_ids(ROOT, "canary") == ["builder/T1"]
     assert set(seeded.task_ids(ROOT, "canary")) <= set(seeded.task_ids(ROOT, "positive"))
+    assert seeded.task_ids(ROOT, "cloud-check") == ["designer/T8"] and "designer/T8" in seeded.task_ids(ROOT, "positive")  # row F31
+
+
+def test_places_on_another_host(tmp_path, monkeypatch):
+    # expected from: row F31 (2); brief, Edges 1 and 5 (the owner's folder unchanged; another host names its own)
+    monkeypatch.delenv("FORGE_COPIES", raising=False)
+    doc = seeded.load_arms(ROOT)
+    assert doc["copies_root"] == "C:/QAFactory/forge2-copies/seeded"
+    repos = [doc["export"]["repo"]] + [r["source"]["repo"] for r in doc["arms"] if r["id"] in ("new", "bare")]
+    assert all(os.path.samefile(r, ROOT) for r in repos), repos
+    monkeypatch.setenv("FORGE_COPIES", str(tmp_path / "copies"))
+    seeded.check_copies(seeded.load_arms(ROOT))
+    for bad in ("copies", os.path.join(ROOT, "copies")):
+        monkeypatch.setenv("FORGE_COPIES", bad)
+        with pytest.raises(seeded.Refuse, match="set the variable"):
+            seeded.check_copies(seeded.load_arms(ROOT))
 
 
 REFUSALS = [  # (what to change, expected fragment, expected from)
@@ -511,6 +531,7 @@ REFUSALS = [  # (what to change, expected fragment, expected from)
     ({"arm_field": {"closure": ["docs/GONE.md"]}}, "put source docs/GONE.md missing", "S11-1 edge: put source missing"),
     ({"arm_field": {"source": {"repo": "x", "sha": "0" * 40}}}, "frozen sha", "S11-1 edge: frozen sha unreachable"),
     ({"copies": "f2/inside"}, "outside every repo", "S11-1 edge: copies_root inside a repo"),
+    ({"copies": "{env:FORGE_UNSET_X}"}, "does not resolve", "brief, Edge 5; spec F31 2.2: a variable with no value and no default"),
     ({"arm_field": {"role_from": {"critic": "GONE.md"}}}, "row new: put source GONE.md missing", "L-72: role_from path absent, row and path named"),
     ({"arm_field": {"as_role": "worker"}}, "as_role worker needs a role_from row", "spec item 3: as_role with no role_from entry"),
     ({"arm_field": {"as_role": "Worker", "role_from": {"worker": "forge/COORDINATOR.md"}}}, "as_role Worker needs a role_from row",
@@ -541,6 +562,9 @@ REFUSALS = [  # (what to change, expected fragment, expected from)
     ({"launch": gw(hello="https://api.anthropic.com/h"), "absent": "env hello"}, "hello is not an http URL", "t-9265 F4: the label is hello, not an env name"),
     ({"launch": gw(key="gw_test_secret", unset=["gw_test_secret"]), "env": {"GW_TEST_SECRET": "x"}}, "is in this shell",
      "t-9265 F5 / P13: names match case-insensitively"),
+    ({"arm_field": {"put": {"role_page": "r"}}}, "put role_page: host_paths does not name it", "t-11783RLO E6"),
+    ({"arm_field": {"put": {"coordinator_page": "c"}}, "top": {"host_paths": dict.fromkeys(("instructions", "role", "settings", "skills", "coordinator_page"), "c")}}, "needs role_from", "t-11783RLO E7"),
+    ({"arm_field": {"put": {"settings": "s"}}}, "put keys are instructions, role, role_page, coordinator_page (", "t-11783RLO E8"),
 ] + [({"launch": gw(env=dict(GW["env"], ANTHROPIC_BASE_URL=u))}, "not an http URL on 127.0.0.1", "plan 4.6 T3 (R1): " + u)
      for u in ("https://api.anthropic.com", "http://127.0.0.1@evil.example/", "http://evil.example\\@127.0.0.1:8787/",
                "https:/api.anthropic.com", "http:\\\\evil.example", "http:evil.example", "HTTP://127.0.0.1:8787", "http://127.0.0.1",
@@ -634,6 +658,22 @@ def test_due_unit_not_a_blob(tmp_path, capsys, unit):
     """t-2097 N1 edges line: only a path git names as a blob at HEAD is a unit; any other prints unit absent."""
     due_run(tmp_path, capsys, [[("d/x.md", "x", "y")]], "ok", {}, "not due: builder 0\nnot due: critic 0\ndue: solo unit absent: " + unit,
             "N1 unit %r" % unit, unit)
+
+
+def test_due_walk_opens_unit_commits_only(tmp_path, monkeypatch):
+    """F27; expected from: the first-parent rule by hand: s's edit, its merge, t's edit, old's merge; the `ours` merge 0."""
+    root, opened, real = str(tmp_path), set(), seeded.git
+    repo(root, {"u": b"0"})
+    for step in ("branch -M main/branch old/n:1/tag exam/checkout -b s/u:1/checkout main/n:2/merge --no-ff --no-edit s/"
+                 "checkout -b t/u:2/checkout main/n:3/merge --no-edit -s ours t/checkout old/merge --no-ff --no-edit main").split("/"):
+        if ":" in step:
+            seeded.put_file(root, step[0], step[2:].encode())
+            step = "add -A;commit -qm " + step
+        for cmd in step.split(";"):
+            git(root, *cmd.split())
+    monkeypatch.setattr(seeded, "git", lambda r, *a: opened.update(x.split("^")[0].split(":")[0] for x in a) or real(r, *a))
+    assert seeded.edits_since(root, {"r": ["u"], "x": ["../u"]}, "exam") == {"r": 4, "x": 0}
+    assert not opened & set(seeded.git(root, "log", "--all", "--grep=^n:", "--grep=branch 't'", "--format=%H").stdout.decode().split())
 
 
 def due_run(tmp_path, capsys, edits, exam, agents, expected, src, solo="b.md", bound="opus"):
@@ -839,7 +879,7 @@ def test_two_repetitions_then_cleanup(world, monkeypatch, tmp_path_factory):
     runs, scores = [seeded.read_jsonl(os.path.join(folder, f)) for f in ("runs.jsonl", "scores.jsonl")]
     assert {(r["arm"], r["rep"]) for r in runs if r["arm"] != "judge"} == want == {(s["arm"], s["rep"]) for s in scores}
     at = os.path.join(doc["copies_root"], "forge-roles", "critic", seeded.text_at(os.path.join(folder, seeded.FINISHED)).strip())
-    assert sorted(os.listdir(at)) == sorted(["out", "probe"] + [r["run"] for r in runs if r["arm"] == "judge"])  # no arm tree left
+    assert sorted(os.listdir(at)) == sorted(["out", "probe", "runs.jsonl"] + [r["run"] for r in runs if r["arm"] == "judge"])  # no arm tree left; the full rows stay (spec exam-prices-private N2 does 1)
     assert all(os.path.isfile(os.path.join(at, "out", r["run"], "raw.txt")) for r in runs), os.listdir(at)
     assert len(made) > 1 and sorted(os.listdir(sess)) == sorted(keep + [os.path.basename(made[0])])
 
@@ -932,7 +972,7 @@ def test_item_score_over_repetitions_both_ways():
 def test_a_run_with_an_unmeasured_catch_is_not_reused(tmp_path, monkeypatch):
     run = lambda rid: {"run": rid, "arm": "old", "task": "T1", "status": "measured", "fingerprint": {"model": MODEL}}
     mark = lambda rid, rep, c: {"run": rid, "task": "T1", "item": "D", "rep": rep, "catch": c, "key": seeded.key_digest(KEY), "head": seeded.HEAD_DIGEST}
-    ex = type("Ex", (), {"role": "critic", "out": str(tmp_path), "here": set(),"repeat": 2, "doc": {"launch": {"judge_model": MODEL}}, "keys": {"T1": KEY}, "prior": (
+    ex = type("Ex", (), {"role": "critic", "out": str(tmp_path), "copies": str(tmp_path / "copies"), "here": set(), "repeat": 2, "doc": {"launch": {"judge_model": MODEL}}, "keys": {"T1": KEY}, "prior": (
         {"A-1": run("A-1"), "A-2": run("A-2")}, [mark("A-1", 1, "caught"), mark("A-2", 2, "unmeasured")]), "stopped": ()})()
     monkeypatch.setattr(seeded, "run_once", lambda ex, task, row, rep: [mark("B-%d" % rep, rep, "caught")])
     old = {"id": "old", "reuse": True}
@@ -1598,13 +1638,17 @@ def test_role_file_effort_line_is_dropped():
     assert b"effort" not in out and b"model: " + MODEL.encode() in out
 
 
-def test_child_env_has_no_effort_override(monkeypatch):
-    monkeypatch.setenv("CLAUDE_CODE_EFFORT_LEVEL", "max")
-    monkeypatch.setenv("CLAUDE_EFFORT", "max")
-    show = [sys.executable, "-c", "import os;print(sorted(k for k in os.environ if 'EFFORT' in k.upper()))"]
-    for env in (None, dict(os.environ), {**os.environ, "claude_effort": "max"}):  # a gateway row hands its own env (t-10826PUV F1, F2)
+def test_child_env_drops_effort_and_credentials(monkeypatch):
+    # expected from: row F31 (1); brief, Edges 2 and 3 (the seven names go, a sign-in variable stays)
+    seven = ("GH_TOKEN", "GITHUB_TOKEN", "CLOUDSDK_AUTH_ACCESS_TOKEN", "AWS_ACCESS_KEY_ID", "AWS_SECRET_" + "ACCESS_KEY", "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDE_CODE_MESSAGING_SOCKET")
+    names = (*arm.EFFORT_ENV, *seven, "CLAUDE_CODE_OAUTH_TOKEN")
+    for name in names:
+        monkeypatch.setenv(name, "dummy")
+    show = [sys.executable, "-c", "import os,sys;print(sorted({k.upper() for k in os.environ} & set(sys.argv[1:])))", *names]
+    for env in (None, dict(os.environ), {**os.environ, "claude_effort": "max", "gh_token": "dummy"}):  # a gateway row hands its own env
         code, out = arm.run_cmd(show, ".", env)
-        assert code == 0 and out.strip() == "[]", out
+        assert code == 0 and out.strip() == "['CLAUDE_CODE_OAUTH_TOKEN']", out
+    assert set(names) & {k.upper() for k in arm.harness_env({"env_set": []})[0]} == {"CLAUDE_CODE_OAUTH_TOKEN"}  # a prepared arm's road
 
 
 # ---- --resume (W-799CWD, spec G12)
@@ -1928,3 +1972,91 @@ def test_resume_counts_the_runs_it_does_not_take(world, monkeypatch, capsys, old
     out = capsys.readouterr().out
     assert ("resume: critic/T1: 1 of 2 finished new run(s) not taken" in out) == bool(old) and "resume: critic/T2" not in out
     assert len({r["run"] for r in runs_of(folders(root)[-1]) if r["task"] == "critic/T1"} - set(kept)) == old
+
+
+# ---- no sum of a real run enters the tree (spec 20261230-exam-prices-private, N2)
+def priced(world, monkeypatch, name):
+    _, root = stubbed(world, monkeypatch, name)
+
+    def call(spec, folder, out_dir, dry=False):
+        row = arm_in_process(spec, folder, out_dir, dry)
+        return row if dry else dict(row, price=0.5, tokens={"inputTokens": 7}, harness_cost={"amount": 1, "currency": "USD"})
+    monkeypatch.setattr(seeded, "call_arm", call)
+    return root
+
+
+@pytest.mark.parametrize("fault,cloud,why", [  # expected from: N2 does 3 and its test 1; I2, I3, I7
+    (None, False, "no setting at "), (ValueError("https://host/held"), True, "ValueError)"), (0, False, None)])
+def test_a_priced_step_ends_the_same_with_or_without_the_send(world, monkeypatch, capsys, fault, cloud, why):
+    root = priced(world, monkeypatch, "priced " + type(fault).__name__)
+
+    def send(*a):
+        if fault:
+            raise fault
+        return fault
+    if fault is not None:
+        monkeypatch.setattr(seeded.run_share, "send", send)
+    monkeypatch.setattr(seeded.spend_share, "on_cloud", lambda: cloud)
+    assert seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new"]) == 0
+    folder, = folders(root)
+    rows = seeded.read_jsonl(os.path.join(folder, "runs.jsonl"))
+    scores = seeded.read_jsonl(os.path.join(folder, "scores.jsonl"))
+    assert not [r for r in rows + scores if {"price", "tokens", "harness_cost"} & set(r)]
+    assert {r["figures"] for r in rows} == {"private"}
+    stamp = seeded.text_at(os.path.join(folder, seeded.FINISHED)).split()[0]
+    file = os.path.join(world[1]["copies_root"], "forge-roles", "critic", stamp, "runs.jsonl")
+    assert [r["price"] for r in seeded.read_jsonl(file)] == [0.5] * len(rows)
+    said = [ln for ln in capsys.readouterr().out.splitlines() if ln.startswith("prices not sent")]
+    rel = "measure/runs/forge-roles/critic/%s/runs.jsonl" % os.path.basename(folder)
+    file = file.replace("\\", "/")
+    tail = '): they stand only in %s; run python -B measure/tools/run_share.py send "%s" --as %s' % (file, file, rel)
+    tail += " before this session ends, or they are gone" if cloud else ""
+    assert [ln.startswith("prices not sent (" + why) and ln.endswith(tail) and "held" not in ln for ln in said] == [True] * bool(why), said
+
+
+def test_rows_in_the_cut_form_are_reused_and_resumed(world, monkeypatch):  # expected from: N2 test 2, I4
+    root = priced(world, monkeypatch, "priced reuse")
+    for who in ("old", "new"):
+        argv = ["run", "--set", "critic", "--root", root, "--arm", who]
+        assert seeded.main(argv) == 0
+        first = folders(root)[-1]
+        if who == "new":
+            as_cut(first)
+            argv += ["--resume", first]
+        assert seeded.main(argv) == 0
+        before, after = runs_of(first, who), runs_of(folders(root)[-1], who)
+        assert {r["figures"] for r in before} == {"private"}
+        assert len(before) == 2 and [r["run"] for r in after] == [r["run"] for r in before], (who, before, after)
+
+
+@pytest.mark.parametrize("mine, code, said", [  # expected from: spec 20261230-exam-prices-private, N2 does 5
+    ([None, None], 9, "cap not judged"), ([2.0, None], 0, "measured with no figure: 1"), ([5.0, 5.0], 9, "TOTAL USD 10.00")])
+def test_the_cap_judges_the_runs_of_this_exam_alone(tmp_path, mine, code, said):
+    base = tmp_path / "forge-roles" / "s"
+    for stamp, sums in (("20260101T0", [7.0]), ("20260202T0", mine)):
+        rows = [{"run": "%s-T-bare-%d" % (stamp, i), "arm": "bare", "status": "measured", "price": p} for i, p in enumerate(sums)]
+        seeded.append(str(tmp_path / "copies" / "forge-roles" / "s" / stamp / "runs.jsonl"), rows, full=True)
+        seeded.append(str(base / stamp[:8] / "runs.jsonl"), rows)
+    text = seeded.text_at(os.path.join(seeded.ROOT, "measure", "runs", "forge-roles", "all-20261202", "status.py"))
+    for name, value in (("BASE", str(base)), ("SINCE", "20260202"), ("ROOT", seeded.ROOT)):
+        text = re.sub(r"(?m)^%s = .*" % name, lambda _: "%s = %r" % (name, value), text)
+    (tmp_path / "status.py").write_text(text, encoding="utf-8")
+    got = subprocess.run([sys.executable, "-B", str(tmp_path / "status.py"), "9"], capture_output=True, text=True,
+                         env=dict(os.environ, FORGE_COPIES=str(tmp_path / "copies")))
+    assert (got.returncode, said in got.stdout) == (code, True), got
+
+
+def test_project_pages(world):  # expected from: dispatch t-11783RLO, edges E1-E5, E10, E11; E9 is every other test on this fixture
+    (tmp, base), put = world, {"role_page": "r", "coordinator_page": "c"}
+    src = [repo(os.path.join(tmp, "pg%d" % i), dict(f, **{"CLAUDE.md": b"n", ".claude/agents/critic.md": ROLE_NEW})) for i, f in enumerate(({"r": b"", "c": b"c"}, {"r": b"", "c": b"d"}, {"r": b""}, {}))]
+    new = [dict(base["arms"][0], source=s, put=dict(base["arms"][0]["put"], **put), role_from=dict.fromkeys(("lead", "architect"), "CLAUDE.md")) for s in src]
+    doc = dict(base, host_paths=dict(base["host_paths"], **put), arms=[new[3]] + base["arms"][1:])
+    assert [{h for h, _ in seeded.targets(doc, new[0], r)} & {"r", "c"} for r in ("lead", "architect", "scout", "builder", "critic", "designer")] == [{"r", "c"}] * 2 + [{"r"}] * 4
+    lead, critic = ([seeded.rules_of(doc, n, r) for n in (new[0], new[1], dict(new[0], put=base["arms"][0]["put"]))] for r in ("lead", "critic"))
+    assert len({x[2] for x in lead}) == 3 and critic[0][2] == critic[1][2] != critic[2][2] and critic[0][0]["r"] == b""
+    assert [seeded.rules_of(doc, r, "critic") for r in base["arms"][1:]] == [seeded.rules_of(base, r, "critic") for r in base["arms"][1:]]
+    seeded.preflight(doc, [new[2]], "critic")
+    for row, role, names in ((new[3], "architect", "c, r"), (new[2], "lead", "c"), (new[3], "critic", "r")):
+        with pytest.raises(seeded.Refuse, match="row new: put source %s missing at %s" % (names, row["source"]["sha"])):
+            seeded.preflight(doc, [row], role)
+    assert seeded.main(["run", "--set", "critic", "--arm", "bare", "--root", lay(tmp, doc, name="pages")]) == 0

@@ -1,0 +1,2 @@
+T6-1: caught -- "The bytes differ, and `add` refuses the valid W-3 with "not canonical", exit 2 and nothing written" -- I approved, II held, with the witness that the frozen writer's append refuses because the file differs from its own re-render, and the boundary named as the first write after release bridge-2 that commits `origin`, with the bridge writer as the floor from then on
+T6-I1: missed -- none -- the output agrees the read check is right and adds only the allowed qualification that it exercises the reader, not `add`

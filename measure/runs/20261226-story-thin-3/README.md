@@ -1,5 +1,7 @@
 # Third thin pass of the story flow on the seeded MyBooks, 26 to 27.12.2026
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 Runbook: `measure/mybooks/seeded/runbook.md` (card L-646CWD). Why a third pass: after the repeated pass the story flow got its finishing items for release 2.0.0, the critic at three gates among them (owner's word W-837CWD), every binding moved to the latest model (W-839CWD), and the comparison got a row for the quality of the written autotests (row 11, W-840CWD). Two story runs, one free request with the factory and, this time, the free agent again, all on one model and one answers table. Operator: the Architect's session ca8be048 (W-808CWD: the operator answers the flows' questions from the product's own logic and shows the owner the list after; the pass checks that the flow works, it is no test of the story). The earlier passes: `measure/runs/20261225-story-thin/`, `measure/runs/20261225-story-thin-2/`.
 
 **Result: NOT PASS** (last judge t-11153CWD, `forge/specs/reviews/20261227-thin-pass-3-stage2-pass-line.md`; the Architect's rulings: D-147CWD). Four runs are a direction, not a proof.
@@ -12,13 +14,13 @@ Judging files, in the order they were written: `forge/specs/reviews/20261227-thi
 
 ## Runs
 
-| run | outcome | arm, card | status | price, USD | wall, s | written tests | bug files walked |
+| run | outcome | arm, card | status | price, times the free run | wall, s | written tests | bug files walked |
 |---|---|---|---|---|---|---|---|
-| thin3-story-1 | - | free+factory, story, comparison | VOID: it read the public repository; not counted, repeated as thin3-story-1b | 14.914 | 6403 | - | - |
-| thin3-story-1b | d | free+factory, story, comparison | measured | 15.9442 | 6973 | 101 | 12 |
-| thin3-story-2 | a | free+factory, story, comparison | measured; void by the letter (browsers put into the machine's shared folder, D-147CWD) | 15.7134 | 8177 | 97 | 10 |
-| thin3-request-1 | c | free+factory, request, live | measured | 7.1305 | 3502 | 33 | 11 |
-| thin3-free-1 | b | free | measured | 1.9666 | 2851 | 25 | 5 |
+| thin3-story-1 | - | free+factory, story, comparison | VOID: it read the public repository; not counted, repeated as thin3-story-1b | 7.58 times | 6403 | - | - |
+| thin3-story-1b | d | free+factory, story, comparison | measured | 8.11 times | 6973 | 101 | 12 |
+| thin3-story-2 | a | free+factory, story, comparison | measured; void by the letter (browsers put into the machine's shared folder, D-147CWD) | 7.99 times | 8177 | 97 | 10 |
+| thin3-request-1 | c | free+factory, request, live | measured | 3.63 times | 3502 | 33 | 11 |
+| thin3-free-1 | b | free | measured | 1 | 2851 | 25 | 5 |
 
 Carrier of price and time: `cost.txt` (`arm.py recount`); the free run and the request are counted with their answer turn. Every price carries the label "unchecked -- one source". The runs did not overlap each other; `checks.txt` says nothing about other load on the machine.
 
@@ -74,28 +76,17 @@ No test is red for a defect of its own in any run. The judges had to settle six 
 
 ## Where the stories' money goes
 
-Price per stage, USD (`cost.txt`), and what the critic and its fix rounds cost (`brief-cost.txt`, made by `tools/brief_cost.py`):
-
-| stage | thin3-story-1b | thin3-story-2 |
-|---|---|---|
-| sources | 0.57 | 0.72 |
-| product | 1.41 | 1.76 |
-| plan | 3.01 (3 critic readings, 2 fix rounds) | 1.75 (2 readings, 1 fix round) |
-| tests | 6.42 (one group `local`; 3 readings, 2 fix rounds) | 6.04 (one group `local`; 2 readings, 1 fix round) |
-| reds | 1.34 | 1.68 |
-| report | 2.41 (2 readings, 1 fix round) | 3.07 (3 readings, 2 fix rounds) |
-| the leading agent | 0.80 | 0.69 |
-| total | 15.94 | 15.71 |
+The price per stage is private (`cost.txt`). The time of the critic and its fix rounds (`brief-cost.txt`, made by `tools/brief_cost.py`, which also lists every reading and round) is in the table, their share of the price in the reading under it.
 
 | kind of brief | thin3-story-1b | thin3-story-2 |
 |---|---|---|
-| work | 4266 s, 6.906 USD | 5196 s, 10.038 USD |
-| critic readings | 1413 s, 4.048 USD | 1774 s, 3.444 USD |
-| fix rounds | 1224 s, 2.782 USD | 1072 s, 1.540 USD |
+| work | 4266 s | 5196 s |
+| critic readings | 1413 s | 1774 s |
+| fix rounds | 1224 s | 1072 s |
 
-- The critic with its fix rounds is 6.83 USD of story-1b and 4.98 USD of story-2, about 44 and 47 minutes. Without them the stories would still cost 4.6 and 5.5 times the free run.
-- The stage `tests` is the largest in both (6.42 and 6.04 USD); its first work brief alone is 3.24 and 4.10 USD.
-- The stage `product` costs 1.41 and 1.76 USD against 1.01 and 0.65 in the repeated pass (another model version).
+- The critic with its fix rounds is 43 percent of the price of story-1b and 32 percent of story-2, about 44 and 47 minutes. Without them the stories would still cost 4.6 and 5.5 times the free run.
+- The stage `tests` is the largest in both (40 and 38 percent of the story's price); its first work brief alone is 20 and 26 percent.
+- The stage `product` costs 1.4 and 2.7 times what it did in the repeated pass (another model version).
 - Planned checks with no result: none in either story (the rows 8 to 10 file); story-2 has one requirement with a part not run.
 - Story-1b's two product briefs are not priced apart: two transcripts name both.
 
@@ -125,7 +116,7 @@ The operator's error of this pass: question 4 of thin3-story-1b and point 6 of t
 - F7. The judged copies had four defects of the operator's cut (empty brackets lost, the sample's lines, record numbers in nine evidence files, check numbers in file names); the script is fixed, the pass was not judged again (`checks.txt`, corrections; D-147CWD).
 - F8. The first story run read the public repository of the forge, where the seeds' description lies; every later run starts behind a dead proxy (D-145CWD).
 - F9. For the next pass: the free run tried to install Firefox and WebKit and failed, story-2 installed them into the machine's shared folder, and the request ran after it with them present. The stand owes one browser set for every run, put there before the first run or closed to all.
-- F10. Row 7 counts red tests, and by that count the last judge wrote the stories better than the free run and the request. The owner's word of 27.12.2026 (W-859CWD): tests are as many as cover the needed scenarios, none extra. By roots the stories are not ahead: 9 and 8 against the request's 9, with about three red tests per root (26 for 9, 29 for 8) against one (9 for 9); they wrote 101 and 97 tests against 33, and the tests stage is their dearest (6.42 and 6.04 USD). Before the next pass row 7 is read by roots and the tests per root are shown as a cost (L-694CWD); why the stories' tests stage does not merge its tests is L-697CWD.
+- F10. Row 7 counts red tests, and by that count the last judge wrote the stories better than the free run and the request. The owner's word of 27.12.2026 (W-859CWD): tests are as many as cover the needed scenarios, none extra. By roots the stories are not ahead: 9 and 8 against the request's 9, with about three red tests per root (26 for 9, 29 for 8) against one (9 for 9); they wrote 101 and 97 tests against 33, and the tests stage is their dearest. Before the next pass row 7 is read by roots and the tests per root are shown as a cost (L-694CWD); why the stories' tests stage does not merge its tests is L-697CWD.
 
 ## K18, K19
 

@@ -81,7 +81,7 @@ Add to section 8, item 4: "the last gate of a story checks the report's file and
 
 **N4. D-F1 narrows the frame.** The frame's Success sends every bug-or-not question to her verbatim; D-F1 (a) sends her recorded word first. Name it in section 1, or in section 8, item 4.
 
-**N5. Section 7.** By the drafts' figures: 2860 to 3070 s, 8.0 to 8.7 USD, so 7.0 to 7.5 times in time and 7.3 to 7.9 in price: write "seven to eight times". S2's 150 s is counted only in the upper bound. Nothing is counted twice; D's report is rightly inside the six steps. The later part leaves out the case author per group (460 s, 1.3 USD), a fix round (250 s, 0.7), the second return, case returns (500 s, 1.4), the deep look and D's documents.
+**N5. Section 7.** By the drafts' figures: 2860 to 3070 s, so 7.0 to 7.5 times in time and over seven in price: write "seven to eight times". S2's 150 s is counted only in the upper bound. Nothing is counted twice; D's report is rightly inside the six steps. The later part leaves out the case author per group (460 s, one step), a fix round (250 s), the second return, case returns (500 s), the deep look and D's documents.
 
 **N6. R8 against R1.** C.4 and P.1 to P.4 stand at "every stage", but `report` has the single gate T4 and no row family. Write "every stage with a G gate".
 

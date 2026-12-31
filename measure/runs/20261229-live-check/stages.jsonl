@@ -1,0 +1,36 @@
+{"at":"2026-12-29T23:03:49.3827534Z","flow":"story","kind":"start","mode":"live","ticket":"LOCAL-1"}
+{"at":"2026-12-29T23:03:56.9895565Z","attempt":1,"brief":"briefs/1-story_sources.md","group":0,"kind":"stage_start","moment":"sources_start","of":1,"page":1,"replies":{},"stage":"story_sources"}
+{"at":"2026-12-29T23:06:33.0567264Z","group":0,"kind":"waiting","open":[1],"stage":"story_sources"}
+{"at":"2026-12-29T23:08:33.5940879Z","choice":"answered","kind":"resumed","stage":"story_sources"}
+{"at":"2026-12-29T23:08:33.781967Z","group":0,"kind":"gate","problems":null,"stage":"story_sources"}
+{"at":"2026-12-29T23:08:34.3435983Z","attempt":1,"brief":"briefs/2-story_plan.md","group":0,"kind":"stage_start","moment":"plan_start","of":1,"page":1,"replies":{"1":1},"stage":"story_plan"}
+{"at":"2026-12-29T23:11:37.8179282Z","group":0,"kind":"gate","problems":null,"stage":"story_plan"}
+{"at":"2026-12-29T23:11:39.2917072Z","attempt":1,"brief":"briefs/3-story_plan_check.md","group":0,"kind":"stage_start","moment":"plan_check_start","of":1,"page":1,"replies":{"1":1},"stage":"story_plan_check"}
+{"at":"2026-12-29T23:14:19.0901784Z","group":0,"kind":"waiting","open":[2,3],"stage":"story_plan_check"}
+{"at":"2026-12-29T23:16:40.3032191Z","choice":"answered","kind":"resumed","stage":"story_plan_check"}
+{"answer":[2],"at":"2026-12-29T23:16:40.4393739Z","attempt":2,"brief":"briefs/4-story_plan_check.md","group":0,"kind":"stage_start","moment":"plan_check_start","of":1,"page":1,"replies":{"1":1,"2":1,"3":1},"stage":"story_plan_check"}
+{"at":"2026-12-29T23:17:34.3808449Z","kind":"carried","n":4,"stage":"story_plan_check","why":"a change shown again; it asked nothing"}
+{"at":"2026-12-29T23:17:34.4173596Z","group":0,"kind":"gate","problems":null,"stage":"story_plan_check"}
+{"at":"2026-12-29T23:17:34.5893678Z","attempt":1,"brief":"briefs/5-story_test.md","group":0,"kind":"stage_start","moment":"test_start","of":4,"page":1,"replies":{"1":1,"2":1,"3":1},"stage":"story_test"}
+{"at":"2026-12-29T23:29:37.5187278Z","attempt":2,"brief":"briefs/6-story_test.md","group":0,"kind":"stage_start","moment":"first_case","of":4,"page":2,"replies":{"1":1,"2":1,"3":1},"stage":"story_test"}
+{"at":"2026-12-29T23:35:51.7920083Z","attempt":3,"brief":"briefs/7-story_test.md","group":0,"kind":"stage_start","moment":"first_run","of":4,"page":3,"replies":{"1":1,"2":1,"3":1,"4":1},"stage":"story_test"}
+{"at":"2026-12-29T23:41:30.7844778Z","attempt":4,"brief":"briefs/8-story_test.md","group":0,"kind":"stage_start","moment":"first_bug","of":4,"page":4,"replies":{"1":1,"2":1,"3":1,"4":1},"stage":"story_test"}
+{"at":"2026-12-29T23:41:35.5286785Z","kind":"ceiling","max":8,"name":"stages"}
+{"at":"2026-12-29T23:44:52.4718608Z","group":0,"kind":"gate","problems":null,"stage":"story_test"}
+{"at":"2026-12-29T23:44:52.7654464Z","ceiling":["stages"],"kind":"dead_end","question":"The request stopped before the step \"checking\" and waits for your choice. Why: it reached its ceiling (steps handed out). Spent: time at work: 36m41s of 5h35m0s (the factory's default); steps handed out: 8 of 8 (the person's word for this request). Counted from the start of the request. Done so far: sources and understanding, the check plan, the second reading of the plan, testing.\nThe time counts the factory's work between its own records: the time it waited for your answer is not counted, and one pause between two records counts for at most 4h0m0s.\n(go_on) Go on from the same place; nothing done is done again. The factory: up to the same amount once more before it asks again, and its cost. You: nothing more. The result: as planned.\n(stop) End the request here. The factory: nothing more. You: the record .light-factory/free/r-a2a9f63b and the debts below. The result: only what is done so far.\nTo change the number itself, say so in your own words; a new number does not lift this stop, so answer go_on after it.\nAnswer go_on or stop. With go_on you can say in your own words what to do differently from here on.\nFor the agent only: factory free resume --task r-a2a9f63b --choice \u003cthe word\u003e. When their reply names go_on (the word itself, or a plain \"go on\" in any language) and says more, write everything they said in reply to this question word for word to `.light-factory/reply.md` with your file-writing tool and run factory free resume --task r-a2a9f63b --choice go_on --file .light-factory/reply.md instead. Words alone choose nothing: when the reply names neither word, or both, run no resume and show them the two words once more; what they said already goes into that file with their go_on. stop takes no words. A new number in the person's own words is not a choice: keep it at once, before any go_on, with factory free ceiling --task r-a2a9f63b --set \u003cname\u003e=\u003cn\u003e, \u003cname\u003e one of work_s, stages. The choice is the person's: never answer it yourself and change no ceiling yourself; when nobody answers, end your turn.","stage":"story_check","why":"it reached its ceiling (steps handed out). Spent: time at work: 36m41s of 5h35m0s (the factory's default); steps handed out: 8 of 8 (the person's word for this request). Counted from the start of the request. Done so far: sources and understanding, the check plan, the second reading of the plan, testing"}
+{"at":"2026-12-30T05:39:24.2673964Z","kind":"ceiling","max":"default","name":"stages"}
+{"kind":"gate","stage":"story_check","group":2,"problems":[]}
+{"at":"2026-12-30T05:39:55.9954274Z","choice":"go_on","kind":"resumed","stage":"story_check"}
+{"at":"2026-12-30T05:39:56.371902Z","attempt":1,"brief":"briefs/9-story_report.md","group":0,"kind":"stage_start","moment":"report_start","of":1,"page":1,"replies":{"1":1,"2":1,"3":1,"4":1},"stage":"story_report"}
+{"answer":[4],"at":"2026-12-30T05:44:42.7979916Z","attempt":2,"brief":"briefs/10-story_report.md","group":0,"kind":"stage_start","moment":"report_start","of":1,"page":1,"replies":{"1":1,"2":1,"3":1,"4":2},"stage":"story_report"}
+{"at":"2026-12-30T05:45:02.1732199Z","group":0,"kind":"waiting","list":true,"open":[5,6],"stage":"story_report"}
+{"at":"2026-12-30T06:03:02.7787616Z","kind":"unattended","stage":"story_report"}
+{"at":"2026-12-30T06:03:02.7787616Z","kind":"carried","n":5,"stage":"story_report","why":"the person went on without an answer"}
+{"at":"2026-12-30T06:03:02.7787616Z","choice":"without","kind":"resumed","stage":"story_report"}
+{"at":"2026-12-30T06:03:02.8464327Z","kind":"carried","n":6,"stage":"story_report","why":"the person went on without an answer"}
+{"at":"2026-12-30T06:03:03.2791417Z","kind":"carried","n":7,"stage":"story_report","why":"nobody was asked: unattended"}
+{"at":"2026-12-30T06:03:03.3318232Z","group":0,"kind":"gate","problems":null,"stage":"story_report"}
+{"at":"2026-12-30T06:03:03.3840799Z","id":"KN-76","kind":"knowledge_written","place":"save.json `knowledge` row 1"}
+{"at":"2026-12-30T06:03:03.4147047Z","id":"KN-77","kind":"knowledge_written","place":"save.json `knowledge` row 2"}
+{"at":"2026-12-30T06:03:03.4623851Z","kind":"saved"}
+{"at":"2026-12-30T06:03:03.4841214Z","debts":0,"kind":"done"}

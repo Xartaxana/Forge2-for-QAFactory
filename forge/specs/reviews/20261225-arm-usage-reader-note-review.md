@@ -50,7 +50,7 @@ Extra cases, today then N1:
 
 **Row 14 is confirmed.** `str.splitlines()` tears a JSON line at each of the three characters and the usage is lost; `split("\n")` keeps it. None of the real lines holds one, so this has not been seen in real data here.
 
-**Real transcripts.** `both_readers.py`, 8 files, final run: 144 calls; in 282, out 280,045, cache read 20,112,305, 5-minute write 988,086, 1-hour write 280,525. All three readings agree on all five sums. On a frozen copy (132 calls) today's reader, N1 and N1 with fix 2 are equal, with no `why`.
+**Real transcripts.** `both_readers.py`, 8 files, final run: 144 calls; in [private], out [private], cache read [private], 5-minute write [private], 1-hour write [private]. All three readings agree on all five sums. On a frozen copy (132 calls) today's reader, N1 and N1 with fix 2 are equal, with no `why`.
 
 ## Difference rows
 
@@ -103,7 +103,7 @@ Paid arms, older harness versions and the owner's kept transcripts are not in th
 Read: the header; the note; decisions rows 4 to 6; `arm.py` (strict readers, `factory_build`, `leaves` to `compare_cli`, `at_path` to `price_fields`); `usage_line.py` and `price.py` whole; `band.py` `fold` to `scan`; `both_readers.py`, run-1, run-2; `test_recount`; the 20261222 review (findings 6 to 9, notes, spot-checks); grep hits of the 20261224 review; `claude-code.yaml`; `transcript.go` (`keep`, function list); `arms.yaml` `run_expect`; the runbook's void part.
 
 Commands (scripts in `/tmp/claude-0/s/707928842598/scratchpad/t-critic-usage-1`; TS = the session's 8 transcripts):
-- `python probe.py TS`: the tables above; last line `real, frozen 8 files: today (132, [258, 268013, 18762449, 901188, 265776])`, and N1 the same five with `why None`.
+- `python probe.py TS`: the tables above; last line `real, frozen 8 files: today (132, [private])`, and N1 the same five with `why None`.
 - `python real.py TS`: `assistant 485, no_usage 0, unreadable 0, raw_ls 0, id_changes 0, split_disagree 0, ids 128`.
 - `python extra.py TS`: `tool_inputs deep line: TRACEBACK RecursionError`, `result_of deep line: TRACEBACK RecursionError`, `stages.jsonl cut inside a character: TRACEBACK UnicodeDecodeError`, `('standard', 'global', 'null', 0, "['message']"): 525`.
 - `python -B .../usage/both_readers.py . TS`: `difference arm - band: {'in': 0, 'out': 0, 'cache_read': 0, 'cache_write_5m': 0, 'cache_write_1h': 0}`.

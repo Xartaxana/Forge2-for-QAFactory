@@ -15,6 +15,7 @@ forge/TESTING.md, Layer-3 functions of the project's own tools (the same rule: o
 - `replay.trace_problems`: a trace object by step kind, key set, the exit field, a stored name's reference, sessions per root and the base count; rows by those combinations. (case: L-677NVY)
 - `talk_share.mask`: a text by the source that matches it, its place among the block headers and the environment's values; rows by those combinations.
 - `talk_share.beats`: two versions of a text by form, number of messages and whether this machine has its source; rows by those combinations.
+- `run_share.cut`: one file's text by its kind, the place of a number (a field, a unit before or after it, a table's column or first cell, a limit line) and what stays by name; rows by those combinations.
 
 ## First command
 
@@ -28,7 +29,7 @@ forge/CLOUD.md:
 
 forge/CLOUD.md, the line on the memory search (the card L-730SKE):
 - Open the private repository that `~/.forge/spend/setting.json` names with `add_repo`, then run `python -B forge/tools/talk_share.py find` in place of `memory.py find`; the `Память:` line holds what it found, and `not searched: cloud host` only when the branch was not read.
-- After a trip, on the owner's computer: `python -B forge/tools/talk_share.py missing`, then `take` (the tool's head says how; the card L-730SKE). (discipline; detector: `missing` names a session whose text never came)
+- After a trip, on the owner's computer: `python -B forge/tools/talk_share.py missing` (the sessions of origin/main's commit messages and those this project's transcripts here show as started from them), then `take` (the tool's head says how; the card L-730SKE). (discipline; detector: `missing` names a session whose text never came)
 
 ## Release
 

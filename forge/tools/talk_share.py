@@ -3,24 +3,31 @@
 
 talk_share.py send [--dry]          mask this machine's own texts, send them to the branch forge-talks; on a computer, take the others'
 talk_share.py find <memory.py find flags>      memory.py find; with no archive here, or on a cloud host, over the fetched branch
-talk_share.py missing               the cloud sessions of origin/main's commit messages whose text is not here, newest first
+talk_share.py missing               the cloud sessions whose text is not here: origin/main's commit messages' ids, newest first,
+                                    then those the app's note says were started from this project's transcripts, newest first
 talk_share.py take <session_id>...   the text of a cloud session from the pages `list_events` showed this computer
 All take --root D and --memory D.
 To take: `missing`; a light subagent calls list_events for one session, then with before_id = a page's `first` id, to `no more
 pages`, and answers `done` (a long one: several, each from the id `take` names; a page saved to a file is none: ask fewer); then `take`.
+A page can come in a raw form (JSON, its `first_id` is the next before_id) that cuts long messages: `take` reads it, and prefers
+the same place asked with a smaller limit. A cut message is taken as `[start only]`; what has no known kind is counted as not read.
 Take a session that has ended: a taken text is written once, no reading, no computer and no text of the session's own replaces
-or removes it; `missing` does not name a session that went on after its `send` or its `take`.
+or removes it. `missing` may name one that still runs: the app's note tells only that a turn ended. Not named: a session that went on
+after its `send` or its `take`, and one whose id stands neither in such a commit message nor in such a note (a turn can end without one).
 
 A computer sends only with "talks": true in `~/.forge/spend/setting.json`, a cloud host only when the branch is already there.
 The repository and the test that it is private are the counts' (spend_share.py); the clone `talks/`, its lock and its branch are
 this tool's own. Every text is masked before it is written into the clone and scanned before the commit: the scan proves that the
-mask ran, not that no secret is left. No line on screen holds a value or the address.
+mask ran, not that no secret is left. No line on screen holds a value or the address; of a page's line it does not know `take`
+shows the number, and the line itself only when it is a head whose kind is words.
 Exit 0: done, or not switched on; 1: `take` lacks a page; 3: nothing sent or taken, the line says why. `find` exits as memory.py does.
 """
 import argparse
 import collections
 import contextlib
 import glob
+import json
+import lzma
 import os
 import re
 import sys
@@ -68,14 +75,33 @@ SID = re.compile(r"[A-Za-z0-9_-]+")
 HELD = re.compile(r"text/[A-Za-z0-9_-]+\.txt|cloud/[A-Za-z0-9_-]+")
 CLOUD_ID = re.compile(r"session_[A-Za-z0-9]+")
 LINK = re.compile(r"claude\.ai/code/(session_[A-Za-z0-9]+)")
+# the app's note on a session started from this one: "ended its first turn", or only "ended a turn after your message" when it was
+# written to before that (measured 30.12.2026: 31 and 10 of 41 ids), so the ending's words are not asked. It is a host block that
+# leads a user's message; the same words further on are quoted.
+NOTED = "The cloud session for task task_"
+NOTE = re.compile(r"<system-reminder>\n" + NOTED + r"(?:(?!</system-reminder>).)*?"
+                  r"list_events takes session_id (session_[A-Za-z0-9]+)", re.S)
+LEAD = re.compile(r"(?:\s*<system-reminder>(?:(?!</system-reminder>).)*</system-reminder>)*", re.S)
 # the reading tool's page (measured 30.12.2026): a line of preamble, rows (a head at the margin, the text indented by two), a footer
 PAGE = "The transcript below is verbatim content from another session"
 FOOT = re.compile(r"\[(more|no more) pages \u00b7 first (\S+) \u00b7 last \S+\]")
 EMPTY = "[no messages on this page]"
 ROW = re.compile(r"\[(.+?) (\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC(, start only)?\]")
-KEPT = {"Claude": "assistant", "message to Claude": "user", "Claude or its tool call, start only": "assistant"}
-LEFT = re.compile(r"(Claude calls \S+|tool output(?: or message to Claude)?|turn ended|tool error)(, start only)?")
+KEPT = {"Claude": "assistant", "message to Claude": "user", "Claude or its tool call, start only": "assistant",
+        "Claude, start only": "assistant", "message to Claude, start only": "user"}
+LEFT = re.compile(r"(Claude calls \S+|tool output(?: or message to Claude)?|turn ended|turn stopped or failed|tool error"
+                  r"|raw events not read)(, start only)?")
 ESCAPED = re.compile(r"<\\(?=/?[A-Za-z][\w-]+[\s/>])")  # the page shows `<tag>` as `<\tag>`; `<\w+>` is a message's own
+BRACKET = re.compile(r"^([ \t]*\[)\\(?=(?:Subagent|[Hh]arness)\b)", re.M)  # so is `[Subagent` that begins a line, `[harness` after an indent
+# the same tool gives a page with some events in a raw form (measured 30.12.2026): the preamble, a tag, a description, one JSON object
+# with the host's own tags as `<\tag>` and a line break in it, the closing tag. A long event is `cut`: the head of its JSON text, 900 to
+# 1,900 characters measured, less on a longer page
+RAW = re.compile(r'^( *)(\{"ccr":.*)\n *<\\/other-session\b[^\n]*\Z', re.S | re.M)
+CUT = re.compile(r'\{(?:"isSynthetic":true, *)?"message":\{"content":(?:\[\{"text":)?("(?:[^"\\]|\\u[0-9a-fA-F]{4}|\\[^u])*)')
+# there `<\n`, `<\t`, `<\u001b` are the JSON's own: of the ten tags the page marks (4,171 answers, 30.12.2026) two begin with t, none with b f n r u
+MARKED = re.compile(r"<\\(?=/?[A-Za-z][\w-]+[\s/>])(?!(?!tool_use_error)[bfnrtu]\w*[\s/>])")
+SPOKEN = {"assistant": "Claude", "user": "message to Claude"}
+UNREAD = "raw events not read"
 OFF = "not shared: talks are not switched on"
 STANDS = "its text stands here: a taken text is written once"
 NOT_OURS = "the branch forge-talks of %s holds other files: nothing was sent. Name another repository in %s"
@@ -83,6 +109,10 @@ NOT_OURS = "the branch forge-talks of %s holds other files: nothing was sent. Na
 
 class Off(Exception):
     pass
+
+
+class Unknown(Exception):
+    """A line of a page has no known form; its arguments: the line, its number on the page, the page's before_id."""
 
 
 def secrets_of(environ):
@@ -370,8 +400,8 @@ def unaddressed(exc, url, path):
     """A refusal of the counts' clone, on one line and without the address it names. git's words are cut at 200 characters and
     a host names its pages, so any address goes, a part of one too."""
     words = re.sub(r"(?:[A-Za-z][\w+.-]*://|[\w.-]+@)[^\s'\")]+", "the repository", str(exc).replace(url, "the repository"))
-    for name in (path, path.removesuffix(".git")):
-        words = words.replace(name, "the repository")
+    for name in (path, path.removesuffix(".git")):  # with its host, and in any case: hosts take a path in either
+        words = re.sub(r"(?i)(?:[\w.-]{1,100}(?::\d+)?[/:])?" + re.escape(name), "the repository", words)
     return "; ".join(words.splitlines())
 
 
@@ -450,7 +480,7 @@ def missing(a):
         raise memory.Refuse("the commit messages of origin/main cannot be read in %s" % main)
     with fetched(home) as (clone, _):
         held = clone.named() | set(clone.texts())
-    for sid in dict.fromkeys(LINK.findall(log)):
+    for sid in dict.fromkeys(LINK.findall(log) + started(os.path.dirname(os.path.abspath(main)), folder)):
         if sid not in held and not os.path.exists(memory.text_path(folder, sid)):
             print(sid)
     return 0
@@ -460,14 +490,56 @@ def page_of(content):
     """What one answer of list_events shows, or {}: a refused or failed call has another form."""
     if isinstance(content, list):
         content = "\n".join(str(memory.obj(part).get("text", "")) for part in content)
-    lines = str(content).rstrip().split("\n")
+    content = str(content).rstrip()
+    lines = content.split("\n")
     foot = FOOT.fullmatch(lines[-1])
-    if not foot or not lines[0].startswith(PAGE):
+    if not lines[0].startswith(PAGE):
         return {}
+    if not foot:
+        return raw_page(content)
     body = lines[1:-1]
     while body and body[-1] in ("", EMPTY):  # a page with no message says it, then a blank line
         body.pop()
     return {"end": foot[1] == "no more", "first": foot[2], "body": body}
+
+
+def json_of(text):
+    """The value of a JSON text as the page shows it, without the page's backslash in `<\\tag>`; a message's own one is doubled there."""
+    return json.loads(MARKED.sub("<", text), strict=False)
+
+
+def raw_page(content):
+    """page_of for the raw form: {} when it cannot be read whole. `rows` are rows_of's; `raw` is the number of its events."""
+    found = RAW.search(content)
+    try:
+        ccr = json_of(re.sub("^" + found[1], "", found[2], flags=re.M))["ccr"]
+        rows = [row for event in ccr["data"] for row in raw_rows(event)]
+        if not isinstance(ccr["has_more"], bool) or ccr["has_more"] and not isinstance(ccr["first_id"], str):
+            return {}
+        return {"end": not ccr["has_more"], "first": ccr.get("first_id"), "body": [], "rows": rows, "raw": len(ccr["data"])}
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return {}
+
+
+def raw_rows(event):
+    """[[kind, stamp, lines]] of one raw event. What has no known kind is a row too: left out, and counted as not read."""
+    stamp = event["created_at"][:16]
+    if not memory.STAMP.fullmatch(stamp):
+        raise ValueError(stamp)
+    who = next((who for who in SPOKEN if who in event), "")
+    held = memory.obj(memory.obj(event.get(who)).get("internal_anthropic_catchall"))
+    start = CUT.match(str(held.get("cut")))
+    if start:  # only a message's text opens so; a tool call or its output that is cut is not read
+        return [[SPOKEN[who] + ", start only", stamp, [json.loads(start[1] + '"', strict=False)]]]
+    content = memory.obj(held.get("message")).get("content")
+    parts = content if isinstance(content, list) and content else [{"type": "text", "text": content}]
+    return [part_row(who, stamp, memory.obj(part)) for part in parts]
+
+
+def part_row(who, stamp, part):
+    if who and part.get("type") == "text" and isinstance(part.get("text"), str):
+        return [SPOKEN[who], stamp, [part["text"]]]
+    return [{"tool_use": "Claude calls tool", "tool_result": "tool output"}.get(part.get("type"), UNREAD), stamp, []]
 
 
 def pages_in(path, pages):
@@ -487,23 +559,66 @@ def pages_in(path, pages):
                 calls[str(part["tool_use_id"])].update(page_of(part.get("content")))
 
 
+def each(sources, has, take):
+    """Calls `take` on each source whose bytes `has` passes: transcripts are gigabytes in sum, no other one is parsed. One
+    that cannot be read is skipped and hides no other."""
+    for source in sources:
+        try:
+            with (lzma.open if source["archived"] else open)(memory.lp(source["path"]), "rb") as fh:
+                blob = fh.read()
+            if has(blob):
+                take(source)
+        except memory.BAD_FILE:
+            skip("a transcript cannot be read")
+
+
 def pages_of(ids):
     """{session id: [page]} over this computer's transcripts and their subagents'; a file that lacks every id is not parsed."""
     pages = {sid: [] for sid in ids}
     wanted = [sid.encode() for sid in ids]
-    for path in glob.glob(os.path.join(glob.escape(band.config_base()), "projects", "**", "*.jsonl"), recursive=True):
-        try:
-            with open(memory.lp(path), "rb") as fh:
-                blob = fh.read()
-            if b"list_events" in blob and any(sid in blob for sid in wanted):  # gigabytes: a file with no call is not parsed
-                pages_in(path, pages)
-        except memory.BAD_FILE:
-            skip("a transcript cannot be read")
+    paths = glob.glob(os.path.join(glob.escape(band.config_base()), "projects", "**", "*.jsonl"), recursive=True)
+    each(({"path": path, "archived": False} for path in paths),
+         lambda blob: b"list_events" in blob and any(sid in blob for sid in wanted),
+         lambda source: pages_in(source["path"], pages))
     return pages
+
+
+def noted(row):
+    """The session ids of the app's notes in one row, if it is a user's message."""
+    if row.get("isMeta") or row.get("isCompactSummary") or row.get("isSidechain"):
+        return []
+    msg = memory.carrier(row, "claude")  # a note that came while the agent worked stands in a queued_command attachment
+    if msg.get("role") != "user":
+        return []
+    content = msg.get("content")
+    texts = [content] if isinstance(content, str) else [
+        part.get("text") for part in map(memory.obj, content if isinstance(content, list) else []) if part.get("type") == "text"]
+    return [sid for text in texts for sid in NOTE.findall(LEAD.match(str(text))[0])]
+
+
+def started(parent, folder):
+    """The ids of the notes in this project's main transcripts, the newest note first; memory.why_out says whose one is."""
+    got = []
+
+    def take(source):
+        if memory.why_out(memory.head_of(source), parent, folder) is None:
+            got.extend((str(row.get("timestamp") or ""), sid) for _, row in memory.rows(source) for sid in noted(row))
+
+    live = memory.live_sources()
+    each((s for s in live + memory.archived_sources(folder, live) if s["host"] == "claude"),
+         lambda blob: NOTED.encode() in blob, take)
+    return [sid for _, sid in sorted(got, key=lambda pair: pair[0], reverse=True)]
 
 
 class Gap(Exception):
     """A page of the chain is missing; its argument is the before_id to call with, None for the first."""
+
+
+def worth(page, link):
+    """Of the answers to one call the greatest is read. The latest page is the last asked for: the session may have grown. Below
+    it a page does not change, so one in the page form stands before a raw one, and a short raw one before a long one, which cuts
+    more. A fork's copy of a call may lack the answer."""
+    return -page.get("raw", 0) if link else 0, page["when"], page["body"] is not None
 
 
 def chain(pages):
@@ -512,7 +627,7 @@ def chain(pages):
     got, link, seen = [], None, set()
     while not got or not got[-1]["end"]:
         found = [page for page in pages if page["before"] == link and (link is None or page["body"] is not None)]
-        page = max(found, key=lambda page: (page["when"], page["body"] is not None), default=None)  # a fork's copy may lack the answer
+        page = max(found, key=lambda page: worth(page, link), default=None)
         if page is None or page["body"] is None:
             raise Gap(link)
         got.append(page)
@@ -523,10 +638,12 @@ def chain(pages):
     return got[::-1]
 
 
-def rows_of(body):
+def rows_of(page):
     """[[kind, stamp, lines]] of one page. Only a head at the margin opens a row; another line there puts the page in doubt."""
+    if "rows" in page:
+        return page["rows"]
     got = []
-    for line in body:
+    for at, line in enumerate(page["body"], 2):  # line 1 of a page is its preamble
         head = ROW.fullmatch(line)
         kind = head[1] + (head[4] or "") if head else ""
         if kind in KEPT or LEFT.fullmatch(kind):
@@ -534,7 +651,7 @@ def rows_of(body):
         elif got and (line.startswith("  ") or not line.strip()):
             got[-1][2].append(line[2:])
         else:
-            raise memory.Refuse("a line of a page has no known form")
+            raise Unknown(line, at, page["before"])
     return got
 
 
@@ -542,8 +659,11 @@ def text_of(pages):
     """(text in memory's form, "" with no message; its messages; Counter of the rows left out)."""
     blocks, left = [], collections.Counter()
     for page in chain(pages):
-        for kind, stamp, lines in rows_of(page["body"]):
-            said = ESCAPED.sub("<", "\n".join(lines)).replace("\r\n", "\n").replace("\r", "\n").rstrip("\n")
+        for kind, stamp, lines in rows_of(page):
+            said = "\n".join(lines)
+            if "rows" not in page:
+                said = BRACKET.sub(r"\1", ESCAPED.sub("<", said))
+            said = said.replace("\r\n", "\n").replace("\r", "\n").rstrip("\n")
             if kind not in KEPT:
                 left["calls" if " calls " in kind else LEFT.fullmatch(kind)[1]] += 1
                 continue
@@ -557,13 +677,30 @@ def text_of(pages):
     return memory.FORM_LINE + "".join(blocks) if blocks else "", len(blocks), left
 
 
-def take_one(folder, sid, pages, left):
+def unknown_form(root, line, at, before):
+    """The refusal that names an unknown line by its number and its page. Only a head is shown, so that its kind can be learned,
+    and only one whose kind is words, which no address is; any other line may be a part of a secret that began above it or on
+    another page, which no mask can know. With no mask, no line."""
+    shown = ""
+    try:
+        head = ROW.fullmatch(mask(line, secrets_of(os.environ), table(root))[0])
+        if head and re.fullmatch("[A-Za-z ,_-]{1,80}", head[1]):
+            shown = ': "%s"' % head[0]
+    except memory.Refuse:
+        pass
+    page = "the page before_id %s" % before if before else "the latest page"
+    return "a line of a page has no known form%s (line %d of %s)" % (shown, at, page)
+
+
+def take_one(root, folder, sid, pages, left):
     """(exit code, the line) of one session; its text is written only from a whole chain."""
     try:
         text, count, dropped = text_of(pages)
     except Gap as gap:
         asked = "before_id %s" % gap.args[0] if gap.args[0] else "no before_id"
         return 1, "a page is missing: call list_events with %s, then take again; nothing was written" % asked
+    except Unknown as exc:
+        return 3, "%s: nothing was written" % unknown_form(root, *exc.args)
     except memory.Refuse as exc:
         return 3, "%s: nothing was written" % exc
     path = memory.text_path(folder, sid)
@@ -587,7 +724,7 @@ def take(a, ids):
     pages = pages_of([sid for sid in ids if sid not in why])
     code, left = 0, collections.Counter()
     for sid in dict.fromkeys(ids):
-        got, line = why.get(sid) or take_one(folder, sid, pages[sid], left)
+        got, line = why.get(sid) or take_one(a.root, folder, sid, pages[sid], left)
         code = max(code, got)
         print("%s: %s" % (sid, line))
     print("left out: %s" % (", ".join("%s %d" % kv for kv in sorted(left.items())) or "none"))

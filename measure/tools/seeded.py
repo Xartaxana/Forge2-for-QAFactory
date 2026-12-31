@@ -20,6 +20,8 @@ seeded.py live [--root D]   builder rejects by cause per builder accept over the
 Data: measure/seeded/arms.yaml (arm rows and the harness form), measure/seeded/forge/<role>/<task>/{task.md, input/,
 key.yaml}. Both YAML files are written in JSON syntax and read with json (no PyYAML, as forge/owner-words.yaml).
 Results: measure/runs/forge-roles/<set>/<yyyymmdd>[-n]/{runs.jsonl, scores.jsonl, lot.json, judges/, finished.txt or cut.txt, resumed.txt after --resume}; raw logs in copies_root.
+No row there holds a sum or a token count (run_share.py): the full run rows stand in <copies_root>/forge-roles/<set>/<stamp>/
+runs.jsonl, sent to the owner's private repository when a step ends; a send that fails is one line and changes no exit.
 Exit 0 done, 2 refused naming file and row: every file is read and every source checked before the first launch; 3 `run`
 was cut by a limit (`limit_exit`) and wrote cut.txt in place of finished.txt, or `run`/`judge` hit it at the model probe (no folder).
 Processes: git (the tree export), a key's `run` command, and arm.py for every harness session (I7, C2-6 K6: the draft's
@@ -51,6 +53,8 @@ import journal  # noqa: E402  (live reads the journal only through journal.load,
 from retro import ROLE  # noqa: E402  (the dispatch note's role:<role>: one pattern, not a second copy, t-2096 Q6)
 sys.path.append(os.path.join(os.path.dirname(os.path.dirname(HERE)), "forge", "hooks"))
 from hio import io as HIO  # genv: the one environment for a git child
+import run_share  # (what a tracked row keeps, and the send of the full rows)
+import spend_share  # (on_cloud: there the full rows die with the session)
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 ARM = os.path.join(HERE, "arm.py")
@@ -84,6 +88,8 @@ STEP_KEY = re.compile(r"([a-z0-9_-]+)/([^/\s]+)/([^/\s]+)")
 HEADER = ("schema", "note", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
 HEADER_REQ = ("schema", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
 HOST = ("instructions", "role", "settings", "skills")
+HOST_PAGES = ("role_page", "coordinator_page")  # the project's own rule pages (L-715ZSB); optional in host_paths
+PUT = ("instructions", "role") + HOST_PAGES
 LAUNCH_REQ = ("mechanism", "command", "judge_command", "version_command", "text_key", "models_key", "residual", "effort", "effort_levels")  # effort and its levels required: W-363, no silent default
 LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming", "judge_model", "family_names", "endpoints", "denials_key", "limit_exit")  # session folders, the judge's own model, per-model gateway rows, the harness's list of denied calls, its exit on a limit; optional
 LAUNCH_TYPES = {"effort": str, "effort_levels": list, "sessions_dir": str, "sessions_naming": str, "judge_model": str, "family_names": list, "endpoints": dict, "denials_key": str}  # a list crashed after scoring (critic t-2126 review 2 E)
@@ -174,22 +180,27 @@ def is_path(p):
     return isinstance(p, str) and bool(p)
 
 
-def check_paths(row, where):
-    if set(row["put"]) - {"instructions", "role"}:
-        raise Refuse("%s: put keys are instructions and role (settings and skills stay excluded)" % where)
+def check_paths(row, where, hosts):
+    if set(row["put"]) - set(PUT):
+        raise Refuse("%s: put keys are %s (settings and skills stay excluded)" % (where, ", ".join(PUT)))
+    unnamed = sorted(set(row["put"]) - set(hosts))
+    if unnamed:
+        raise Refuse("%s: put %s: host_paths does not name it" % (where, unnamed[0]))
+    if "coordinator_page" in row["put"] and not row.get("role_from"):
+        raise Refuse("%s: put coordinator_page needs role_from: only a role it names gets the page" % where)
     froms = list(row.get("role_from", {}).values())  # a role built from a rule file (the Lead has no agent file)
     if not all(is_path(p) for p in list(row["put"].values()) + row["remove"] + row["closure"] + froms):
         raise Refuse("%s: put, remove, closure and role_from hold non-empty paths" % where)
 
 
-def check_row(row, i):
+def check_row(row, i, hosts):
     where = "%s row %s" % (ARMS_REL, row.get("id", i) if isinstance(row, dict) else i)
     fields(row, ROW, ROW[:7], where)
     types(row, ROW_TYPES, where)
     fields(row["source"], SOURCE, SOURCE, where + " source")
     if row["kind"] not in KINDS:
         raise Refuse("%s: unknown kind %s" % (where, row["kind"]))
-    check_paths(row, where)
+    check_paths(row, where, hosts)
     if "as_role" in row and not (SET_RE.fullmatch(row["as_role"]) and row["as_role"] in row.get("role_from", {})):
         raise Refuse("%s: as_role %s needs a role_from row of that name" % (where, row["as_role"]))
 
@@ -281,7 +292,7 @@ def check_limit_exit(row, where):
 
 def load_arms(root):
     doc = fields(read_doc(os.path.join(root, ARMS_REL), ARMS_REL), HEADER, HEADER_REQ, ARMS_REL)
-    for name, allowed, need in (("host_paths", HOST, HOST), ("launch", LAUNCH, LAUNCH_REQ), ("export", SOURCE, SOURCE)):
+    for name, allowed, need in (("host_paths", HOST + HOST_PAGES, HOST), ("launch", LAUNCH, LAUNCH_REQ), ("export", SOURCE, SOURCE)):
         fields(doc[name], allowed, need, "%s %s" % (ARMS_REL, name))
     types(doc["launch"], LAUNCH_TYPES, ARMS_REL + " launch")
     check_limit_exit(doc["launch"], ARMS_REL + " launch")
@@ -296,9 +307,22 @@ def load_arms(root):
     check_shapes(doc)
     rows = doc["arms"] if isinstance(doc["arms"], list) else []
     for i, row in enumerate(rows):
-        check_row(row, i)
+        check_row(row, i, doc["host_paths"])
     check_rows(rows)
     one_model(rows)
+    return placed(root, doc)
+
+
+def placed(root, doc):
+    """This host's places: `copies_root` is a template (arm.resolve); a relative `repo` is read from the checkout that holds
+    this arms.yaml, an absolute one stays (os.path.join)."""
+    types(doc, {"copies_root": str}, ARMS_REL)
+    copies = arm.resolve(doc["copies_root"])
+    if copies is None:
+        raise Refuse("%s copies_root %s: does not resolve; set the variable it names" % (ARMS_REL, doc["copies_root"]))
+    doc["copies_root"] = copies
+    for src in [doc["export"]] + [r["source"] for r in doc["arms"]]:
+        src["repo"] = os.path.join(root, src["repo"])
     return doc
 
 
@@ -413,7 +437,7 @@ def fill(path, role):
 
 def check_source(src, where):
     if git(src["repo"], "cat-file", "-e", src["sha"] + "^{commit}").returncode:
-        raise Refuse("%s: frozen sha %s unreachable in %s" % (where, src["sha"], src["repo"]))
+        raise Refuse("%s: frozen sha %s unreachable in %s; a shallow clone lacks it: git fetch --unshallow origin" % (where, src["sha"], src["repo"]))
 
 
 def blob(src, path):
@@ -432,6 +456,8 @@ def always(doc):
 def targets(doc, row, role):
     """[(host path, source path)]: put keys through host_paths, closure files at their own path (F2)."""
     put = dict(row["put"], **({"role": row["role_from"][role]} if role in row.get("role_from", {}) else {}))
+    if role not in row.get("role_from", {}):
+        put.pop("coordinator_page", None)  # owed only to a role built from the coordinator's rule file
     want = [(fill(doc["host_paths"][k], role), fill(v, role)) for k, v in sorted(put.items())]
     return want + [(fill(p, role), fill(p, role)) for p in row["closure"]]
 
@@ -445,13 +471,15 @@ def wanted(doc, row, role):
 
 
 def overlay(doc, row, role):
-    """{host path: bytes}; a source missing at the frozen sha is refused naming it (an arm short of a rule file hides
+    """{host path: bytes}; every source missing at the frozen sha is refused by name (an arm short of a rule file hides
     losses, I9)."""
-    files = {}
+    files, missing = {}, []
     for host, src in wanted(doc, row, role):
         files[host] = blob(row["source"], src)
         if files[host] is None:
-            raise Refuse("%s row %s: put source %s missing at %s" % (ARMS_REL, row["id"], src, row["source"]["sha"]))
+            missing.append(src)
+    if missing:
+        raise Refuse("%s row %s: put source %s missing at %s" % (ARMS_REL, row["id"], ", ".join(missing), row["source"]["sha"]))
     return files
 
 
@@ -577,7 +605,8 @@ def inside_repo(path):
 
 def check_copies(doc):
     if not os.path.isabs(doc["copies_root"]) or inside_repo(doc["copies_root"]):
-        raise Refuse("%s copies_root %s: must be an absolute path outside every repo (C0-2)" % (ARMS_REL, doc["copies_root"]))
+        raise Refuse("%s copies_root %s: must be an absolute path outside every repo (C0-2); on another host set the variable its template "
+                     "in arms.yaml names (EXAMS.md 10.5)" % (ARMS_REL, doc["copies_root"]))
 
 
 def check_packets(root, tasks):
@@ -816,11 +845,11 @@ def prior_rows(base):
     return runs, scores
 
 
-def append(path, rows):
+def append(path, rows, full=False):
+    """`full`: the row as it came, for the copies root only; else what run_share keeps, the one form of a tracked row."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     # N4 (D-3): a last row without its line feed gets one first, never two rows on one line
-    # N2: the collected row's allow-list (price, rate_rows ...) passes; any other money key is still dropped (C0-4 K2)
-    journal.append_bytes(path, "".join(json.dumps(arm.drop_money(r, keep=arm.MONEY_KEEP)) + "\n" for r in rows).encode("utf-8"))
+    journal.append_bytes(path, "".join(json.dumps(r if full else run_share.row(r)[0]) + "\n" for r in rows).encode("utf-8"))
 
 
 def record(ex, run_rows, scores):
@@ -828,7 +857,9 @@ def record(ex, run_rows, scores):
     with ROWS_LOCK:
         ids = {r["run"] for r in run_rows} - ex.here
         ex.here |= ids
-        append(os.path.join(ex.out, "runs.jsonl"), [r for r in run_rows if r["run"] in ids])
+        new = [r for r in run_rows if r["run"] in ids]
+        append(os.path.join(ex.copies, "runs.jsonl"), new, full=True)  # first: a kill must not leave a price nowhere
+        append(os.path.join(ex.out, "runs.jsonl"), new)
         append(os.path.join(ex.out, "scores.jsonl"), [s for s in scores if s["run"] in ids])
 
 
@@ -1211,8 +1242,7 @@ def score_rows(key, task, run_row, verdicts, role=None, head=HEAD_DIGEST):
     return [{"task": task, "item": i, "ledger_row": ledger, "kind": kind, "judged_by": by, "arm": run_row["arm"],
              "run": run_row["run"], "rep": run_row.get("rep"), "fingerprint": run_row.get("fingerprint", {}),
              "catch": verdicts[i][0], "judge": verdicts[i][1], **({"reason": verdicts[i][2]} if len(verdicts[i]) > 2 else {}),
-             "tokens": run_row.get("tokens", {}),
-             **{k: run_row[k] for k in ("price", "agree", "rate_rows") if k in run_row}, "wall": run_row.get("wall_s"),
+             **{k: run_row[k] for k in ("agree", "rate_rows") if k in run_row}, "wall": run_row.get("wall_s"),
              "key": key_digest(key), "head": head, **({"role": role} if role is not None else {})} for i, ledger, by, kind in all_items(key)]
 
 
@@ -1570,6 +1600,23 @@ def run(a):
     return close(ex, ex.limits)
 
 
+def send_prices(ex):
+    """The full rows to the owner's private repository. Whatever goes wrong is one line and changes no exit: the step is
+    paid for. A fault that is no refusal is named by its type only, since its words may quote the setting file."""
+    file = os.path.join(ex.copies, "runs.jsonl")
+    rel = "%s/%s/%s/runs.jsonl" % (RUNS_REL, ex.name, os.path.basename(ex.out))
+    try:
+        why = "the file is absent or empty" if run_share.send(ex.root, file, rel) else None
+    except Exception as exc:
+        why = " ".join(str(exc).split()) if isinstance(exc, run_share.memory.Refuse) else type(exc).__name__
+        why = why.removesuffix("; " + spend_share.AGAIN)  # no later step sends this file
+    if why:
+        gone = " before this session ends, or they are gone" if spend_share.on_cloud() else ""
+        file = file.replace("\\", "/")  # quoted and with `/`, the command runs in PowerShell and in bash
+        print('prices not sent (%s): they stand only in %s; run python -B measure/tools/run_share.py send "%s" --as %s%s'
+              % (why, file, file, rel, gone))
+
+
 def close(ex, codes):
     """finished.txt and `written:`, or for a step a limit cut (G12) cut.txt and exit 3: score, the table and the drivers
     read finished.txt alone, so they take no such folder."""
@@ -1579,6 +1626,7 @@ def close(ex, codes):
     lines = [ex.stamp] + ["%s %s %s" % k for k in sorted((t, arm, rep[1]) for t, arm, rep in cut)]  # a live limit row has a rep
     put_file(ex.out, CUT if cut else FINISHED, "".join(ln + "\n" for ln in lines).encode("utf-8"))  # D-16 G: after the loop
     cleanup(ex)  # reached only when every task ran: an exception above leaves the trees for the diagnosis
+    send_prices(ex)
     where = os.path.relpath(ex.out, ex.root).replace("\\", "/")
     again = " -- this step resumed %s/%s: a second cut stops the queue (G12)" % (ex.name, ex.resumed) if ex.resumed else ""
     print("cut by a limit: %s holds %d cut repetition(s), listed in %s; go on with --resume %s after the reset%s"
@@ -2038,18 +2086,24 @@ def unit_text(root, rev, unit):
     return None if out is None else "\n".join(out)
 
 
-def changed_files(root, commit):
-    parents = git(root, "rev-list", "--parents", "-n1", commit).stdout.decode().split()[1:]
-    base = ["diff", "--no-renames", "--name-only", "-z", parents[0], commit] if parents else \
-        ["diff-tree", "--root", "-r", "--no-commit-id", "--name-only", "-z", commit]
-    return set(git(root, "-c", "core.quotepath=false", *base).stdout.decode("utf-8", "replace").split("\0")) - {""}
-
-
 def edits_since(root, units_by_role, sha):
-    """{role: commits of sha..HEAD whose units differ from the commit's first parent}; a commit counts once per role."""
+    """{role: commits of sha..HEAD whose units differ from the commit's first parent}; a commit counts once per role.
+    One git call lists the commits at the units' files with their names against the first parent. --full-history (with
+    --show-pulls and --parents, for a first parent older than sha) stands because git's documented default for a path drops a merge
+    equal to one parent, and the other side with it, while the count compares with the first parent.
+    log.follow is off: with one path it would follow a rename into a name that is no unit."""
     count = {r: 0 for r in units_by_role}
-    for commit in git(root, "rev-list", "%s..HEAD" % sha).stdout.decode().split():
-        files = changed_files(root, commit)
+    named = {u.partition("#")[0] for units in units_by_role.values() for u in units}
+    # a diff never names an absolute path or an empty, `.` or `..` part, and git dies on some, listing nothing at all
+    paths = sorted(p for p in named if not os.path.isabs(p) and not {"", ".", ".."} & set(re.split(r"[/\\]", p)))
+    if not paths:  # nothing after `--` means every path
+        return count
+    listed = git(root, "--literal-pathspecs", "-c", "log.follow=false", "log", "--full-history", "--show-pulls",
+                 "--parents", "--diff-merges=first-parent", "--root", "--no-renames", "--no-show-signature",
+                 "--name-only", "-z", "--format=%x01%H", "%s..HEAD" % sha, "--", *paths)
+    for entry in listed.stdout.decode("utf-8", "replace").split("\x01")[1:]:
+        commit, *names = entry.split("\0")
+        files = {n.lstrip("\n") for n in names} - {""}
         for role, units in units_by_role.items():
             hit = any(u.partition("#")[0] in files and unit_text(root, commit, u) != unit_text(root, commit + "^1", u)
                       for u in units)

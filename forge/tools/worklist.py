@@ -34,9 +34,11 @@ that recomputes it errs green (the commit diff is the trace); a path or script h
 """
 import argparse
 import collections
+import contextlib
 import copy
 import datetime
 import hashlib
+import io
 import json
 import math
 import os
@@ -89,6 +91,7 @@ WHENS, OPT_STR, OPT_MAX = ("now", "later", "decision"), ("pro", "con", "recommen
 Q_KEYS = ("text", "context", "when", "related", "options", "resolved")
 PRIORITY_RULE = ("a live %s card needs a priority; door: %s, by importance, never urgency or a milestone: "
                  "P1 -- without it the goal is not reached; P2 -- noticeably better, the product works without it; P3 -- desirable; "
+                 "an idea the owner asked to look for is rated by what she asked it for, not by its size; "
                  "cannot judge: give your best and tell the Lead, who asks the owner")
 PRIORITY_FLAG = "--priority P1|P2|P3"
 HER_PRIORITY = "her value stands (%s): the Lead asks her, then worklist.py owner-set %s --priority P1|P2|P3 --word W-<n>"
@@ -355,6 +358,29 @@ def create_empty(root):
 
 def save(root, data):
     words.replace_file(os.path.join(root, LIST), render(data["records"], data["reseals"]).encode("utf-8"))
+
+
+def print_hints(root, ids):
+    """After a save, outside the lock: what refs.py check will say of these records, on stderr. L-756EIN: a stored text
+    reddened it and no tool road changes a text. Never a refusal; stdout (scripts read the id there) and the exit stay."""
+    try:
+        import refs  # late, as in text_problems: refs may be broken
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            found = refs.record_hints(root, LIST, ids)
+        lines = ["hint: %s: %s" % pair for pair in found]
+    except BaseException as e:  # the write is done: nothing here may change the exit
+        lines = ["hint: refs not checked: %s" % " ".join((str(e) or type(e).__name__).split())]
+    if sys.stderr:  # None when closed: print would then take stdout
+        try:
+            print("\n".join(lines), end="\n" * bool(lines), file=sys.stderr, flush=True)
+        except (OSError, ValueError):  # nobody reads it: the exit stays the write's
+            sys.stderr = None
+
+
+def locked_hinted(root, fn):
+    """locked(root, fn) for a write of one record, whose id fn returns; then its hints."""
+    print_hints(root, [locked(root, fn)])
+    return 0
 
 
 def given_session(a):
@@ -1026,8 +1052,8 @@ def cmd_add(root, a):
         data["records"].append(rec)
         save(root, data)
         print(rec["id"])
-        return 0
-    return locked(root, run)
+        return rec["id"]
+    return locked_hinted(root, run)
 
 
 def cmd_repeat(root, a):
@@ -1049,8 +1075,8 @@ def cmd_repeat(root, a):
         keep_state(data, rec)
         save(root, data)
         print("%s repeated (%d)" % (rec["id"], len(rec["repeats"])))
-        return 0
-    return locked(root, run)
+        return rec["id"]
+    return locked_hinted(root, run)
 
 
 def held_date(rec, a):
@@ -1293,8 +1319,8 @@ def cmd_set(root, a):
             keep_state(data, rec)
         save(root, data)
         print("\n".join(["set %s" % a.id] + replaced_lines(was, plain)))
-        return 0
-    return locked(root, run)
+        return rec["id"]
+    return locked_hinted(root, run)
 
 
 def cloud_mark(rec):
@@ -1505,6 +1531,8 @@ def cmd_take(root, a):
             if why and os.path.exists(tree):
                 print("a file in the temporary worktree %s is in use: delete that folder by hand, then git worktree prune" % tree)
     print("\n".join(take_lines(name, got, branch, waits, a.back) if got else ["nothing taken"]))
+    if got:
+        print_hints(root, got)  # the note carries the name, a free text
     return 0 if got else 2
 
 
@@ -1583,8 +1611,8 @@ def cmd_owner_set(root, a):
         print("owner-set %s (%s)" % (a.id, src))
         if a.word:
             show_word(root, a.word)
-        return 0
-    return locked(root, run)
+        return rec["id"]
+    return locked_hinted(root, run)
 
 
 def show_word(root, wid):
@@ -1954,7 +1982,8 @@ def base_problems(head, base):
 
 LOOK_FIELDS = ("text", "title_ru", "note_ru", "question", "probe", "redecide", "state")
 LEFT_DOOR = ('door: python -B forge/tools/worklist.py set <card> --note "<what you checked>" (or its new state), '
-             "commit the store, run again")
+             "commit the store, run again; the tag that ends the W- id is its writer's session: not yours -> that session "
+             "settles it; yours -> look at the card, whatever its own tag")
 
 
 def flat(value):

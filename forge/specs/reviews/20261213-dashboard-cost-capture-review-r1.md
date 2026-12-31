@@ -57,7 +57,7 @@ Reviewed: `forge/specs/20261213-dashboard-cost-capture-spec.md` (38,554 B, t-102
 
 ## Spot-checks
 
-- Control: `req_011ChyJAXssnUseeBTRhSPPu` (main file, 07:02:44Z, claude-opus-5-5): in 2, out 550, cache_read 56,517, 5m 0, 1h 38,789; by hand at the 2026-12-01 row (2x4 + 550x20 + 56,517x0.20 + 38,789x8)/10^6 = 0.3326234 USD; `compute` 0.3326234 (`one source`); all writes as 5m: 0.2162564 (35.0% lower). Tier: `req_011ChyEf5TjMwu4qDxhriiDz` (Haiku, prompt 102,894) -> bucket `claude-haiku-5-5>100000`, hand and compute 0.008899125; 72 of 106 Haiku requests are over the threshold.
+- Control: `req_011ChyJAXssnUseeBTRhSPPu` (main file, 07:02:44Z, claude-opus-5-5): in [private], out [private], cache_read [private], 5m 0, 1h [private]; by hand at the 2026-12-01 row ([private]x4 + [private]x20 + [private]x0.20 + [private]x8)/10^6 = [private] USD; `compute` [private] (`one source`); all writes as 5m: [private] (35.0% lower). Tier: `req_011ChyEf5TjMwu4qDxhriiDz` (Haiku, prompt [private]) -> bucket `claude-haiku-5-5>100000`, hand and compute [private]; 72 of 106 Haiku requests are over the threshold.
 - Dedupe premise reproduced (0 differ): 15 files, 1,219 usage records, 557 `requestId`; 431 keys repeat over 1,092 records; 0 differ in any usage field, 0 repeat across files, 0 lack `requestId`.
 - size_ratchet "view rows not counted" refusal and test_budgets row 20: reproduced. C3-3 writes no journal line: exit_check-near-journal grep over the 20261125 parts, 1 hit, a part4-3 readers list (control `exit_check`: part3 21): reproduced.
 - `--rates` outside forge/specs, forge/archive: 0 (control `--run`: 32), filling the spec's blind spot; inside specs: part3b 3, part10 2, part3 1, part4b-2 1.

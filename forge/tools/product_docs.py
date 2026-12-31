@@ -30,6 +30,7 @@ import json
 import os
 import posixpath
 import re
+import stat
 import subprocess
 import sys
 
@@ -97,6 +98,18 @@ def there(root, rel):
     return True
 
 
+def file_there(root, rel):
+    """True when a file stands at the path. A folder or a link to nothing is none; a target that cannot be asked is a refusal."""
+    if not there(root, rel):
+        return False
+    try:
+        return stat.S_ISREG(os.stat(os.path.join(root, rel)).st_mode)
+    except FileNotFoundError:
+        return False
+    except OSError as exc:
+        raise ratchets.Refuse("%s: %s" % (rel, ratchets.describe(exc)))
+
+
 def text_of(root, rel):
     try:
         return ratchets.text_file(root, rel)
@@ -110,15 +123,24 @@ def files_of(root, patterns):
         if not isinstance(exc, FileNotFoundError) or os.path.lexists(exc.filename):
             raise ratchets.Refuse("%s: %s" % (os.path.relpath(exc.filename, root), ratchets.describe(exc)))
 
+    try:
+        project.no_loop(root, patterns)
+    except project.Loop as exc:
+        raise ratchets.Refuse(str(exc))
     for pattern in patterns:
-        parts = pattern.split("/")
+        parts, walked = pattern.split("/"), set()
         first = next((at for at, part in enumerate(parts) if set(part) & set("*?[")), len(parts) - 1)
         top, below = os.path.join(root, *parts[:first]), len(parts) - first - 1
         for folder, names, _ in os.walk(top, onerror=refuse, followlinks=True):
             depth = 0 if folder == top else os.path.relpath(folder, top).count(os.sep) + 1
-            if "**" not in pattern and depth >= below:
+            if "**" not in parts and depth >= below:
                 names.clear()
             there(root, os.path.join(os.path.relpath(folder, root), os.curdir))  # a folder may list its names and not be entered
+            if "**" in parts:  # each real folder once: this walk starts above the `**` part, where the glob meets no loop
+                at = os.stat(folder)
+                if (at.st_dev, at.st_ino) in walked:
+                    names.clear()
+                walked.add((at.st_dev, at.st_ino))
         found = glob.glob(pattern, root_dir=root, recursive=True, include_hidden=True) if set(pattern) & set("*?[") else [pattern]
         for path in (os.path.join(root, rel) for rel in found if there(root, rel)):
             try:
@@ -499,7 +521,7 @@ def record_texts(root, row):
             documents.setdefault(prefix + path, []).append(cell(record.get(ident)) or "no id")
         else:
             none += 1
-    answers = [(path, "yes" if there(root, path) else "no") for path in sorted(documents)]  # all asked before a line stands
+    answers = [(path, "yes" if file_there(root, path) else "no") for path in sorted(documents)]  # all asked before a line stands
     print("records of %s: %d live of %d, %d documents, %d live name none that fits %s"
           % (file, count, len(records), len(documents), none, match))
     for path, answer in answers:
@@ -753,6 +775,8 @@ def relink(text, what, base, names):
         full = posixpath.normpath(posixpath.join(base, path))
         if full not in names:
             raise ratchets.Refuse("%s: the package holds no %s: %s" % (what, full, line))
+        if "#" in full or not LINK.fullmatch("](%s)" % full):  # the overview's own folder joins the path here
+            raise ratchets.Refuse("%s: %s cannot be written as a link; door: rename the folder or the file: %s" % (what, full, line))
         return "](%s)" % (full + mark + part)
 
     return LINK.sub(target, text).strip("\n")
@@ -837,7 +861,9 @@ def readme(root, data, args):
     head, version, notes = notes_of(markdown(root, args.notes), args.notes, title)
     if version != args.version:
         raise ratchets.Refuse("%s: the notes are of version %s, --version is %s" % (args.notes, version, args.version))
-    values = {"version": version, "systems": ", ".join(sorted({p[1] for p in files if p[0] == systems and len(p) > 2}))}
+    under = systems.strip("/").split("/")
+    shipped = {p[len(under)] for p in files if p[:len(under)] == under and len(p) > len(under) + 1}
+    values = {"version": version, "systems": ", ".join(sorted(shipped))}
     parts = [relink(head, args.notes, "", names), relink(body, overview, posixpath.join(folder, posixpath.dirname(overview)), names),
              relink(filled(start, values), "release.start", "", names), relink(notes, args.notes, "", names)]
     write_new(out, "\n\n".join(parts) + "\n")

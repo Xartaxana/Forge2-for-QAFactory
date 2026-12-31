@@ -25,7 +25,7 @@ control, mode d, -m probe-header-1 (header equals the asked id):
   stdout {"type":"thread.started","thread_id":"01a2aab7-f470-74f3-8b91-22402b7523e5"}
   stdout {"type":"turn.started"}
   stdout {"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"OK","phase":"final_answer"}}
-  stdout {"type":"turn.completed","usage":{"input_tokens":7900,"cached_input_tokens":3328,"cache_write_input_tokens":0,"output_tokens":5,"reasoning_output_tokens":0}}
+  stdout {"type":"turn.completed","figures":"private"}
   stderr lines: 6
   stderr WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
   stderr 2026-12-25T01:01:53.409292Z  INFO codex_core::session: step_preparation_us thread_id=01a2aab7-f470-74f3-8b91-22402b7523e5 turn_id=01a2aab7-f4d3-76d2-9a82-74236e09e2cc preparation_id=01a2aab7-f980-71d1-9a2d-c11c9df6912f retained=true instructions_us=424 tools_us=325 joined_us=425 resumed_us=430
@@ -45,6 +45,6 @@ control, mode d, -m probe-header-1 (header equals the asked id):
   rec  event_msg item_completed
   rec  response_item message role=assistant phase=final_answer kinds=['unknown']
   rec  token_usage_record  keys=['model', 'response_id', 'root_turn_id', 'session_id', 'thread_id', 'thread_token_usage', 'turn_id', 'turn_token_usage', 'usage'] response_id=set  | model='gpt-6-luna'
-  rec  event_msg token_count keys=['info', 'rate_limits', 'type'] rate_limits={"limit_id": "str", "limit_name": "NoneType", "primary": {"used_percent": 0.0, "window_minutes": 300, "resets_at": 1798178513}, "secondary": {"used_percent": 35.0, "window_minutes": 10080, "resets_at": 1798378712}, "credits": "dict", "individual_limit": "NoneType", "spend_control_reached": "NoneType", "plan_type": "str", "rate_limit_reached_type": "NoneType"}  | info.model_context_window=258400
+  rec  event_msg token_count keys=['info', 'rate_limits', 'type'] rate_limits={"limit_id": "str", "limit_name": "NoneType", "primary": {"used_percent": [private], "window_minutes": 300, "resets_at": [private]}, "secondary": {"used_percent": [private], "window_minutes": 10080, "resets_at": [private]}, "credits": "dict", "individual_limit": "NoneType", "spend_control_reached": "NoneType", "plan_type": "str", "rate_limit_reached_type": "NoneType"}  | info.model_context_window=258400
   rec  event_msg task_complete
   config.toml before: absent | after: absent

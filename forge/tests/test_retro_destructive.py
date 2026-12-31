@@ -174,3 +174,11 @@ def test_destructive_window_start(tmp_path, day, command, counted):
     total = retro_run(tmp_path, env, "sum", "--since", OLD)[1]
     assert ("destructive commands: not counted for 1 of 1 sessions" in total) != counted
     assert ("destructive commands: 0" in total) == counted
+
+
+def test_a_requests_item_is_split_at_its_last_equals_sign():
+    # expected from: spec 20261230 F18; the two lines of logs/retro, the second with words after its last number
+    lines = ["builder/(the builder binding)=63 critic/(the critic binding)=25", "builder=154 designer=18 (model names taken out by hand)"]
+    got = [retro.stored_counts([retro.TX_REQ + x]) for x in lines]
+    assert got[0] == {"txreq:builder/(the builder binding)": 63, "txreq:critic/(the critic binding)": 25}
+    assert got[1] == {"txreq:builder": 154, "txreq:designer": 18}

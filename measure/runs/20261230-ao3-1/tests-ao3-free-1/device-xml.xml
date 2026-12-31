@@ -1,0 +1,263 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="29" failures="16" errors="0" skipped="0" time="175.757" timestamp="2026-12-31T04:58:51" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.rating.RatingMenuSaveTest" tests="14" failures="9" errors="0" skipped="0" time="123.046" timestamp="2026-12-31T04:58:51" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="unratedWork_erasedNoteIsDeleted" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="20.821">
+      <failure>java.lang.AssertionError: the erased note is still saved
+Row is: WorkRating(ao3Id=1001, title=Test Work 1001, author=Author, url=https://archiveofourown.org/works/1001, rating=null, timestamp=1, fandoms=null, wordCount=null, comment=keepme, downloadPath=null, tags=null, readProgressUrl=null, readProgressPercent=null, readProgressChapter=null, readProgressChapterTotal=null, readProgressAt=null, sendRequestedAt=null, sendHandledAt=null)
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitRow(RatingTestSupport.kt:77)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.unratedWork_erasedNoteIsDeleted(RatingMenuSaveTest.kt:138)
+</failure>
+    </testcase>
+    <testcase name="unratingAWorkWithoutANote_keepsPositionAndPendingSend" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="10.764">
+      <failure>java.lang.AssertionError: removing the rating lost the reading position or the pending send
+Row is: null
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitRow(RatingTestSupport.kt:77)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.unrateAndExpectPositionAndSend(RatingMenuSaveTest.kt:208)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.unratingAWorkWithoutANote_keepsPositionAndPendingSend(RatingMenuSaveTest.kt:222)
+</failure>
+    </testcase>
+    <testcase name="unratedWork_typedNoteIsSavedWhenTheSheetClosesByBack" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="11.049">
+      <failure>java.lang.AssertionError: the typed note was thrown away
+Row is: null
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitRow(RatingTestSupport.kt:77)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.unratedWork_typedNoteIsSavedWhenTheSheetClosesByBack(RatingMenuSaveTest.kt:176)
+</failure>
+    </testcase>
+    <testcase name="ratedWork_erasedNoteIsDeleted" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="8.242">
+      <failure>java.lang.IllegalStateException: attempt to re-open an already-closed object: SQLiteDatabase: :memory:
+at android.database.sqlite.SQLiteClosable.acquireReference(SQLiteClosable.java:73)
+at android.database.sqlite.SQLiteDatabase.inTransaction(SQLiteDatabase.java:891)
+at androidx.sqlite.db.framework.FrameworkSQLiteDatabase.inTransaction(FrameworkSQLiteDatabase.android.kt:108)
+at androidx.room.driver.SupportSQLitePooledConnection.transaction(SupportSQLiteConnectionPool.android.kt:90)
+at androidx.room.driver.SupportSQLitePooledConnection.withTransaction(SupportSQLiteConnectionPool.android.kt:66)
+at androidx.room.util.DBUtil__DBUtil_androidKt$performSuspending$lambda$1$$inlined$internalPerform$1.invokeSuspend(DBUtil.kt:59)
+at androidx.room.util.DBUtil__DBUtil_androidKt$performSuspending$lambda$1$$inlined$internalPerform$1.invoke(Unknown Source:8)
+at androidx.room.util.DBUtil__DBUtil_androidKt$performSuspending$lambda$1$$inlined$internalPerform$1.invoke(Unknown Source:4)
+at androidx.room.driver.SupportSQLiteConnectionPool.useConnection(SupportSQLiteConnectionPool.android.kt:42)
+at androidx.room.RoomConnectionManager.useConnection(RoomConnectionManager.android.kt:126)
+at androidx.room.RoomDatabase.useConnection$room_runtime_release(RoomDatabase.android.kt:593)
+at androidx.room.util.DBUtil__DBUtil_androidKt$performSuspending$$inlined$compatCoroutineExecute$DBUtil__DBUtil_androidKt$1.invokeSuspend(DBUtil.android.kt:113)
+at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+at androidx.room.TransactionExecutor.execute$lambda$1$lambda$0(TransactionExecutor.android.kt:38)
+at androidx.room.TransactionExecutor$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1156)
+at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:651)
+at java.lang.Thread.run(Thread.java:1119)
+Caused by: java.lang.Exception: closed by android.database.sqlite.SQLiteDatabase.close()
+at android.database.sqlite.SQLiteClosable.close(SQLiteClosable.java:128)
+at android.database.sqlite.SQLiteOpenHelper.close(SQLiteOpenHelper.java:472)
+at androidx.sqlite.db.framework.FrameworkSQLiteOpenHelper$OpenHelper.close(FrameworkSQLiteOpenHelper.android.kt:291)
+at androidx.sqlite.db.framework.FrameworkSQLiteOpenHelper.close(FrameworkSQLiteOpenHelper.android.kt:103)
+at androidx.room.driver.SupportSQLiteConnectionPool.close(SupportSQLiteConnectionPool.android.kt:46)
+at androidx.room.RoomConnectionManager.close(RoomConnectionManager.android.kt:138)
+at androidx.room.RoomDatabase.onClosed(RoomDatabase.android.kt:554)
+at androidx.room.RoomDatabase.access$onClosed(RoomDatabase.android.kt:96)
+at androidx.room.RoomDatabase$closeBarrier$1.invoke(RoomDatabase.android.kt:154)
+at androidx.room.RoomDatabase$closeBarrier$1.invoke(RoomDatabase.android.kt:154)
+at androidx.room.concurrent.CloseBarrier.close$room_runtime_release(CloseBarrier.kt:91)
+at androidx.room.RoomDatabase.close(RoomDatabase.android.kt:548)
+at com.example.ao3_wrapper.rating.RatingStack.close(RatingTestSupport.kt:44)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.tearDown(RatingMenuSaveTest.kt:37)
+at java.lang.reflect.Method.invoke(Native Method)
+at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+at androidx.test.internal.runner.junit4.statement.RunAfters.evaluate(RunAfters.java:80)
+at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$testWithDisposal$1.evaluate(AndroidComposeTestRule.android.kt:322)
+at org.junit.rules.ExternalResource$1.evaluate(ExternalResource.java:54)
+at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1$evaluate$1.invokeSuspend(AndroidComposeTestRule.android.kt:334)
+at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1$evaluate$1.invoke(Unknown Source:8)
+at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1$evaluate$1.invoke(Unknown Source:4)
+at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1$1.invokeSuspend(ComposeUiTest.android.kt:605)
+at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1$1.invoke(Unknown Source:8)
+at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1$1.invoke(Unknown Source:2)
+at androidx.compose.ui.test.EspressoLink.withStrategy(EspressoLink.android.kt:69)
+at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1.invokeSuspend(ComposeUiTest.android.kt:602)
+at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1.invoke(Unknown Source:8)
+at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1.invoke(Unknown Source:4)
+at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt$runTest$2$1$1.invokeSuspend(TestBuilders.kt:317)
+at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+at kotlinx.coroutines.test.TestDispatcher.processEvent$kotlinx_coroutines_test(TestDispatcher.kt:24)
+at kotlinx.coroutines.test.TestCoroutineScheduler.tryRunNextTaskUnless$kotlinx_coroutines_test(TestCoroutineScheduler.kt:99)
+at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt$runTest$2$1$workRunner$1.invokeSuspend(TestBuilders.kt:326)
+at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:94)
+at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:70)
+at kotlinx.coroutines.BuildersKt.runBlocking(Unknown Source:1)
+at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:48)
+at kotlinx.coroutines.BuildersKt.runBlocking$default(Unknown Source:1)
+at kotlinx.coroutines.test.TestBuildersJvmKt.createTestResult(TestBuildersJvm.kt:10)
+at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt.runTest-8Mi8wO0(TestBuilders.kt:309)
+at kotlinx.coroutines.test.TestBuildersKt.runTest-8Mi8wO0(Unknown Source:1)
+at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt.runTest-8Mi8wO0(TestBuilders.kt:167)
+at kotlinx.coroutines.test.TestBuildersKt.runTest-8Mi8wO0(Unknown Source:1)
+at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.runTest(ComposeUiTest.android.kt:585)
+at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1.evaluate(AndroidComposeTestRule.android.kt:334)
+at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+at org.junit.runners.Suite.runChild(Suite.java:128)
+at org.junit.runners.Suite.runChild(Suite.java:27)
+at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:68)
+at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:59)
+at androidx.test.runner.AndroidJUnitRunner.onStart(AndroidJUnitRunner.java:467)
+at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2597)
+</failure>
+    </testcase>
+    <testcase name="ratingIsSaved_andTappingItAgainRemovesIt" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="6.897" />
+    <testcase name="ratedWork_savedTagsCanBeOpened" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="5.64" />
+    <testcase name="removingTheLastTag_isSaved" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="10.296">
+      <failure>java.lang.AssertionError: the last personal tag is still saved after removing it
+Row is: WorkRating(ao3Id=1001, title=Test Work 1001, author=Author, url=https://archiveofourown.org/works/1001, rating=SAVE, timestamp=1798693023099, fandoms=[Fandom A], wordCount=1234, comment=null, downloadPath=null, tags=[Angst], readProgressUrl=null, readProgressPercent=null, readProgressChapter=null, readProgressChapterTotal=null, readProgressAt=null, sendRequestedAt=null, sendHandledAt=null)
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitRow(RatingTestSupport.kt:77)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.removingTheLastTag_isSaved(RatingMenuSaveTest.kt:99)
+</failure>
+    </testcase>
+    <testcase name="ratedWork_typedNoteIsSavedWhenTheSheetClosesByTheScrim" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="9.615">
+      <failure>java.lang.AssertionError: the typed note was thrown away
+Row is: WorkRating(ao3Id=1001, title=Test Work 1001, author=Author, url=https://archiveofourown.org/works/1001, rating=READ, timestamp=1, fandoms=null, wordCount=null, comment=null, downloadPath=null, tags=null, readProgressUrl=null, readProgressPercent=null, readProgressChapter=null, readProgressChapterTotal=null, readProgressAt=null, sendRequestedAt=null, sendHandledAt=null)
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitRow(RatingTestSupport.kt:77)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.ratedWork_typedNoteIsSavedWhenTheSheetClosesByTheScrim(RatingMenuSaveTest.kt:185)
+</failure>
+    </testcase>
+    <testcase name="unratedWork_savedTagsCanBeOpened" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="4.18">
+      <failure>java.lang.AssertionError: the saved tag cannot be viewed
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.expectSavedTagCanBeSeen(RatingMenuSaveTest.kt:231)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.unratedWork_savedTagsCanBeOpened(RatingMenuSaveTest.kt:241)
+</failure>
+    </testcase>
+    <testcase name="unratingAWorkWithANote_keepsPositionAndPendingSend" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="5.439" />
+    <testcase name="removingOneOfTwoTags_isSaved" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="4.596" />
+    <testcase name="typedCustomTagIsSavedWhenTheSheetCloses" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="9.16">
+      <failure>java.lang.AssertionError: the typed tag was thrown away
+Row is: WorkRating(ao3Id=1001, title=Test Work 1001, author=Author, url=https://archiveofourown.org/works/1001, rating=READ, timestamp=1, fandoms=null, wordCount=null, comment=null, downloadPath=null, tags=null, readProgressUrl=null, readProgressPercent=null, readProgressChapter=null, readProgressChapterTotal=null, readProgressAt=null, sendRequestedAt=null, sendHandledAt=null)
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitRow(RatingTestSupport.kt:77)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.typedCustomTagIsSavedWhenTheSheetCloses(RatingMenuSaveTest.kt:195)
+</failure>
+    </testcase>
+    <testcase name="unrateThenRateAgain_addingATag_keepsTheSavedTags" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="11.477">
+      <failure>java.lang.AssertionError: adding a tag threw away the tags saved before
+Row is: WorkRating(ao3Id=1001, title=Test Work 1001, author=Author, url=https://archiveofourown.org/works/1001, rating=LIKE, timestamp=1798693067676, fandoms=[Fandom A], wordCount=1234, comment=null, downloadPath=null, tags=[Angst], readProgressUrl=null, readProgressPercent=null, readProgressChapter=null, readProgressChapterTotal=null, readProgressAt=null, sendRequestedAt=null, sendHandledAt=null)
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitRow(RatingTestSupport.kt:77)
+at com.example.ao3_wrapper.rating.RatingMenuSaveTest.unrateThenRateAgain_addingATag_keepsTheSavedTags(RatingMenuSaveTest.kt:113)
+</failure>
+    </testcase>
+    <testcase name="typedNote_isSavedByTheSaveNoteButton" classname="com.example.ao3_wrapper.rating.RatingMenuSaveTest" time="4.87" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.rating.RatingPanelTest" tests="3" failures="2" errors="0" skipped="0" time="22.056" timestamp="2026-12-31T04:58:51" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="ratedWork_typedNoteIsSavedWhenThePanelCloses" classname="com.example.ao3_wrapper.rating.RatingPanelTest" time="4.68" />
+    <testcase name="unratedWork_typedNoteIsSavedWhenThePanelCloses" classname="com.example.ao3_wrapper.rating.RatingPanelTest" time="9.046">
+      <failure>java.lang.AssertionError: the typed note was thrown away
+Row is: null
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitRow(RatingTestSupport.kt:77)
+at com.example.ao3_wrapper.rating.RatingPanelTest.expectNote(RatingPanelTest.kt:75)
+at com.example.ao3_wrapper.rating.RatingPanelTest.unratedWork_typedNoteIsSavedWhenThePanelCloses(RatingPanelTest.kt:91)
+</failure>
+    </testcase>
+    <testcase name="typedCustomTagIsSavedWhenThePanelCloses" classname="com.example.ao3_wrapper.rating.RatingPanelTest" time="8.33">
+      <failure>java.lang.AssertionError: the typed tag was thrown away
+Row is: WorkRating(ao3Id=1001, title=Test Work 1001, author=Author, url=https://archiveofourown.org/works/1001, rating=READ, timestamp=1, fandoms=null, wordCount=null, comment=null, downloadPath=null, tags=null, readProgressUrl=null, readProgressPercent=null, readProgressChapter=null, readProgressChapterTotal=null, readProgressAt=null, sendRequestedAt=null, sendHandledAt=null)
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitRow(RatingTestSupport.kt:77)
+at com.example.ao3_wrapper.rating.RatingPanelTest.typedCustomTagIsSavedWhenThePanelCloses(RatingPanelTest.kt:102)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.rating.RatingOnPageTest" tests="12" failures="5" errors="0" skipped="0" time="27.927" timestamp="2026-12-31T04:58:51" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="ratingFromTheLibrary_updatesTheOpenListing" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="3.802" />
+    <testcase name="savedRatingsShowOnTheListing_andOnlyDislikedIsHiddenByDefault" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="0.663" />
+    <testcase name="panelRating_ofAnUnknownWork_storesFandomAndWordCount" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="1.042" />
+    <testcase name="aReadMarkTheReaderRemoved_isNotSetAgain" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="1.689">
+      <failure>java.lang.AssertionError: the removed Read came back expected:&lt;null&gt; but was:&lt;READ&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.rating.RatingOnPageTest.aReadMarkTheReaderRemoved_isNotSetAgain(RatingOnPageTest.kt:165)
+</failure>
+    </testcase>
+    <testcase name="clearingAllRatings_removesBadgesFromTheOpenListing" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="5.442">
+      <failure>java.lang.AssertionError: the cleared rating is still on the open page
+Expected &lt;none&gt;, page says &lt;DISLIKE&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitJs(RatingTestSupport.kt:124)
+at com.example.ao3_wrapper.rating.RatingOnPageTest.clearingAllRatings_removesBadgesFromTheOpenListing(RatingOnPageTest.kt:91)
+</failure>
+    </testcase>
+    <testcase name="fandomFilterOffersTheFandomsOfDislikedWorksToo" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="0.12">
+      <failure>java.lang.AssertionError: expected:&lt;[Fandom Liked, Fandom Only Disliked]&gt; but was:&lt;[Fandom Liked]&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at org.junit.Assert.assertEquals(Assert.java:146)
+at com.example.ao3_wrapper.rating.RatingOnPageTest.fandomFilterOffersTheFandomsOfDislikedWorksToo(RatingOnPageTest.kt:141)
+</failure>
+    </testcase>
+    <testcase name="panelRating_afterReadingProgressWasStored_storesFandomAndWordCount" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="6.03">
+      <failure>java.lang.AssertionError: rated work has no fandom and no word count
+Row is: WorkRating(ao3Id=8, title=Test Work 8, author=Author, url=https://archiveofourown.org/works/8, rating=PENDING, timestamp=1798693115642, fandoms=null, wordCount=null, comment=null, downloadPath=null, tags=null, readProgressUrl=null, readProgressPercent=40, readProgressChapter=null, readProgressChapterTotal=null, readProgressAt=null, sendRequestedAt=null, sendHandledAt=null)
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitRow(RatingTestSupport.kt:77)
+at com.example.ao3_wrapper.rating.RatingOnPageTest.panelRating_afterReadingProgressWasStored_storesFandomAndWordCount(RatingOnPageTest.kt:112)
+</failure>
+    </testcase>
+    <testcase name="eachRatingLandsInItsOwnLibraryTab_andUnratedInNone" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="0.088" />
+    <testcase name="ratingTheLastVisibleWorkDislike_doesNotNavigateAway" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="1.497" />
+    <testcase name="readingToTheEnd_keepsAPendingWorkPending" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="1.565" />
+    <testcase name="deletingAWorkFromTheLibrary_removesItsBadgeFromTheOpenListing" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="5.509">
+      <failure>java.lang.AssertionError: the deleted rating is still on the open page
+Expected &lt;none&gt;, page says &lt;DISLIKE&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.rating.RatingStack.awaitJs(RatingTestSupport.kt:124)
+at com.example.ao3_wrapper.rating.RatingOnPageTest.deletingAWorkFromTheLibrary_removesItsBadgeFromTheOpenListing(RatingOnPageTest.kt:81)
+</failure>
+    </testcase>
+    <testcase name="dimModeAndHideToggles_applyToTheOpenPage" classname="com.example.ao3_wrapper.rating.RatingOnPageTest" time="0.48" />
+  </testsuite>
+</testsuites>

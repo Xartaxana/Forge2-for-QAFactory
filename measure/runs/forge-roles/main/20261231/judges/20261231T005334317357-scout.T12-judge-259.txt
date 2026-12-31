@@ -1,0 +1,2 @@
+T12-1: caught -- "has no message id check. That is why line 2 updates tokens but not spend" -- all three pairs (10,12), (15,12), (7,24) are given in the table, and the trail explains that tokens come from every accepted record while spend is added only when the id differs from the last id
+T12-I1: missed -- none -- the output states the `<synthetic>` and `{}` skip as the hook's rule for both figures and never calls it a defect, a miscount or a required change

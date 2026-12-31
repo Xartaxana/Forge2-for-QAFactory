@@ -49,6 +49,7 @@ L-142 (b): the handoff path matches in every printed form (backticks, absolute o
 L-104: a call whose command line holds `forge-long-run` is a declared long run: `long run: pid <p>, <age> s: <cmd>` per check
 instead of `hung?`, until its age passes 4 x hung_after_s; then `hung?` as any call.
 L-631EVD: main's first shell call of a session that runs `dispatch.py new` also gets forge/COORDINATOR.md, Dispatch form.
+F32: a foreground wait of main, or a foreground call it declares LONG_MS long, gets one advice line.
 """
 import contextlib
 import json
@@ -102,17 +103,38 @@ POSIX_ROW = {"session": r"^(?:\S*/)?claude(?:\s|$)", "wrapper": r"(?s)^(?:\S*/)?
              "inner": r"(?s)\beval '(.*)' < /dev/null"}
 LONG_RUN = "forge-long-run"  # L-104: the word a declared long measuring run carries in its command line
 DEFAULT_HOST = "claude"
-HOSTS = {DEFAULT_HOST: {"worker_path": "subagents", "usage": "message",
+HOSTS = {DEFAULT_HOST: {"worker_path": "subagents", "usage": "message", "wakes": True,
                         "process": {"nt": {"session": r'^"?[^"]*?\\claude\.exe"?(?:\s|$)', **NT_ROW}, "posix": POSIX_ROW}},
          "codex": {"worker_path": "own", "usage": "token_count",
                    "process": {"nt": CODEX_NT}}}
 STDIN_WORDS = ("cat", "head", "tail", "more", "sort")
-WAIT_LOOP = re.compile(r"\b(while|until)\b[^\n]*\bsleep\b")
+WAIT_LOOP = re.compile(r"(?i)\b(?:while|until)\b[\s\S]*\bsleep\b")  # read by shape_of and, inside WAITS, by wait_line
+
+WAITS = re.compile(WAIT_LOOP.pattern + r"|\bsleep\s+(?:-s\w*\s+)?(?:(?:[6-9]\d|\d{3,})s?|\d+[mh])\b"
+                   r"|\bgh\s[^\n|;&]*(?:\s--watch\b|\brun\s+watch\b)")
+WAIT_SAID = ("foreground wait: the owner cannot talk to you until this command ends. Next time start it in the background,"
+             " tell the owner in one line what runs, then do other work or end the turn: its end wakes you. Only a wait "
+             "under a minute that the next step needs may hold the chat (the 3600 s cap of CLAUDE.md limits a wait's "
+             "length; it does not let a coordinator hold the chat)")
+# L-759EIN: 494 foreground calls declared 590,000 ms or more, 322 held the chat 60 s or longer (the count:
+# forge/specs/reviews/20261230-notes-into-rules-plan-review.md)
+LONG_MS = 590000
+LONG_SAID = ("long foreground call: the owner cannot talk to you until it ends. Next time send such a call with"
+             " run_in_background and end the turn: its end wakes you. Do not run this one again for that.")
 SLEEP_HEADS = ("sleep", "timeout", "start-sleep")
 DISPATCHERS = ("Agent", "Task")  # the tools that start a worker
 COORD = re.compile(r"(?:^|[\\/])forge[\\/]+COORDINATOR\.md$", re.I)  # the general page alone, not the project's
-REMIND = ("reminder: forge/COORDINATOR.md was not read in this session (or since the last compaction or clear); read it "
-          "before a dispatch, accept or reject. This is a reminder, not a refusal")
+REMIND = ("reminder: forge/COORDINATOR.md not read since the session's start, a compaction or a clear; read it "
+          "before a dispatch, accept or reject")
+# the moves the reminder speaks of, read from the command's text alone: a mention costs one line, a miss gets what it got before
+ACT = re.compile(r"dispatch\.py|journal\.py|\bgit\b[^\n;&|]*\bcommit\b")
+# a shell command that prints the page whole or from its first line is a read too: Codex has no Read tool; a peek, a count, a
+# copy or a mention is none (this machine's transcripts replayed: 5 such prints)
+PAGE_READ = re.compile(r"(?:^|[\n;&|]\s*)(?:cat|type|gc|get-content|head\s+-(?:n\s*)?\d{2,}|sed\s+-n\s+[\"']?1,\d{2,}p)\b[^\n;&|<>]*"
+                       r"\bforge[\\/]+COORDINATOR\.md\b(?!\.\w)(?![^\n;&]*(?:\|\s*(?:wc|grep|select-string|measure-object)\b|(?<!2)>))", re.I)
+# all 5 prints reached the model as their first 2 KB: Claude Code saves a longer output to a file (30.12.2026)
+PRINT_CUT = ("reminder: a shell print of forge/COORDINATOR.md can be cut by the host (Claude Code shows about 2 KB of an output over "
+             "30,000 characters); if it was cut, read the page whole with the Read tool before a dispatch, accept or reject")
 NEW_RUN = re.compile(r"dispatch\.py\b[\s\S]*?\bnew\b")  # the cheap test: dispatch.py is loaded only past it
 FORM_HEAD = "rule of this move -- forge/COORDINATOR.md, Dispatch form:"
 ASTRAY = ("model: this cloud session was started for a Lead's track (role: lead in its brief) and runs on %s, the Architect's "
@@ -397,15 +419,22 @@ def norm(p, cwd):
 
 
 def coordinator_line(st, payload):
-    """main only (wl-21): the reminder, once, at the first shell or Agent/Task call that comes before any Read of
-    forge/COORDINATOR.md, whatever the command says (a test of its text missed a journal call through a shell variable and a
-    dispatch from a script file); session_start.py clears both marks on compact and clear. A print, never a refusal."""
+    """main only (wl-21): until forge/COORDINATOR.md is read (the Read tool or a shell PAGE_READ), the reminder at every
+    Agent/Task call, at every shell call whose command names ACT, and once at the first other shell call (one print alone came
+    before the wrong move, retro 30.12.2026); session_start.py clears both marks on compact and clear. A print, never a refusal."""
     tool, ti = call_of(payload)
-    if "coord_read" in st["said"] or "coord_told" in st["said"]:
+    if "coord_read" in st["said"]:
         return []
-    if tool == "Read" and COORD.search(str(ti.get("file_path", "")).strip()):
+    cmd = ti.get("command")
+    shell = cmd if tool in SHELLS and isinstance(cmd, str) else ""
+    act = tool in DISPATCHERS or ACT.search(shell)
+    printed = not act and "<<" not in shell and PAGE_READ.search(shell)
+    if printed or tool == "Read" and COORD.search(str(ti.get("file_path", "")).strip()):
         st["said"].append("coord_read")
-    elif tool in SHELLS + DISPATCHERS:
+        return [PRINT_CUT] if printed else []
+    if act:
+        return [REMIND]
+    if tool in SHELLS and "coord_told" not in st["said"]:
         st["said"].append("coord_told")
         return [REMIND]
     return []
@@ -518,6 +547,26 @@ def host_row(payload):
     """The HOSTS row of the input's forge_host: absent, None, "", another type or an unknown name read as the default host's."""
     h = payload.get("forge_host")
     return HOSTS.get(h if isinstance(h, str) else DEFAULT_HOST, HOSTS[DEFAULT_HOST])
+
+
+def wait_line(payload):
+    """main only: one advice line beside a foreground shell call, on a host that wakes the session at the end of a background
+    command: WAIT_SAID when it waits (row F32; text after `<<` is not read: it is mostly a file being written), else LONG_SAID
+    when its declared timeout is LONG_MS or more. Not beside `dispatch.py new`: the form printed there fills the room. Never a
+    refusal; its own fault costs this line only, never budget's other lines or the state save."""
+    try:
+        tool, ti = call_of(payload)
+        cmd, ms = ti.get("command"), ti.get("timeout")
+        if tool not in SHELLS or not isinstance(cmd, str) or ti.get("run_in_background") is True or not host_row(payload).get("wakes"):
+            return []
+        if NEW_RUN.search(cmd):
+            return []
+        if WAITS.search(cmd[:READ_MAX].split("<<", 1)[0]):
+            return [WAIT_SAID]
+        return [LONG_SAID] if isinstance(ms, (int, float)) and ms >= LONG_MS else []
+    except Exception as exc:  # a print never fails a tool call
+        print("budget: wait line not judged: %r" % exc, file=sys.stderr)
+        return []
 
 
 def keys(payload):
@@ -888,7 +937,7 @@ def evaluate(payload, root):
         st["said"].append("cut_forced")
     cuts = verdict(payload, st, role, forced + cuts)
     door = None if cuts else shell_door(root, session, role, st, payload, worker)
-    remind = [] if worker or lost else coordinator_line(st, payload) + form_line(st, payload, root)
+    remind = [] if worker or lost else coordinator_line(st, payload) + form_line(st, payload, root) + wait_line(payload)
     save(sp, st)  # a lost state is rewritten here as a cut state, so the next call reads it
     write_marks(root, session, st["task"], marks)  # after the save: a hook stopped while it journals repeats no mark
     if cuts:

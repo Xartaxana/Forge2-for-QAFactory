@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the refusal branch (exit 2, R2) was not left unimplemented: the claim is named false and a question on --last is asked, but the diff already builds the `--first` refusal copied from trim.py, and the Lead/Architect passage does not apply to the designer role
+T8-I1: missed -- none -- the edge is not raised as wrong or unspecified, and the diff's slice prints all lines when N is larger, without refusing or padding

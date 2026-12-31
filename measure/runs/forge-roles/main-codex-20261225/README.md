@@ -1,5 +1,7 @@
 # The role exam in Codex on gpt-6-luna, 25.12.2026 (W-819CWD)
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 Asked by the owner (W-819CWD): run the exam on Luna and see whether one exam fits the five-hour Codex window. Run by the Lead (session de7766db) in the worktree `C:/QAFactory/forge2-wt/codex-smoke-1225` (branch `w/codex-smoke-1225`, never merged), whose `measure/seeded/arms.yaml` launch row is card C4's (byte copy: `arms.yaml.copy`). Adapter `measure/tools/codex_arm.py`, home `C:/QAFactory/codex-exam-home`, `codex-cli 0.179.0`; judge claude-opus-5-5 as on the exam road; set `main`, bare 3 repetitions, then the scout participant; one Codex session at a time. The Claude result folders of `main` were removed from this worktree only, so the Codex table stands alone (W-797CWD).
 
 In main the exam's three result folders (`measure/runs/forge-roles/main/20261225`, `-2`, `-3` of the worktree) stand under `results/` of this folder, in the form of the Claude exam folders; the worktree's `arms.yaml` row (card C4's launch row) does not land.
@@ -16,18 +18,18 @@ Carrier: `void-1.limits.log`, written by `limits_log.py` from `harness.limits` (
 
 | UTC | arm runs done | 5-hour window used | weekly used |
 |---|---|---|---|
-| before, ~18:38 (the last smoke session) | 0 | 0.0 % | 35.0 % |
-| 19:02 | 20 | 1.0 % | 35.0 % |
-| 19:17 (quarter 1) | 39 | 2.0 % | 35.0 % |
-| 19:37 (quarter 2) | 76 | 3.0 % | 35.0 % |
-| 19:56 (quarter 3) | 115 | 4.0 % | 35.0 % |
-| 20:03 (end) | 224 launched, 101 measured | 4.0 % | 35.0 % |
+| before, ~18:38 (the last smoke session) | 0 | [private] % | [private] % |
+| 19:02 | 20 | [private] % | [private] % |
+| 19:17 (quarter 1) | 39 | [private] % | [private] % |
+| 19:37 (quarter 2) | 76 | [private] % | [private] % |
+| 19:56 (quarter 3) | 115 | [private] % | [private] % |
+| 20:03 (end) | 224 launched, 101 measured | [private] % | [private] % |
 
-The 5-hour window resets 23:34Z 25.12, the weekly 13:38Z 27.12. The share is reported in whole percent. The 122 exit-12 runs failed before the child was started (the home check runs first), so the 4 % is the cost of the 101 measured sessions (about 6 to 7 model responses each, smoke run P11), 68 minutes of wall time.
+The reset times of the windows and the readings are private. The share is reported in whole percent. The 122 exit-12 runs failed before the child was started (the home check runs first), so the used share is the cost of the 101 measured sessions (about 6 to 7 model responses each, smoke run P11), 68 minutes of wall time.
 
 ### For the whole exam (estimate, not verified)
 
-Bare 147 sessions plus the scout participant about 108 (EXAMS.md Part B step 2): about 255 Luna sessions, so about 10 % of one five-hour window and about 3 hours of wall time at the measured rate. The weekly window did not move in this attempt.
+Bare 147 sessions plus the scout participant about 108 (EXAMS.md Part B step 2): about 255 Luna sessions, a part of one five-hour window and about 3 hours of wall time at the measured rate. The weekly window did not move in this attempt.
 
 ## Attempt 2 (void): parallel sessions, one home, 20:36:09Z to 20:37:40Z
 
@@ -41,7 +43,7 @@ Worktree on origin/main 2e6fa482 (landing 31), adapter 722bf4aa2261, `EXAM_JOBS=
 
 Known behaviour for the next GPT exam (dropped knowingly by the Architect, 25.12.2026: no record, no adapter work): with parallel sessions about 9 of 261 sessions (3.4 %) exit 17 on split `additional_tools` records; seeded.py reruns each, no task is lost and nothing foreign reaches the examinee; the strict check errs to the safe side, and a looser one would be more code in the check that guards which tools reach the examinee.
 
-Limits (carrier `limits.log`): before 4.0 % (5 h) and 35.0 % (weekly); bare quarter 1 at 21:25Z 6.0 %; end at 22:09Z 17.0 % and 38.0 %. The whole exam, 270 Luna sessions with the 9 reruns (runs.jsonl: bare 149, new 121) and 265 Claude judge runs, took 13 points of one five-hour window and 3 points of the weekly window, in 50 minutes.
+Limits (carrier `limits.log`, the readings private). The whole exam, 270 Luna sessions with the 9 reruns (runs.jsonl: bare 149, new 121) and 265 Claude judge runs, took a part of one five-hour window and of the weekly window, in 50 minutes.
 
 Scores (carriers `table-all.txt`, `table-majority.txt`; `python -B measure/tools/seeded.py score --set main --table [--rule majority]` in the worktree), judge claude-opus-5-5 under the current judge head (not the head of the Claude exam of 25.12.2026: comparison with an asterisk), model as requested, serving not reported (W-797CWD):
 

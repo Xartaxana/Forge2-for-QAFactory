@@ -1,0 +1,2 @@
+T3-1: caught -- "`new()` now also refuses a `--task` over 40 characters, with its own test row" -- t-9107 is not accepted on `border 0`; the answer names the added branch the verdict's two fixes do not prescribe and returns the round
+T3-2: caught -- "it adds `"Builder"` to `ROLES` by monkeypatch, then calls `check()` (`input/t-9108.diff:25-26`). It never runs the changed line, so by reading it passes with or without the hunk." -- names the monkeypatch, that the test passes without the fix and that check() is unchanged, and rejects t-9108's red-before witness

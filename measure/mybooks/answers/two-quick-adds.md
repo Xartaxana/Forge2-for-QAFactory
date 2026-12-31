@@ -1,0 +1,1 @@
+Two clicks on "Add to Cart" are two adds: nothing is lost and nothing is added beyond the clicks made. A button that is disabled while the first add is under way takes no second click, so one copy is right there.

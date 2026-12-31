@@ -1,5 +1,7 @@
 # The architect set, exam of 02.12.2026 (run folder 20261201, dated in UTC)
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 Question (measure/seeded/EXAMS.md): do the architect's forge 2 rules make the role do better than no rules (arm `bare`), on the role's own model? One ruler for every model (the owner's word W-255): items solved, false alarms on intact passages, net.
 
 ## Verdict
@@ -16,8 +18,8 @@ Question (measure/seeded/EXAMS.md): do the architect's forge 2 rules make the ro
 - arms: `new` = forge 2 rules at 1d371b221831ef2d02b50e39146f479b09163548, `bare` = the role body with no rules; no `old` arm in this run (the reference is `bare`); the export snapshot is ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe.
 - model in both arms: claude-fable-5-2; judge: claude-opus-5-5 (read from `fingerprint.model` of the 40 arm rows and 40 judge rows of `runs.jsonl`).
 - command: `python -B measure/tools/seeded.py run --set architect --model claude-fable-5-2 --arm new --arm bare --repeat 2`; score: `python -B measure/tools/seeded.py score --set architect --date 20261201`.
-- rows: 80 run rows (measured 80); first started 2026-12-01T23:26:49Z, last ended 2026-12-02T00:45:28Z; 292484 output tokens and 4242 s of session wall time (carrier: `runs.jsonl`, fields `tokens`, `wall_s`).
-- price: 41.12 USD over the 80 priced run rows (2.72 of it judges), computed by `measure/tools/arm.py`; 0 rows carry no price (`none`); `agree: yes` on 80 of 80 rows (carrier: `runs.jsonl`, fields `price`, `agree`).
+- rows: 80 run rows (measured 80); first started 2026-12-01T23:26:49Z, last ended 2026-12-02T00:45:28Z; 4242 s of session wall time (carrier: `runs.jsonl`, fields `tokens`, `wall_s`).
+- price: private; over the 80 priced run rows, judges included, computed by `measure/tools/arm.py`; 0 rows carry no price (`none`); `agree: yes` on 80 of 80 rows (carrier: `runs.jsonl`, fields `price`, `agree`).
 
 ## Per item
 

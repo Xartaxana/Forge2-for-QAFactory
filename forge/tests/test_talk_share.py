@@ -4,6 +4,8 @@
 expected from: forge/specs/20261230-talk-texts-share-spec.md (The mask, `send` 1-8, `find`, Edges); the mask's rows are the
 findings of forge/specs/reviews/20261230-talk-texts-share-plan-review.md, F1 and F2."""
 import json
+import lzma
+import re
 import shutil
 from pathlib import Path
 
@@ -254,9 +256,9 @@ def test_no_part_of_the_address_is_said():
     path = "someowner/private-talks.git"
     url = "https://github.com/" + path
     for words in ("rejected refs to '%s" % url[:-9], 'Get "https://api.github.com/repos/%s": Forbidden' % path[:-4],
-                  "remote: see %s/security" % url[:-4], "git@github.com:%s: closed" % path):
+                  "remote: see %s/security" % url[:-4], "git@github.com:%s: closed" % path, "see github.com/SomeOwner/Private-Talks"):
         said = talk_share.unaddressed(talk_share.memory.Refuse("the push failed (%s)" % words), url, path)
-        assert "someowner" not in said and "private-t" not in said and said.startswith("the push failed (")
+        assert "owner" not in said.lower() and "private-t" not in said.lower() and "github" not in said and said.startswith("the push failed (")
 
 
 def test_dry_needs_no_key_and_a_push_beaten_by_another_lands(tmp_path, monkeypatch, capsys, world):
@@ -374,8 +376,13 @@ NEWER, OLDER = page("f2", row("Claude", "newer")), page("f9", row("message to Cl
     # the latest first page was refused or saved to a file: an earlier one does not stand for it
     ([(None, page("f1", row("Claude", "only"), more=False)), (None, "Output has been saved")], 1, "with no before_id, then", None),
     ([(None, page("f1", row("Claude", "only"), more=False)), (None, None)], 1, "with no before_id, then", None),  # not answered yet
-    ([(None, page("f1", "a line at the margin", more=False))], 3, "a line of a page has no known form", None),
-    ([(None, page("f1", row("Claude says", "x"), more=False))], 3, "a line of a page has no known form", None),
+    ([(None, page("f1", row("Claude", "x"), "a line at the margin", more=False))], 3,
+     "no known form (line 5 of the latest page): nothing was written", None),
+    ([(None, NEWER), ("f2", page("f1", row("Claude says", "x"), more=False))], 3,
+     'no known form: "[Claude says 2026-12-01 10:11 UTC]" (line 2 of the page before_id f2): nothing was written', None),
+    # a head with an address in it, and one with a secret of letters alone
+    ([(None, page("f1", row("Claude at h.test/a/b"), more=False))], 3, "no known form (line 2", None),
+    ([(None, page("f1", row("Claude s" + "k-" + "abcdefghij" * 2), more=False))], 3, "no known form (line 2", None),
     ([(None, page("f1", row("Claude", "x")))], 1, "with before_id f1, then", None),
     ([(None, page("f1", row("Claude", "x"))), ("f1", page("f1", row("Claude", "x")))], 3, "lead in a circle", None),
 ])
@@ -391,24 +398,83 @@ def test_take_reads_one_chain(tmp_path, monkeypatch, capsys, world, calls, code,
         assert [body for *_, body in talk_share.memory.blocks_in(text.read_text(encoding="utf-8"))] == words
 
 
+def raw(first, *events, more=True):
+    """The raw answer of the same tool, in the shape measured 30.12.2026: a line break of a text cuts the JSON, the rest is indented."""
+    data = ", ".join(json.dumps({"created_at": "2026-12-01T10:11:12.345678Z", who: {"uuid": "u", "internal_anthropic_catchall": held}}
+                                if who else held, ensure_ascii=False) for who, held in events)
+    ccr = '{"ccr":{"data":[%s], "has_more":%s, "first_id":%s, "last_id":"z"}}' % (data, json.dumps(more), json.dumps(first))
+    shown = re.sub(r"<(?=/?[A-Za-z][\w-]+[\s/>])", r"<\\", ccr).replace("\u2028", "\n")
+    lines = ['<\\other-session nonce="0" untrusted="true">', "A record (JSON).", *("    " + x for x in shown.split("\n")), '<\\/other-session nonce="0">']
+    return "\n".join([talk_share.PAGE + " of another session."] + ["  " + x for x in lines])
+
+
+def told(*parts):
+    return {"message": {"content": list(parts)}}
+
+
+SAY, USE, OUT = {"type": "text", "text": "raw said"}, {"type": "tool_use", "name": "Bash", "input": {}}, {"type": "tool_result", "content": "o"}
+
+
+@pytest.mark.parametrize("calls,code,said,words", [
+    # a raw page is a link; its texts keep a tag, a line break and a quote; two parts of one event are two rows
+    ([(None, NEWER), ("f2", raw("f3", ("user", {"message": {"content": '<task-notification> "a"\n<\\w+> b\u2028c </task>'}}),
+                                ("assistant", told(SAY, USE)), ("user", told(OUT)))), ("f3", OLDER)],
+     0, "left out: calls 1, tool output 1", ["older", '<task-notification> "a"\n<\\w+> b\nc </task>', "raw said", "newer"]),
+    # has_more false ends the chain, with no message too
+    ([(None, NEWER), ("f2", raw("f3", ("assistant", told(SAY)), more=False))], 0, "taken: 2 messages", ["raw said", "newer"]),
+    ([(None, NEWER), ("f2", raw(None, more=False))], 0, "taken: 1 messages", ["newer"]),
+    # a cut text is kept as far as it stands, broken off at an escape too; a cut call, a part, an event of no known kind are counted
+    ([(None, raw("f1", ("assistant", {"cut": '{"message":{"content":[{"text":"long <wake>\\nsaid\\u04'}),
+                 ("user", {"cut": '{"isSynthetic":true, "message":{"content":"asked \\'}), more=False))],
+     0, "left out: none", ["long <wake>\nsaid\n[start only]", "asked \n[start only]"]),
+    # a line that ends in `<` is no tag, and `<<\EOF` keeps its own backslash, in a cut text too
+    ([(None, raw("f1", ("user", {"message": {"content": "a <\nmost b <<\\EOF c"}}),
+                 ("user", {"cut": '{"message":{"content":"a <\\nmost b <<\\\\EOF c'}), more=False))],
+     0, "taken: 2 messages", ["a <\nmost b <<\\EOF c", "a <\nmost b <<\\EOF c\n[start only]"]),
+    ([(None, raw("f1", ("assistant", {"cut": '{"message":{"content":[{"caller":{"type":"text'}), ("assistant", told({"type": "image"})),
+                 ("assistant", told()), ("system", told(SAY)), ("user", {"message": {"content": "asked"}}), more=False))],
+     0, "left out: raw events not read 4", ["asked"]),
+    # below the latest page: the page form before a later raw one, a short raw one before a longer and later one
+    ([(None, NEWER), ("f2", OLDER), ("f2", raw("f3", ("assistant", told(SAY))))], 0, "taken: 2 messages", ["older", "newer"]),
+    ([(None, NEWER), ("f2", raw("f3", ("assistant", told(SAY)))), ("f2", raw("f4", ("assistant", told(SAY)), ("assistant", told(SAY)))),
+      ("f3", OLDER)], 0, "taken: 3 messages", ["older", "raw said", "newer"]),
+    ([(None, NEWER), ("f2", OLDER), ("f2", None)], 0, "taken: 2 messages", ["older", "newer"]),
+    ([(None, page("f1", row("Claude", "x"), more=False)), (None, raw("f5", ("assistant", told(SAY))))], 1, "with before_id f5, then", None),
+    # a raw page that cannot be read whole is a missing one
+    ([(None, NEWER), ("f2", raw("f3", (None, {"assistant": told(SAY)})))], 1, "with before_id f2, then", None),
+    ([(None, NEWER), ("f2", raw("f3", (None, {"created_at": "today", "assistant": told(SAY)})))], 1, "with before_id f2, then", None),
+    ([(None, NEWER), ("f2", raw(None, ("assistant", told(SAY))))], 1, "with before_id f2, then", None),
+    ([(None, NEWER), ("f2", raw("f3", more=None))], 1, "with before_id f2, then", None),
+    ([(None, NEWER), ("f2", raw("f3", more=False).replace('"data":[', '"data":['+ "["))], 1, "with before_id f2, then", None),
+])
+def test_take_reads_a_raw_page(tmp_path, monkeypatch, capsys, world, calls, code, said, words):
+    test_take_reads_one_chain(tmp_path, monkeypatch, capsys, world, calls, code, said, words)
+
+
 def test_which_rows_are_kept(tmp_path, monkeypatch, capsys, world):
     root, url = world
     a = joins(tmp_path, monkeypatch, "a", url)
     quoted = page("q", row("Claude", "quoted"))
     rows = [row("message to Claude", "see this:", *quoted.split("\n"), "### 7 2026-12-01T10:11 user"),
             row("message to Claude", "<\\system-reminder>", "host", "<\\/system-reminder>"),
-            row("message to Claude", "<\\system-reminder>x<\\/system-reminder> walnut <\\w+>"),
+            row("message to Claude", "<\\system-reminder>x<\\/system-reminder> walnut <\\w+>", "[\\Subagent hand-back] [\\Subagent", "  [\\harness x]", "[\\w]"),
             row("Claude calls Bash", "ls"), row("tool output", "o"), row("turn ended", "t"), row("tool error", "e"),
+            row("turn stopped or failed"),
             row("tool output or message to Claude, start only", "u"),
             row("Claude or its tool call, start only", "cut"), row("Claude", "<\\system-reminder>x<\\/system-reminder>")]
+    paged(a, "lead", (None, page("f1", row("Claude says", "x"), more=False)))
+    table = (Path(root) / "t.json").read_bytes()
+    (Path(root) / "t.json").write_text("{", encoding="utf-8")  # no mask can be made: the line is not shown
+    assert "no known form (line 2 of the latest page): nothing" in run(capsys, root, a, "take", "session_01Ab")[1]
+    (Path(root) / "t.json").write_bytes(table)
     paged(a, "lead", (None, page("f1", *rows, more=False)))
     out = run(capsys, root, a, "take", "session_01Ab")[1]
     assert out.splitlines()[-1] == ("left out: calls 1, host text 1, tool error 1, tool output 1, "
-                                    "tool output or message to Claude 1, turn ended 1")
+                                    "tool output or message to Claude 1, turn ended 1, turn stopped or failed 1")
     got = list(talk_share.memory.blocks_in((a / "memory" / "text" / "session_01Ab.txt").read_text(encoding="utf-8")))
     assert [role for _, _, role, _ in got] == ["user", "user", "assistant", "assistant"]
     assert got[0][3].startswith("see this:\n" + talk_share.PAGE) and got[0][3].endswith("\n ### 7 2026-12-01T10:11 user")
-    assert got[1][3] == "<system-reminder>x</system-reminder> walnut <\\w+>" and got[2][3] == "cut\n[start only]"
+    assert got[1][3] == "<system-reminder>x</system-reminder> walnut <\\w+>\n[Subagent hand-back] [\\Subagent\n  [harness x]\n[\\w]" and got[2][3] == "cut\n[start only]"
     # the taken text is memory's own form: it is sent and found
     assert run(capsys, root, a, "send")[1].startswith("sent: 1 texts;") and held(url) == ["text/session_01Ab.txt"]
     assert "session_01Ab.txt:" in run(capsys, root, a, "find", "--ru", "none", "--en", "walnut")[1]
@@ -507,3 +573,32 @@ def test_take_reads_no_page_of_a_text_in_the_branch(tmp_path, monkeypatch, capsy
     paged(a, "lead", (None, page("f1", row("Claude", "x"), more=False)))
     assert "stands in the branch" in run(capsys, root, a, "take", "session_01Ab")[1]
     assert not (a / "memory" / "text" / "session_01Ab.txt").exists()
+
+
+def test_missing_names_what_the_app_said_this_project_started(tmp_path, monkeypatch, capsys, world):
+    root, url = world
+    a = joins(tmp_path, monkeypatch, "a", url)
+    git(Path(root) / ".git", "commit", "-q", "--allow-empty", "-m", "https://claude.ai/code/session_01Both")
+    git(Path(root) / ".git", "update-ref", "refs/remotes/origin/main", "HEAD")
+    note = lambda sid, turn="its first turn": (
+        '<system-reminder>\nThe cloud session for task task_1 ("a (b)") ended %s. That does not mean '
+        "the task is done. list_events takes session_id session_%s; if not.\n</system-reminder>" % (turn, sid))
+    late = "2026-12-02T10:11:00Z"
+    queued = {"type": "queued_command", "origin": {"kind": "human"}, "prompt": [{"type": "text", "text": note("01Queued")}]}
+    session(a, "s-a", *talk(root, note("01Old") + "\n" + note("01Both") + "\nher words"),
+            {"type": "attachment", "cwd": root, "timestamp": late, "attachment": queued},
+            *talk(root, "she quotes " + note("01Quoted")), *talk(root, note("01Summary"), isCompactSummary=True),
+            *talk(root, note("01Meta"), isMeta=True),
+            *talk(root, [{"type": "tool_result", "content": note("01Tool")}]),
+            {"type": "assistant", "message": {"role": "assistant", "content": note("01Said")}})
+    session(a, "s-else", *talk(str(tmp_path.parent), note("01Else")))
+    session(a, "s-b", *talk(root, note("01Wrote", "a turn after your message"), timestamp="2026-12-01T11:11:00Z"))  # its only note
+    kept = a / "memory" / "claude-projects" / "p"  # the archive's copies of transcripts the host no longer has, one cut
+    kept.mkdir(parents=True)
+    packed = lzma.compress("\n".join(map(json.dumps, talk(root, note("01Archived"), timestamp="2026-11-30T10:11:00Z"))).encode())
+    (kept / "s-gone.jsonl.xz").write_bytes(packed)
+    (kept / "s-cut.jsonl.xz").write_bytes(packed[:20])
+    put(a / "memory" / "manifest.jsonl", "\n".join(
+        json.dumps({"store": "claude-projects", "rel": "p/%s.jsonl" % name, "size": 1, "mtime": 1}) for name in ("s-cut", "s-gone")))
+    assert run(capsys, root, a, "missing") == (0, "session_01Both\nsession_01Queued\nsession_01Wrote\nsession_01Old\nsession_01Archived\n",
+                                                "talks: a text is skipped: a transcript cannot be read\n")

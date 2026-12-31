@@ -180,18 +180,18 @@ Each list is complete for its part: a point of a draft not named here stands. Ev
 
 ## 7. The cost, summed
 
-Basis the drafts share: the free agent on LOCAL-1 about 410 s and 1.1 USD; the ceiling of five times is about 2050 s and 5.5 USD; one handed step of release 1.2.0 about 460 s and 1.3 USD (2314 s and 6.46 USD over five steps).
+Basis the drafts share: the free agent on LOCAL-1 about 410 s and [private] USD; the ceiling of five times is about 2050 s and five times that price; one handed step of release 1.2.0 about 460 s and [private] USD (2314 s and [private] USD over five steps).
 
 | what | time | price |
 |---|---|---|
-| S1: six steps, one group, no return | 2800 s | 7.8 USD |
+| S1: six steps, one group, no return | 2800 s | the price of six steps |
 | P: about ten record calls | 60 to 120 s | 0.2 to 0.5 USD |
 | C: about 100 rows written | inside the steps; not split | not split |
 | D: the report, 115 to 230 s | inside the six steps | inside |
 | S2: a return, when a section is empty | 150 s | 0.4 USD |
-| the thin story | about 2900 to 3050 s | about 8.0 to 8.7 USD |
+| the thin story | about 2900 to 3050 s | over seven times the free agent |
 
-That is seven to eight times the free agent (7.0 to 7.5 in time, 7.3 to 7.9 in price), against a ceiling of five; S2's return is counted in the upper bound only, and nothing is counted twice. The later nodes add more: critics about 900 s and 2.6 USD, each further group 460 s and 1.3 USD, the case author per group 460 s and 1.3 USD, a fix round 250 s and 0.7 USD, case returns about 500 s and 1.4 USD, the second return 150 s and 0.4 USD, the deep look 460 to 700 s and 1.3 to 2 USD, and D's documents about 240 s and 0.5 USD.
+That is seven to eight times the free agent (7.0 to 7.5 in time), against a ceiling of five; S2's return is counted in the upper bound only, and nothing is counted twice. The later nodes add more: critics about 900 s and the price of two steps, each further group 460 s and one step, the case author per group 460 s and one step, a fix round 250 s, case returns about 500 s, the second return 150 s and 0.4 USD, the deep look 460 to 700 s and one step to one and a half, and D's documents about 240 s and 0.5 USD.
 
 Ruling: the pass line of the frame stays, and the thin pass is run as designed (F-S1-5, a). Its estimate rests on one assumption nobody measured, that a story's step costs what a free request's step costs; the record may make a step cheaper or the stage count dearer. The README of the thin pass gives time and price per stage for both story runs. If row 9 fails, no later node (critic, stop, second return) is built before a cost node: first what the per-stage numbers point at; then S1's lever (b), one subagent for `sources`, `product` and `plan`, which gives up the fresh context of provision 1 and so needs the owner's word.
 
@@ -243,7 +243,7 @@ The five drafts were revised by section 6 (tasks t-10991CWD to t-10995CWD). Thei
 - The drafts stand at the 40,000-byte cap. In the fix round each part's later nodes move, word for word, into a second file `forge/specs/20261224-story-flow-part-<part>-later.md`; the part file keeps the thin nodes and what they need.
 - Every revised draft read the branch at 779925c7, before main was merged into it (the head is 70f772a5): each builder's first act is to re-read on the merged branch the names its node leans on, and to report a name that moved.
 
-The estimates after the revisions, all `estimate, not verified`: thin code about 1185 nonblank lines after the fix round (S1 605, S2 425, P 155; C and D none; before the reviews 1075), against 715 before. C's rows cost 120 to 290 s and 0.4 to 1.2 USD; if none of that is already inside the steps, the thin story is 7.4 to 8.1 times the free agent in time and 7.6 to 9 times in price.
+The estimates after the revisions, all `estimate, not verified`: thin code about 1185 nonblank lines after the fix round (S1 605, S2 425, P 155; C and D none; before the reviews 1075), against 715 before. C's rows cost 120 to 290 s and 0.4 to 1.2 USD; if none of that is already inside the steps, the thin story is 7.4 to 8.1 times the free agent in time and over seven times in price.
 
 ## 10. Not checked
 
@@ -283,7 +283,7 @@ Her words (W-793CWD), to the Architect, while steps 2 to 4 were being built: "к
 
   A void `thin-request-1` is repeated once under a new name; void again -> `not measured`. A request that ends with no answer file, not void, is kept as a result and repeated once; if the repeat has none either, the story's word is written with "against a request that did not finish" and counts as `not shown better`. Row 9 against the free request is shown as price and time ratios for each story run and has no ceiling (her word: the story may be longer and dearer). The ceiling of five and the goal of two against the free agent stay.
 - Q45 (the request says the code is merged). One paragraph, the same bytes in every arm of both projects, stands on a line of its own, between blank lines, directly after the paragraph that begins "The same text lies in this folder as `task/LOCAL-1.md`" (in ao3-wrapper that paragraph is in brackets), before "## What you have": "The code of this story is already merged and is what the stand runs: test what is built. This folder's history holds one commit, so the merge itself is not in it." The task text and `task/LOCAL-1.md` do not change. The cards use prompt files of their own in the project's `seeded/` folder: `prompt-free.md` (MyBooks: the text of `measure/free-path/LOCAL-1/prompt.md`; ao3-wrapper: `measure/ao3-wrapper/free-prompt.md`, filled; plus this paragraph) for the free agent and the free request, and `prompt-story.md` (the same text under the start line). The four earlier LOCAL-1 runs are no row of this comparison: another prompt and another build.
-- Q46 (the cost; all `estimate, not verified`). MyBooks: one run more, about 2314 s and 6.46 USD (one run of release 1.2.0, the harness's own figure; row 9 uses `money.price`). ao3-wrapper: four runs; by the MyBooks figures about 8500 to 8800 s and 24 to 25 USD, and before them the seeds, a seeded build and one onboarding run, not estimated. The judge reads four outcomes per project, `outcome-a` to `outcome-d`.
+- Q46 (the cost; all `estimate, not verified`). MyBooks: one run more, about 2314 s and [private] USD (one run of release 1.2.0, the harness's own figure; row 9 uses `money.price`). ao3-wrapper: four runs; by the MyBooks figures about 8500 to 8800 s, and before them the seeds, a seeded build and one onboarding run, not estimated. The judge reads four outcomes per project, `outcome-a` to `outcome-d`.
 
 ## 13. Rulings on the build's questions, steps 2 to 4 (25.12.2026)
 

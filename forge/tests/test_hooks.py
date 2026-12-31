@@ -646,6 +646,29 @@ def test_journal_refuse(tmp_path, capsys, sid, jrnl):
         assert '"event": "refuse"' in open(path, encoding="utf-8").read()
 
 
+# expected from: spec 20261230-notes-into-rules section 3 (row F32): only a passed commit on `main` of the main checkout is told
+def test_commit_on_main_names_the_next_check(tmp_path):
+    r = mkrepo(tmp_path / "g")
+    git(r, "add", "-A")
+    commit(r, "root")
+
+    def said(d):
+        code, out = hook("git/pre-commit", [], d)
+        return code, out.splitlines()
+
+    assert said(r) == (0, ["gates: ok (1 checks)", pc.NOTE])
+    put(r + "/n.txt", "key " + tok() + "\n")
+    git(r, "add", "n.txt")
+    code, out = said(r)
+    assert code == 1 and pc.NOTE not in out
+    git(r, "rm", "-q", "--cached", "n.txt")
+    git(r, "switch", "-q", "-c", "side")
+    assert said(r) == (0, ["gates: ok (1 checks)"])
+    git(r, "worktree", "add", "-q", r + "-wt", "main")
+    assert said(r + "-wt") == (0, ["gates: ok (1 checks)"])
+    assert pc.after_commit() == []  # the cwd holds no .git: silence, not a fault
+
+
 # expected from: t-2140 edges and review F1/F2/F5 (a line for a linked worktree lands in main's journal and nowhere else; a
 # --separate-git-dir main checkout keeps its line, now test_main_checkout_path[3]; git absent: journal.py's `worktree not judged:` is told, AR-27)
 @pytest.mark.parametrize("where,nogit,line_in,told", [("wt", False, "main", False), ("wt", True, "wt", True),
@@ -1046,12 +1069,15 @@ def test_session_start_old_processes(tmp_path, monkeypatch):  # K6
     full, short = sst.old_text(root, now, wt)
     assert full.startswith("old processes: 4 started from this tree, older than 7200 s: 17 2h31m parent 3 node D:\\wt\\other\\z.js; ")
     assert "; 12 2h13m parent gone python.exe forge/tools/b.py --root " in full and "; 15 2h01m parent 3 " in full
-    assert "; 11 2h00m parent gone python " in full and full.endswith(" (1 rows unreadable)")
+    do = " -- parent gone: read its command, then stop it by pid or name it to the owner; a live parent: leave it"  # spec F3
+    assert "; 11 2h00m parent gone python " in full and full.endswith(" (1 rows unreadable)" + do)
     assert all(" %d " % p not in full for p in (me, 2, 10, 16))
-    assert short == "old processes: 4 started from this tree, older than 7200 s [cut: 4 rows; ps -eo pid,ppid,etime,args] (1 rows unreadable)"
+    assert short == "old processes: 4 started from this tree, older than 7200 s [cut: 4 rows; ps -eo pid,ppid,etime,args] (1 rows unreadable)" + do
+    monkeypatch.setattr(sst, "process_list", lambda now_s: ([], 0, ""))
+    assert sst.old_text(root, now, wt)[0].endswith(" older than 7200 s")
     for n, more in ((5, False), (6, True)):
         monkeypatch.setattr(sst, "process_list", lambda now_s: ([(100 + i, 1, now - 7300 - i, "x " + root) for i in range(n)], 0, ""))
-        assert sst.old_text(root, now, wt)[0].endswith(" and 1 more") == more
+        assert (" and 1 more" + do in sst.old_text(root, now, wt)[0]) == more
     monkeypatch.setattr(sst, "process_list", lambda now_s: (None, 0, "process list slower than 5 s"))
     assert sst.old_text(root, now, wt)[0] == "old processes: ? (process list slower than 5 s)"
 
@@ -1684,7 +1710,7 @@ def test_run_steps_order_code_and_names():
 def test_reset_survives_a_reader_holding_the_file(tmp_path, monkeypatch):
     """t-2032 N4: on Windows os.replace loses to a reader; the mark is still cleared and no temporary file stays (F3: one writer)."""
     root, tp = fx(tmp_path)
-    call(root, tp, "Bash", agent=None, command="python -B forge/tools/journal.py --event dispatch --task t-1")
+    call(root, tp, "Bash", agent=None, command="ls")
     real, fails = os.replace, [1, 2]
 
     def flaky(a, b):
@@ -1703,17 +1729,30 @@ def test_coordinator_reminder_once_and_reset(tmp_path):
     seen = lambda c: "reminder: forge/COORDINATOR.md" in c  # noqa: E731
     assert not seen("".join(call(root, tp, "Read", agent=None, file_path=p)[1] for p in ("x/forge/BOOT.md", "x/forge/project/COORDINATOR.md", "x/forge/specs/n9-coordinator.md")))
     assert not seen(call(root, tp, "Grep", agent=None)[1])
-    assert seen(call(root, tp, "Bash", agent=None, command="$J --event dispatch")[1]) and not seen(call(root, tp, "Bash", agent=None, command=jr)[1])
+    def ask(c):
+        return seen(call(root, tp, "Bash", agent=None, command=c)[1])
+    # expected from: spec 30.12.2026 F4: the first other shell call once, every act each time, until the Read
+    assert [ask(c) for c in ("$J x", "ls", 7, jr, jr, "git -C x commit", "cd y && git commit -m z")] == [True, False, False] + [True] * 4
+    assert seen(call(root, tp, "Agent", agent=None)[1])
     sst.reset_coordinator_mark(root, {"session_id": "s1"}, "resume")  # only compact and clear forget
-    assert not seen(call(root, tp, "Bash", agent=None, command=jr)[1])
+    assert not ask("ls")
     sst.reset_coordinator_mark(root, {"session_id": "s1"}, "compact")
-    assert not seen(call(root, tp, "Read", agent=None, file_path="x/forge/COORDINATOR.md")[1])  # read first: never reminded
+    assert "COORDINATOR.md" not in call(root, tp, "Read", agent=None, file_path="x/forge/COORDINATOR.md")[1]  # read first: never reminded
     assert not seen(call(root, tp, "Bash", agent=None, command=jr)[1])
     sst.reset_coordinator_mark(root, {"session_id": "s1"}, "clear")
     assert seen(call(root, tp, "Agent", agent=None, prompt="x")[1])  # a dispatch with no shell call
     sst.reset_coordinator_mark(root, {"session_id": "s1"}, "compact")
     assert seen(call(root, tp, "Task", agent=None)[1])
     assert not seen(call(root, tp, "Bash", agent="a1", command=jr)[1])  # a worker is never reminded
+    # expected from: verdict 20261230-n1-batch-review.md finding 2: a mention or a write is no read, a shell print of the page is
+    assert ask("grep -n x forge/COORDINATOR.md; " + jr) and ask("cat a > forge/COORDINATOR.md; " + jr)
+    for c in ("cat forge/COORDINATOR.md | wc -c", "cat forge/COORDINATOR.md > x", "sed -n 27p forge/COORDINATOR.md",
+              "git commit -m 'a; type of forge/COORDINATOR.md'", "cat > f <<E\ncat forge/COORDINATOR.md\nE"):
+        ask(c)
+        assert ask(jr), c
+    # expected from: verdict 20261230-n1-batch-rereview-2.md finding E: the host may cut the print, so it is said once
+    out = call(root, tp, "Bash", agent=None, command="cd x && sed -n 1,149p forge/COORDINATOR.md")[1]
+    assert "can be cut by the host" in out and not seen(out) and not ask(jr)
 
 
 # expected from: spec 20261224-rules-round-statements "Node A, fix round 1", its edges paragraph
@@ -1736,6 +1775,38 @@ def test_form_comes_with_dispatch_new(tmp_path, cmd, agent, told):
     put(root + "/forge/COORDINATOR.md", "## A\n## Dispatch form\n- rule one\n")
     out = call(root, tp, "Bash", agent=agent, command=cmd)[1]
     assert (RULE_HEAD in out, "- rule one" in out) == (told, told)
+
+
+# expected from: spec 20261230-notes-into-rules section 2 (row F32) and its edges: main alone, a wait that holds the chat
+@pytest.mark.parametrize("tool,cmd,more,told", [  # `more`: payload keys; they stand in tool_input too, where only run_in_background is read
+    ("Bash", "while true\ndo sleep 30\ndone", {}, True), ("Bash", "while true\ndo sleep 30\ndone", {"agent_id": "a1"}, False),
+    ("Bash", "gh pr checks 4 --watch", {}, True), ("Bash", "gh pr checks 4 --watch", {"run_in_background": True}, False),
+    ("PowerShell", "Start-Sleep -Seconds 120", {}, True), ("Bash", "sleep 60", {}, True), ("Bash", "sleep 59", {}, False),
+    ("Bash", "sleep 90", {"forge_host": "codex"}, False), ("Bash", NEW_CMD + "; sleep 90", {}, False),
+    ("Bash", "cat > n <<E\nsleep 90\nE", {}, False),
+    # expected from: L-759EIN's edges: told "long" from a declared 590000 ms in the foreground, never beside the wait line
+    ("Bash", "ls", {"timeout": 590000}, "long"), ("PowerShell", "ls", {"timeout": 589999}, False),
+    ("Bash", "ls", {"timeout": 600000, "run_in_background": True}, False), ("Bash", "ls", {"timeout": "600000"}, False),
+    ("Bash", "ls", {"timeout": 600000, "forge_host": "codex"}, False), ("Bash", "ls", {"timeout": 600000, "agent_id": "a1"}, False),
+    ("Bash", NEW_CMD, {"timeout": 600000}, False), ("Bash", "sleep 90", {"timeout": 600000}, True)])
+def test_a_foreground_wait_is_told(tmp_path, tool, cmd, more, told):
+    root, tp = fx(tmp_path)
+    p = {"session_id": "s1", "transcript_path": tp, "cwd": root, "tool_name": tool, "tool_input": {"command": cmd, **more}, **more}
+    out = hook("budget.py", ["--root", root], root, json.dumps(p).encode())[1]
+    assert ("foreground wait: the owner cannot talk to you" in out, "long foreground call" in out) == (told is True, told == "long")
+    if told == "long":  # expected from: verdict 20261231-hook-signature-and-long-call F1: the hint comes after the call
+        import budget
+        assert "Next time" in out and budget.LONG_SAID in out and len(budget.LONG_SAID) <= 200
+
+
+def test_a_foreground_hint_fault_keeps_the_other_lines(tmp_path, monkeypatch):  # expected from: L-759EIN's edges, a fault
+    import budget
+    root, tp = fx(tmp_path)
+    monkeypatch.setattr(budget, "WAITS", None)
+    p = {"session_id": "s1", "transcript_path": tp, "cwd": root, "tool_name": "Bash", "tool_input": {"command": "ls", "timeout": 600000}}
+    code, err, info = budget.evaluate(p, root)
+    assert (code, err, budget.REMIND in info) == (0, "", True)
+    assert "coord_told" in budget.state_of(budget.sidecar(root, "main-s1"))["said"]
 
 
 def test_form_survives_an_exit_while_dispatch_loads(tmp_path, monkeypatch):  # expected from: t-10924EVD F2

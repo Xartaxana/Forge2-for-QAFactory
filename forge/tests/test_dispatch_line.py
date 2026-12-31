@@ -80,12 +80,12 @@ def test_edge_table(tmp_path, desc, resp, extra, outcome):
     r = launch(tmp_path, json.dumps(pay(desc, resp, **extra)))
     assert r.returncode == 0
     got = [(x["event"], x["task"], x["by"], x["note"]) for x in journal_lines(tmp_path)]
-    assert got == ([("dispatch", "t-2109", "lead", want)] if kind == "line" else [])
+    assert got == ([("dispatch", "t-2109", "hook", want)] if kind == "line" else [])
     if kind == "told":
         out = json.loads(r.stdout)["hookSpecificOutput"]
         assert out["hookEventName"] == "PostToolUse"
         assert "dispatch line NOT written" in out["additionalContext"] and want in out["additionalContext"]
-        assert 'note="role:<role> ...' in out["additionalContext"]  # expected from: draft L-463WAS N4 (ruling R4)
+        assert '--by <lead or architect> --note="role:<role> ...' in out["additionalContext"]  # expected from: draft L-463WAS N4 (ruling R4)
         assert want in r.stderr.decode()
     elif kind == "silent":
         assert r.stdout == r.stderr == b""
@@ -182,7 +182,7 @@ def test_busy_journal_door_is_the_command(tmp_path, monkeypatch, capsys):  # exp
     monkeypatch.setattr(dl.HIO, "journal", lambda *a: "journal busy: x held")
     dl.body(pay("builder: t-2109 x", {"agentId": "ab12"}), "", str(tmp_path))
     out = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
-    assert out.endswith('python -B forge/tools/journal.py --event dispatch --task t-2109 --session s-1 --by lead --note="role:builder handle:ab12"')
+    assert out.endswith('python -B forge/tools/journal.py --event dispatch --task t-2109 --session s-1 --by <lead or architect> --note="role:builder handle:ab12"')
 
 
 def test_task_is_the_issuers_id_pattern():  # t-2133 N6, G1: a copy, not an import; pinned equal to journal.TID
@@ -208,7 +208,7 @@ def test_new_refusal_and_missing_values_name_both(tmp_path, capsys):
     from test_token_tools import keyed
     keyed(tmp_path)
     a = dict(role="nobody", task="a\nb", non_goals=None, handoff=None, edges=None, dod="x\ny", siblings=None, test=None, worktree_base=None, given=[], owns=[], session="s1", root=str(tmp_path))
-    got = dispatch.refusal(type("A", (), a))
+    got = dispatch.refusal_text(dispatch.form_problems(type("A", (), a)))
     assert got.startswith("3 problems in one call") and [w in got for w in ("unknown role", "--task holds a newline", "--dod holds a newline")] == [True] * 3
     assert dispatch.check("task: t-1\nrole: builder\ngiven:\nowns:\nnon-goals: n\nhandoff: h\nedges: e\nDoD:\nsiblings: s\n", str(tmp_path), []) == 1
     out = capsys.readouterr().out

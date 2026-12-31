@@ -229,7 +229,7 @@ Small choices closed here: flat lists for the sides, no new type; one data file 
 
 ## 9. What the part costs per story (estimate, not verified: no story has run on the led road)
 
-Basis, as in the other parts: the free agent on LOCAL-1 about 410 s and 1.1 USD; one handed step of release 1.2.0 about 460 s and 1.3 USD. Assumed story: 10 requirements, 15 checks, 12 changed pieces, 15 cases, 12 tests with 15 links, 3 reds, 6 bugs.
+Basis, as in the other parts: the free agent on LOCAL-1 about 410 s and [private] USD; one handed step of release 1.2.0 about 460 s and [private] USD. Assumed story: 10 requirements, 15 checks, 12 changed pieces, 15 cases, 12 tests with 15 links, 3 reds, 6 bugs.
 
 | what | thin | full |
 |---|---|---|
@@ -240,8 +240,8 @@ Basis, as in the other parts: the free agent on LOCAL-1 about 410 s and 1.1 USD;
 | critic | none | reading 100 rows: about 10,000 tokens per critic |
 | **time and price of the rows** | **120 to 290 s, 0.4 to 1.2 USD** | the same, plus one return: 150 s and 0.4 USD (S2's figure) |
 
-How the figure is made, `estimate, not verified`: part P prices 3,000 to 5,000 written tokens of record rows at 60 to 120 s and 0.2 to 0.5 USD; the same rate is applied to C's 6,000 to 12,000. That is 0.3 to 0.7 of the free agent's time and 0.4 to 1.1 of its price.
-In the sum: the rows are written inside `plan`, `tests` and `reds`, and a free request's step already writes its plan, tests and bugs, so an unmeasured part of the figure is in the 460 s of a step. If none of it were, the thin story of the seams file's section 7 would take about 3020 to 3340 s and 8.4 to 9.9 USD: 7.4 to 8.1 times the free agent's time, 7.6 to 9 times its price.
+How the figure is made, `estimate, not verified`: part P prices 3,000 to 5,000 written tokens of record rows at 60 to 120 s and 0.2 to 0.5 USD; the same rate is applied to C's 6,000 to 12,000. That is 0.3 to 0.7 of the free agent's time.
+In the sum: the rows are written inside `plan`, `tests` and `reds`, and a free request's step already writes its plan, tests and bugs, so an unmeasured part of the figure is in the 460 s of a step. If none of it were, the thin story of the seams file's section 7 would take about 3020 to 3340 s: 7.4 to 8.1 times the free agent's time, and over seven times its price.
 The thin pass replaces the figure: time and price per stage from its README, rows per section from `record.yaml`.
 Where it saves: later stages read the expectation with its quote and do not search the sources again.
 To cut cost first: one `diff_hunks` row per behaviour, not per hunk.

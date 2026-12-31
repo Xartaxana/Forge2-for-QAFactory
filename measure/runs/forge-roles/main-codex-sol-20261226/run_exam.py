@@ -108,7 +108,7 @@ def wait_reset(model, cuts):
     refused = os.path.join(HOME, "refused.json")
     if os.path.exists(refused):
         paused = os.path.join(HOME, "paused.json")
-        # 26.12.2026 09:15Z: the reading lags a burst (93 % read, the limit message 6 s before the refusal), so a
+        # 26.12.2026 09:15Z: the reading lags a burst (read below a full window, the limit message 6 s before the refusal), so a
         # refused.json written within 120 s after the adapter's paused.json counts as written at a full window
         after_limit = os.path.exists(paused) and 0 <= os.path.getmtime(refused) - os.path.getmtime(paused) <= 120
         if full < 99 and not after_limit:  # a refusal with the five-hour window not at its limit is the Lead's to look at

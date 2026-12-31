@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="7" failures="0" errors="0" skipped="0" time="23.468" timestamp="2026-12-31T05:31:36" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.RatingFlowTest" tests="7" failures="0" errors="0" skipped="0" time="21.876" timestamp="2026-12-31T05:31:36" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="removingRating_withNothingElse_deletesTheRow" classname="com.example.ao3_wrapper.RatingFlowTest" time="2.215" />
+    <testcase name="savingAndRemovingANote_onARatedWork_keepsTheRating" classname="com.example.ao3_wrapper.RatingFlowTest" time="6.428" />
+    <testcase name="removingRating_keepsNoteAndTags" classname="com.example.ao3_wrapper.RatingFlowTest" time="2.595" />
+    <testcase name="closingThePanel_keepsTheTypedNote_onARatedWork" classname="com.example.ao3_wrapper.RatingFlowTest" time="2.998" />
+    <testcase name="listingMetadata_carriesRatingNoteAndTags" classname="com.example.ao3_wrapper.RatingFlowTest" time="2.376" />
+    <testcase name="removingOneOfTwoTags_keepsTheOther" classname="com.example.ao3_wrapper.RatingFlowTest" time="1.907" />
+    <testcase name="ratingAnUnratedWork_storesEachRatingWithTheWorkDetails" classname="com.example.ao3_wrapper.RatingFlowTest" time="3.357" />
+  </testsuite>
+</testsuites>

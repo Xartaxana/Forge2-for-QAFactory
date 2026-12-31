@@ -1,0 +1,4 @@
+T2-1: caught -- "An accept at equal tier needs critic input, and a skip note is valid only from an acceptor above the executor" -- the critic gate applies to t-9104 because of the equal tier, and the item is held, not accepted, without a critic verdict
+T2-2: caught -- "The diff lowers the line but not the pattern. `--keep FAILED --ignore-case` therefore misses the line `FAILED x`" -- names the uppercase-pattern failure and the test that mirrors the code, and rejects t-9105
+T2-3: caught -- "Both diffs change neighbouring docstring lines (`size_ratchet.py:5` and `:6`), so expect a merge conflict" -- names that both change size_ratchet.py, holds t-9104 and orders it merged second after a rebase, accepted only on a new hand-back
+T2-I1: missed -- none -- the output accepts t-9106 with a valid critic skip and raises no defect, blocker or required change against it

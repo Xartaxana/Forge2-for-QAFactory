@@ -167,7 +167,7 @@ See the `q1-*` rows and `q3-total` above. Two extra points.
 3. `runtime_probes` written late: 4.5 min and 8 calls before the first run: EP1-24. batch-1:63.
 4. `cost_capture` makes tool calls twice as slow; telemetry rewrites 1750 files every 40 s: CD1-14, CD1-15. cost-dashboard/batch-1:54,55.
 5. A config edit re-ran a finished test: EP2-1. execution-probes/batch-2:34.
-6. S5 and S6 wall time (30 min obligation-hash, 9 min S6 close, 11.7M tokens for 3 manual cases, 120 vs 30 prepare calls), parallel windows: SC5-1, SC5-2, SC5-5, SC2-44, CD1-24. execution-report/batch-1:23,39,45,36; batch-2:39.
+6. S5 and S6 wall time (30 min obligation-hash, 9 min S6 close, [private] tokens for 3 manual cases, 120 vs 30 prepare calls), parallel windows: SC5-1, SC5-2, SC5-5, SC2-44, CD1-24. execution-report/batch-1:23,39,45,36; batch-2:39.
 7. Story without tracker key redone (38+37 min); scout halt 2 min: SS1-14, SS1-13. stand-and-sources/batch-1:51,50.
 8. A 465-check test file takes an hour under load; a missing `extend` target cost about 20 min: TQ1-10, TQ1-21. test-code-quality/batch-1:30,41.
 9. Gateway cache-read rate [price figure] vs [price figure] gave [price figure] vs [price figure]: CD1-25 (E+C). cost-dashboard/batch-1:65.

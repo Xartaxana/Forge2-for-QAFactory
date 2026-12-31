@@ -1,0 +1,4 @@
+# which outcome is which run: not for the judge until the quality rows are written
+outcome-a = ao3-request-1
+outcome-b = ao3-free-1
+outcome-c = ao3-story-1

@@ -10,7 +10,7 @@ A free request takes any task and lets a planning step choose how much of the wo
 
 `factory free start --request-file <file> --flow story [--ticket <n>] [--new]`
 
-In chat, call the command `qa-story` (see [Setting up the chat command](install.md)). Nothing else starts a story: a request through `qa-factory` is a free request, whatever it asks for. Where your agent's program has no commands, begin your message with `qa-story:`.
+In chat, call the command `qa-story` (see [Setting up the chat command](install.md)); where your agent's program has no commands, begin your message with `qa-story:`. A request through `qa-factory` is a free request, whatever it asks for.
 
 The request is created as a free request is, with the same record folder and the same rules about unfinished requests, the ticket name and git. The program also creates the story's record, `record.yaml`, in that folder. The word after `--flow` stays with the request: `next` and `status` take the same commands as for a free request.
 
@@ -32,9 +32,9 @@ A request started as a flow that the installed package no longer has is refused 
 | the second reading of the plan (`story_plan_check`) | a second reader, who did not write the plan, holds each source against the requirements and the plan against the code, joins tests that can be one, judging the runs and not the names, puts right what would let a failure through, and records each change with why |
 | testing (`story_test`) | a tester walks and writes the tests, runs them and records runs, evidence, results, causes of failures and bugs |
 | checking (`story_check`) | two checkers in turn, a second tester on the product and a critic of the work, record findings |
-| the report (`story_report`) | the report writer brings the results together and gives one verdict; it may add a bug it found while reading, and changes no other step's |
+| the report (`story_report`) | the report writer brings the results together and gives one verdict; it may add a bug it found while reading, and a requirement you added when the testing was over: it looks at it once on the product and says that nobody else did and that no test holds it; it changes no other step's rows but the place of a result, when the list of requirements gets a file of its own or a place holds no file |
 
-Every step's brief tells its performer the aim of the whole work and what the step is for.
+Every step's brief tells its performer the aim of the whole work and what the step is for. The factory sets no time limit on testing and its two checks; a limit your request sets holds, and the whole request keeps its own [ceilings](free-request.md#ceilings).
 
 Each step is handed over as in a free request: `factory free next --task <id>` checks the step that has just run and writes the brief of the next one, and your chat's agent gives it to a subagent. A step that has checkers gets one brief for each of them in turn. What the steps find and decide is kept in the record, and the form of the record says which step may write which kind of row. A gate checks what a step's row asks of the record; what is missing is handed back once, and what is still missing is recorded as a debt.
 
@@ -46,14 +46,16 @@ If the record cannot be read, `next` refuses and writes nothing. Restore the fil
 
 ## The two stops
 
-The story is designed to stop for you twice: after the sources, and after the check plan has been read a second time. A stop is a question of the request. It shows, part by part, what the step recorded; a part with nothing in it says so. The second stop does not repeat what you agreed to at the first: of the requirements and assumptions it shows those that are new, changed or ended since. With each check it shows the autotests proposed; the tester may join them further and records why. It names what the gate still found missing, if anything, and the path of the record, where you can read it all. If the step also asked you a question and you have not answered it yet, you get both in one message. An answer given before the stop goes to the step first; while another question of the step is still open, it may reach the step only after the stop. Your words at the second stop go to that reader. What the reader changed is kept in the record and not shown; a doubt about something you agreed to comes to you as a question.
+The story is designed to stop for you twice: after the sources, and after the check plan has been read a second time. A stop is a question of the request. Its list shows, part by part, what the step recorded; a part with nothing in it says so. The second stop does not repeat what you agreed to at the first: of the requirements and assumptions it shows those that are new, changed or ended since. With each check it shows the autotests proposed; the tester may join them further and records why. It names what the gate still found missing, if anything, and the path of the record, where you can read it all. If the step also asked you a question and you have not answered it yet, you get both in one message. An answer given before the stop goes to the step first; while another question of the step is still open, it may reach the step only after the stop. Your words at the second stop go to that reader. You see the plan as that reader left it; what was changed in it, and why, stands in the record. A doubt about something you agreed to comes to you as a question.
+
+The stop's print orders the agent that leads the request not to paste that list to you but to write you a digest of it in your language, aiming at one screen: what you are asked, the content in groups with the numbers of their rows, by name what was not read, assumed or left unchecked, and how to answer. The whole list lies beside the question as `questions/<n>.txt` in the request's record folder, in the words of the record, and the digest names its path. Your `go_on` agrees to that whole list, not to the digest alone. When you cannot open the file, or ask for the list, the agent shows it in the chat, in your language. A list shown again gets its own file and a digest of a few lines. No code checks what a digest says.
 
 You answer a stop in one of two ways.
 
 - **You agree and add nothing:** `factory free said --task <id> --question <n> --option go_on`, then `next`.
 - **Anything else:** your words, with `--file <file>` in place of `--option go_on`, then `next`. They go back to the step that stopped, it takes them in, and you are shown what changed, and the work goes on.
 
-Your agreement holds for what you were shown. When, before the work goes past the stop, a row you saw gets other words or is ended, or a new row appears in those parts, other than your own answer taken in as a source, the program shows the new rows, each with the row it stands in place of, and the ended ones, and goes on without waiting; what you say while a step works is passed to it at once where your harness allows, and otherwise before that step is closed. A row that only names another source is not shown again; one that became an assumption, or is one no more, is. A later step can still change such a row, for example a requirement, and that opens no stop. An older stop that was asked again is no longer answered: the refusal names the new number. Words said after `go_on`, before the work goes past the stop, take the agreement back. Words said after it has gone past open no stop again: the step at work takes them in, and every later brief carries them.
+Your agreement holds for the whole list of that stop. When, before the work goes past the stop, a row of it or of a list you agreed to before gets other words or is ended, or a new row appears in those parts, other than your own answer taken in as a source, the program shows the new rows, each with the row it stands in place of, and the ended ones, and goes on without waiting; what you say while a step works is passed to it at once where your harness allows, and otherwise before that step is closed. A row that only names another source is not shown again; one that became an assumption, or is one no more, is. A later step can still change such a row, for example a requirement, and that opens no stop. An older stop that was asked again is no longer answered: the refusal names the new number. Words said after `go_on`, before the work goes past the stop, take the agreement back. Words said after it has gone past open no stop again: the step at work takes them in, and every later brief carries them. A requirement you add while the report is written gets one look by the report's author, and the list of open questions then offers to have it tested in full. An older requirement it goes against, or one you take back, is named as such and does not weigh in the verdict.
 
 As for any question, `factory free resume --task <id> --choice without` goes on with no answer, and you are not asked at the second stop or by a later step either; `--choice stop` ends the request. In the `comparison` and `night` modes nobody is asked: the stop is written to the record folder and carried along.
 
@@ -67,24 +69,28 @@ Your reply to the list of open questions at the end goes to the same step, and t
 
 ## The record and its links
 
-`record.yaml` in the request's folder is the one record of the story. A step adds rows with `factory record add --task <id> --file <rows>`, changes them with `factory record revise`, ends them with `factory record stale`, and reads them with `factory record load`; the sections, their fields and which step may write each stand in `factory/data/record-schema.yaml`; `load --trace` prints a line per expected result and `load --open` what the gate would still ask. Each row has a number that later rows name, so a chain can be followed: a requirement names its sources or the assumption it rests on, a check names requirements and lists expected results, a link names an expected result, its test and the assert by its words, never by a line number, a result names the run or the evidence, a failure names its cause and its bug. Each expected result names the requirements it proves, and `load --chain` prints each requirement from its source, or the word assumption, through its cases to its outcome, and the evidence of each: the test and its assert, or the files that show it when no test ran, or `none`. A check that leaves out why it is done this way is refused when it is written; for one walked by hand, "by hand" is enough.
+`record.yaml` in the request's folder is the one record of the story. A step adds rows with `factory record add --task <id> --file <rows>`, changes them with `factory record revise`, ends them with `factory record stale`, and reads them with `factory record load`; the sections, their fields and which step may write each stand in `factory/data/record-schema.yaml`; `load --trace` prints a line per expected result and `load --open` what the gate would still ask. Each row has a number that later rows name, so a chain can be followed: a requirement names its sources or the assumption it rests on, a check names requirements and lists expected results, a link names an expected result, its test and the assert by its words, never by a line number, a result names the run or the evidence, a failure names its cause and its bug. Each expected result names the requirements it proves, and `load --chain` prints each requirement from its source, or the word assumption, through its cases to its outcome, and the evidence of each: the test and its assert, or the files that show it when no test ran, or `none`. Where a case row gives a reason in place of a file, the line says `case: none`, and the reason stands once, under the first line of the print, numbered when there are several. A check that leaves out why it is done this way is refused when it is written; for one walked by hand, "by hand" is enough. For each main target the plan also records the test that sees its ordinary path at the place itself (what is drawn, listed, hidden or answered there), or why there is none; where one is missing and tests belong to the work, the place earns one.
 
 The gates hold the record to form and not to meaning. After the sources the step must have recorded sources, understanding and requirements; after the plan every requirement must have a check or a reason, and every result a place or a reason; after testing every expected result needs a result, and a cause when it failed; one that is not checked by hand also needs a link to a test, or the reason no test can prove it; every check needs a case or a reason, and every target an account; each checker must record findings, and the second reader of the plan and the critic must close their reading with a row that says what they opened; a check must name each requirement in its present words; a blocked result needs the failed one that stops it; the report needs a verdict, every place it names must hold a file or a reason, and its list of defects and the bugs of the record must name the same bugs. What is missing is handed back once, and after that recorded as a debt. No program reads whether a row is true.
 
 ## The six results
 
-| Result | Written by | Default place, when you and the project name none |
-|---|---|---|
-| requirements | the report step | `results/requirements.md` in the request's folder |
-| cases | the tester | `results/cases.md`, cases with steps |
-| autotests | the tester | none: the project's own tests, else a reason why there are none |
-| bugs | the tester, one file a cause | `results/bugs/` |
-| questions | the report step | `results/questions.md` |
-| report with one verdict | the report step | `results/report.md` |
+| Result | Written by |
+|---|---|
+| requirements | the report step |
+| cases | the tester |
+| autotests | the tester |
+| bugs | the tester, one file a cause, named by what goes wrong; the record alone numbers the bugs |
+| questions | the report step |
+| report with one verdict | the report step |
+
+The check plan records a place for each of the six, or why there is none. Its brief gives this order: the place you or your request give, else the one the project's own practice gives, else `results/` in the request's folder. Cases take the project's form; with none, one Markdown file of cases with steps. Where nobody gives the requirements a place, they get a file of their own beside the report, unless you ask for one file: the report says by targets what was checked, and names that file.
+
+Where you, or what the project knows of your word, want screens, answers and logs in another place than the request's folder, the plan records one more row, `evidence`, with a folder for these alone, never one that holds product code; the tester adds it when the plan has none. New and changed files there are not asked about; a deleted one is. With no such wish the evidence stays in the request's folder.
 
 The report's author gets from the program the number of requirements added after the first list you agreed to, or were shown once corrected, with the question it is counted from. The words of the report are not read by the program.
 
-The project's own practice changes place, form and words. Writing into your repository still needs your permission, as in a free request.
+The project's own practice changes form and words. Writing into your repository still needs your permission, as in a free request.
 
 ## What it does not do
 

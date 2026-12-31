@@ -1,5 +1,7 @@
 # Reader test of the factory overview (27.12.2026)
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 The first success number of `forge/specs/20261226-product-docs-plan.md` (phase 0): a reader who opens only the overview answers the five control questions from the page alone.
 
 ## Method
@@ -19,10 +21,10 @@ The first success number of `forge/specs/20261226-product-docs-plan.md` (phase 0
 
 ## Result
 
-| Run | Task | Page at | Answered from the page | "The page does not say" | Unclear sentences named | Tokens, seconds |
+| Run | Task | Page at | Answered from the page | "The page does not say" | Unclear sentences named | Seconds |
 |---|---|---|---|---|---|---|
-| 1 | t-11147ERL | 0e5ad1eb (before the review's fixes) | 5 of 5 | 0 | 2 | 21,131 tokens, 11 s |
-| 2 | t-11150ERL | f9534f61 (after the fix round) | 5 of 5 | 0 | 2 | 22,797 tokens, 16 s |
+| 1 | t-11147ERL | 0e5ad1eb (before the review's fixes) | 5 of 5 | 0 | 2 | 11 s |
+| 2 | t-11150ERL | f9534f61 (after the fix round) | 5 of 5 | 0 | 2 | 16 s |
 
 Carrier of tokens and seconds: the task notification of each launch (`subagent_tokens`, `duration_ms`).
 

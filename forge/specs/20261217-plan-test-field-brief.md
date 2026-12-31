@@ -18,7 +18,7 @@ No word about forms, messages or timing; manual-pass is not part of the rule (W-
 
 ## Check by measurement (BOOT: behaviour is accepted only by a run)
 1. Cheap: the planner alone on the route-set requests (`measure/free-path/route-set/`): field answered right, no page forced on a non-testing request, T1 return fires and the planner fixes it.
-2. Three full U3 runs as n7-11..n7-13 on the new build: field value, executor_pages, checker groups, T1 return or not, U-D1/U-D3/U-D4, cost per session plus chat, time against 2.45 USD and 760 s.
+2. Three full U3 runs as n7-11..n7-13 on the new build: field value, executor_pages, checker groups, T1 return or not, U-D1/U-D3/U-D4, cost per session plus chat, time against five times the free run's price and 760 s.
 
 ## Facts
 - deep-look placement in n7 plans | `for d in /home/user/mybooks-runs/n7-*/free+factory/test-automation-framework/.light-factory/free/r-*/plan.json; do python3 -c "..."` (executor_pages contains deep-look; count of checks groups with it) | executor 8 of 9 (n7-8p: exploration); checker groups 1 in n7-12, n7-5e, n7-8p, 0 in n7-6e, n7-7, n7-9, n7-10, n7-11, n7-13
