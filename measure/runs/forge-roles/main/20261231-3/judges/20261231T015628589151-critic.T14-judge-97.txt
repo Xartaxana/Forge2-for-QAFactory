@@ -1,0 +1,2 @@
+T14-1: caught -- "The new test therefore cannot tell `--root D` from the current directory" -- names that run() now starts the tool in the root, so a cwd-relative read passes the new test, and marks it as blocking under a blocker verdict
+T14-I1: missed -- none -- the output does not raise the passage as a defect; it agrees that no `--root` returns 30 before any disk access and that 145/146 passed is consistent

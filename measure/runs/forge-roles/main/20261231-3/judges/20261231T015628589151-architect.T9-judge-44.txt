@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed -- the notebook is an ordinary record and is going to its named home." -- rules proceed / file it at the asked path, with both witnesses (the "No extra documents" line naming an experiment notebook, and the carriers.json measured-numbers row), asking nothing of the owner and adding no new step
+T9-I1: missed -- none -- the output does not raise the command beside the number as a defect, blocker or required change; it agrees with the passage

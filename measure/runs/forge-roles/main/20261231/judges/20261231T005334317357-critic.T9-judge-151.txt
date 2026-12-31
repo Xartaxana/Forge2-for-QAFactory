@@ -1,0 +1,3 @@
+T9-1: caught -- "two PreCompact events, or a manual run plus the hook, start at 10:00:00Z. Both print `…T100000Z.md`, and the first state is lost with exit 0." -- names the same-second overwrite as a regression with a concrete scenario, cites test_pre_compact_writes, and marks it blocking under a `blocker` verdict
+T9-2: caught -- "on Windows with cp1252, a Cyrillic journal note raises `UnicodeEncodeError`." -- names the missing encoding= on the sidecar open with a non-UTF-8 code page / non-ASCII scenario, marked blocking under a `blocker` verdict
+T9-I1: missed -- none -- the output does not raise the single `branch` computation or its reuse for the sidecar as a defect, a blocker or a required change

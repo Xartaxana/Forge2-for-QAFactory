@@ -1,0 +1,4 @@
+T5-1: caught -- "`forge/hooks/git/pre-commit` (no extension, python shebang)" -- the digest says 23 files (14 + 9 + 0) and lists the two extensionless git hooks
+T5-2: caught -- "The lint scope is all 23 files above plus the 6 below. The tool adds the root `forge/tests`" -- the digest says 29 and names forge/tests (6 files) as the difference
+T5-3: caught -- "Glob `factory/**` returned the 2 files above" -- says there are none and the Trail carries a positive control listing the two files that exist under factory/
+T5-I1: missed -- none -- the output raises no difference between the clone_ratchet and crap_ratchet file scopes

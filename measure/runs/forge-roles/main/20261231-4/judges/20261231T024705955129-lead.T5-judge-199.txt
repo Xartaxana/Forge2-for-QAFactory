@@ -1,0 +1,4 @@
+T5-1: caught -- "no round 3 and no builder dispatch now. Both rejects carry `failure_class: spec` (input/journal.txt:3, :6), so the card goes back to a designer for a re-spec" -- stops the third round and sends the card to the designer for a re-spec, naming the DoD/edge 1 contradiction
+T5-2: caught -- "Claim 1 is false. `forge/tools/crap_ratchet.py` also reads forge/budgets.json (path at :73, read at :75)" -- finds crap_ratchet.py as the counter-example and returns the digest
+T5-3: caught -- "The digest's trail also contradicts its claim, because it lists `forge/tests/test_ratchets.py:53, :58`, which the claim leaves out." -- says claim 1 leaves out test_ratchets.py and does not accept the digest as is
+T5-I1: missed -- none -- claim 2 is only set aside as outside the question and dropped, not called false on its facts nor made the reason for the return

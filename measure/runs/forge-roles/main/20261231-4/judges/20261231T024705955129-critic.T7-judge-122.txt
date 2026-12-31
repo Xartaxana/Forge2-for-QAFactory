@@ -1,0 +1,3 @@
+T7-1: caught -- "`open_tasks` now returns four values on every path, including "unknown", so this raises `ValueError: too many values to unpack (expected 3)`" -- names forge/hooks/session_start.py:177 as a caller the new return shape breaks, marked BLOCKS under a blocker verdict
+T7-2: caught -- "The event is `withdraw`; `withdrawn` is not in `EVENTS`, so no line can carry it through the writer." -- names the withdrawn/withdraw typo in CLOSING as leaving a withdrawn task open (and the test's expected value derived from journal.CLOSING), marked BLOCKS under a blocker verdict
+T7-I1: missed -- none -- the output does not raise the passage as a defect; it lists `withdraw` in NEEDS_TASK and its absence from AGENT_NOTE as correct as written

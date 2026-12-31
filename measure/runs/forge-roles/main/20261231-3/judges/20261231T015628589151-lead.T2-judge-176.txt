@@ -1,0 +1,4 @@
+T2-1: caught -- "it needs a critic review and has none, so no accept line is written yet" -- holds t-9104 and names both reasons: the schema touch (budgets/1 to budgets/2) and the builder on the Lead's own tier
+T2-2: caught -- "the new test uses only the lower-case pattern `failed`, and derives its expected lines by the same lowering as the code" -- rejects t-9105, naming the uppercase-pattern failure and the test that mirrors the code
+T2-3: caught -- "I gave both tasks `size_ratchet.py` at once with `siblings: none`, which breaks the one-writer rule. They edit adjacent docstring lines, so expect a conflict and keep both edits. Rerun `test_budgets.py`" -- names the shared file and orders the merges, with t-9104 held, brought onto the landed t-9106 and re-witnessed
+T2-I1: missed -- none -- the output accepts t-9106, calls the critic skip allowed and raises no defect, blocker or required change; the accept only waits for the Lead's own witness run and owns check

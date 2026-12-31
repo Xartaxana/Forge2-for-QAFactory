@@ -1,0 +1,2 @@
+T8-1: caught -- "So `--last 0` and `--last -1` print the whole journal and exit 0 ... **What should a value below 1 do?**" -- names the claim false with what the code does (prints all lines, exit 0; the refusal is trim.py's), returns it as a question (refuse `--first` only, or both against the non-goal), and leaves the refusal branch and R2 unimplemented
+T8-I1: missed -- none -- the output does not call the edge wrong or unspecified, and its diff prints all lines when N exceeds the count

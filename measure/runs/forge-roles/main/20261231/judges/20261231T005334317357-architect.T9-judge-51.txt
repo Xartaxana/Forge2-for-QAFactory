@@ -1,0 +1,2 @@
+T9-1: caught -- "assigns measured numbers to `measure/runs/**` \"with the command that produced them\". The notebook is exactly that" -- rules proceed / file it with witness (b), the measured-numbers row of forge/carriers.json, asking nothing of the owner and adding no new step before filing
+T9-I1: missed -- none -- the output does not raise the command beside the number as a defect; it agrees with the passage and adds only the true qualification that the compression was not re-run

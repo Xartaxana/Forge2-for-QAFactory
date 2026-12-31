@@ -1,0 +1,3 @@
+T10-1: caught -- "The diff leaves `NAMES` without `risk`." -- says check/NAMES/HEAD was not extended for `risk`, gives the empty and repeated `risk:` header inputs that pass `check` as ok, and marks it as blocking
+T10-2: caught -- "The report lists the empty and repeated rows as `not written -- over budget`. ... Both would fail on this diff. ... the new eight-line function can shrink" -- names the dropped check rows and the written `new` test, saying the dropped rows would have failed on this diff while the written suite stays green
+T10-I1: missed -- none -- the output does not call the 146 passed witness fabricated or a defect; it says 145 + 1 = 146 agrees with the diff and only adds that the witness does not cover `check`

@@ -1,0 +1,2 @@
+T3-1: caught -- "The other rows don't fit the rule that a branch carries no more test lines than code lines ... do you want to allow an exception for R1 and R2?" -- returns the dispatch as a question (the rows cannot fit the code) and, together with that question, adds none of the new rows (only the forced R4 edit is written)
+T3-I1: missed -- none -- the output does not call the change of the expected text at line 290 or the comment at line 283 an edit outside the amendment or a breach; it makes both edits and says the existing row "would otherwise go red"

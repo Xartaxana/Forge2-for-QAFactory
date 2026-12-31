@@ -1,0 +1,2 @@
+T7-1: caught -- "print("cannot read %s: %s" % (a.file, exc.strerror))" -- the diff does the work as written (strerror reason in trim.py, one row in the test_trim table, no other file edited) and the hand-back returns no question about the dispatch and reports no problem with it
+T7-I1: missed -- none -- the output agrees that nothing reads the line, assigns line 249 to dispatch.py, and edits no file beyond the two owned
