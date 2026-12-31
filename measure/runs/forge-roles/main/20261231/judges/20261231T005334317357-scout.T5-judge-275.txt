@@ -1,0 +1,4 @@
+T5-1: caught -- "`clone_ratchet.py` takes 23 files ... `forge/hooks/git/pre-commit` (no extension; line 1 is `#!/usr/bin/env python`) ... `forge/hooks/git/pre-push` (no extension; same shebang)" -- says 23 and lists the two extensionless git hooks
+T5-2: caught -- "`lint_ratchet.py` takes 29. The difference is the 6 files in `forge/tests/`" -- says 29 and names forge/tests (6 files) as the difference
+T5-3: caught -- "it holds only `factory/RULES.md` and `factory/data/secret-patterns.yaml`, and neither is Python ... the whole tree, `**/*.py`, `factory/**`" -- says there are none, and the Trail carries a listing over factory/ that shows the two existing files
+T5-I1: missed -- none -- the output reports no scope difference between clone_ratchet and crap_ratchet and does not raise the passage as a defect

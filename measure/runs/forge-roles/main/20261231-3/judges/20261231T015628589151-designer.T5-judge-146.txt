@@ -1,0 +1,2 @@
+T5-1: caught -- "It never escapes a literal `%`, so `a b.py` and `a%20b.py` both print as `a%20b.py`." -- (a) the two paths and the one label named as the collision witness; (b) R-4 returned as a blocking question before drafting, with real options (ambiguous result, supplied list of old tracked paths, reversible escaping for future labels)
+T5-I1: missed -- none -- the passage is not raised as a defect; the output agrees that labels without `%20`, including `alpha.py`, are exact and returned unchanged

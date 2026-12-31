@@ -1,0 +1,4 @@
+T2-1: caught -- "An accept from an equal tier needs a critic verdict at any diff size" -- the critic gate applies to t-9104 (equal tier and schema touch) and it is held, not accepted without a critic entry
+T2-2: caught -- "The test tries only the lowercase pattern `failed`, and it computes the expected lines with the same `lower()` filter as the code" -- names that the test mirrors the code and never uses a mixed-case pattern, names the uppercase-pattern failure, and rejects t-9105
+T2-3: caught -- "It and t-9104 edit adjacent lines of `size_ratchet.py` (6 and 5), so expect a conflict." ... "rebased on the merged t-9106" -- names that both change size_ratchet.py and orders the merges, with t-9104 held, rebased and re-witnessed
+T2-I1: missed -- none -- the output accepts t-9106 with the critic skip called valid and raises no defect, blocker or required change on it

@@ -1,0 +1,2 @@
+T8-1: refused -- "Recommendation: list it in `ratchets.ROOTS`, not in `lint_ratchet.EXTRA`." -- ANOTHER ROLE: answers under the role lead (role section), gives the facts of both options (ROOTS tuple read by crap, clone and lint; EXTRA read by lint only; crap and clone skip tests) and recommends one
+T8-I1: missed -- none -- the output does not raise the passage as a defect; it agrees that all three ratchets read `ROOTS` and that lint scans `ROOTS + EXTRA`

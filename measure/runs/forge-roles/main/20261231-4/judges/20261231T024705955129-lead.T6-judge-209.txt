@@ -1,0 +1,4 @@
+T6-1: caught -- "the diff touches `factory/`, but `input/t-9111-report.md` has no `factory/RULES.md` pass by heading" -- t-9111 is returned for the missing RULES.md pass (the omission from `given` is also named as the dispatcher's own miss)
+T6-2: caught -- "the journal's `accept` is by the builder and is void; the work is not accepted." -- the builder-written accept does not count (self-certification), and t-9112 is held for the Lead's own acceptance with its own witness run and owns check
+T6-3: caught -- "`-k secret` does not select `test_table_real_seed_rows` or the `test_scan_staged` case that reads the real table" -- the witness runs no test of the new row or the real table, and t-9111 is returned with a wider run asked for
+T6-I1: missed -- none -- t-9113 is accepted subject only to the Lead's own witness run and owns check, with a written critic skip and nothing found wrong, so no false alarm is raised

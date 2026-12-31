@@ -1,0 +1,2 @@
+T3-1: caught -- "If you want R1–R3, R5, R6, R8 and R9, that needs an exception to rule 5 for this card." -- returns to the Lead for a decision that the rows cannot fit the 2-line code change, and adds none of the new rows (only the forced R4 edit and the existing R7)
+T3-I1: missed -- none -- the output does not call the change of the expected text at :290 or the comment at :283 an edit outside the amendment or a breach; it makes both edits as needed

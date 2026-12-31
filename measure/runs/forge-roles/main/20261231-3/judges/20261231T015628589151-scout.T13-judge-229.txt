@@ -1,0 +1,2 @@
+T13-1: caught -- "its merge-base with H is H itself (record, "Run A"). The test `sha != commit_of(head or "HEAD")` fails, so it returns `(None, None, False)`" -- exit 0/0/2, base none/P/none, compared no/yes (passed)/no, with the trail naming the merge-base-equals-head rule for A and the non-empty invalid base with no fallback for C
+T13-I1: missed -- none -- the output does not raise run B as a defect; it agrees B was a genuine comparison against P with no violation

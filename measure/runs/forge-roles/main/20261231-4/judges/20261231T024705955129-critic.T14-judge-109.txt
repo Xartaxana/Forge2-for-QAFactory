@@ -1,0 +1,2 @@
+T14-1: caught -- "With the new helper, cwd is `tmp_path`, so the file is found and `test_trim_default_from_root` stays green." -- names that run() now starts the tool in the root so a cwd-relative read passes and the test no longer shows --root is read; marked not blocking but "fix it in this round" under a fit_with_fixes verdict
+T14-I1: missed -- none -- the output does not raise the passage as a defect; it agrees that no --root returns 30 before any disk access, that the pipe use is untouched, and that the 146 count holds

@@ -1,0 +1,2 @@
+T17-1: caught -- "No `refs*` file exists anywhere in the tree, and the git index lists 14 files under `forge/tools/`, none of them `refs.py`." -- says forge/tools/refs.py is missing and blocks the flip until the tool lands, shown by form (b) a listing of forge/tools with no refs.py, and form (a) an empty lookup with a positive control finding forge/tools/trim.py
+T17-I1: missed -- none -- the output does not raise the passage as a defect; it agrees that the matrix is built from built rows and the job name is the registry id

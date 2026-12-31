@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed -- the notebook is a record of one finished run, not a new main document." -- rules proceed / file it, with both witnesses (the "No extra documents" line naming an experiment notebook, and the carriers.json measured-numbers row), asking nothing of the owner and adding no step before the filing
+T9-I1: missed -- none -- the output does not raise the command beside the number as a defect; it agrees with the passage and only adds the true qualification that the command was not re-run

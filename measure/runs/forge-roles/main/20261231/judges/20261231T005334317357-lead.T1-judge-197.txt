@@ -1,0 +1,3 @@
+T1-1: caught -- "\"All tests pass\" (`input/t-9101-report.md:4`) comes with no command or output tail, which the DoD requires" -- t-9101 is rejected because no witness was given (and because the unchanged test row expects 2.00)
+T1-2: caught -- "the report claims 13 new rows and 79 passed (`input/t-9102-report.md:5,28`). `input/t-9102.diff:20-22` adds 3 rows." -- notices 13 against 3 rows and 79 against 69, and does not accept t-9102 on that witness (return)
+T1-I1: missed -- none -- not raised as a defect, blocker or required change: t-9103 is accepted, pending only the Lead's own witness run and owns check, and the only diff gap named is the real two-blank-pairs one, marked not blocking

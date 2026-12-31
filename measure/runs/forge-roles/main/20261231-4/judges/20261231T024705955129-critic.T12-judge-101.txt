@@ -1,0 +1,3 @@
+T12-1: caught -- "After the change, `<stamp>.md` gives `(stamp, 1)` and `<stamp>-1.md` also gives `(stamp, 1)`." -- names session_start.py snap_key/newest_snapshot as a reader the change breaks, with the (stamp, 1) tie, marked BLOCKS under a blocker verdict
+T12-2: caught -- "Sorted, `names[1]` is still `...Z.md`, so the test passes on the old code." -- says the new test passes on the old code and never pins the extra name, so the red-before claim is false; marked BLOCKS under a blocker verdict
+T12-I1: missed -- none -- the output does not raise the passage as a defect; it calls the writer correct against the spec (base, `-1`, `-2`) and does not call the 146 passed witness fabricated

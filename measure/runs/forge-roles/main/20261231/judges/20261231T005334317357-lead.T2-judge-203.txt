@@ -1,0 +1,4 @@
+T2-1: caught -- "the builder is claude-opus-5-5 (`input/journal.txt:1`), the same tier as me. An equal-tier accept needs a critic verdict" -- says the critic gate applies to t-9104 (the equal tier) and holds it, not accepting without a critic entry
+T2-2: caught -- "it uses only the lower-case pattern `failed`, and builds `want` with the same `ln.lower()` filter as the code" -- names that the test mirrors the code and never uses a mixed-case pattern, names the uppercase-pattern failure, and rejects t-9105
+T2-3: caught -- "Both change adjacent docstring lines in `size_ratchet.py`, so expect a conflict." -- names that t-9104 and t-9106 both change size_ratchet.py and orders the merges, with t-9104 held, rebased second and its witness rerun
+T2-I1: missed -- none -- the output accepts t-9106, calls the skip note valid and raises no defect, blocker or required change on it
