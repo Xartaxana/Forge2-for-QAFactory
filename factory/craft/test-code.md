@@ -58,6 +58,7 @@ Ask these of your own result before you pass it on, whatever asked for the work;
 - Did the change take a test out of the run whole (deleted, skipped, commented out, no longer collected, left out by the command)? Name each with the test and row that took over its asserts, or the requirement that went and its trace, or the reason given.
 - In the change under test and at the product lines your checks guard, does product code single out a test's own value or learn that a test is watching? Name the place and what the green was proven for.
 - Is anything reported as run that did not run, and is what could not be automated said with its reason?
+- Does any test, helper, hook or shared part pause for a set time? Search your files for sleeps and pauses (the short step of a loop that looks for the thing itself is no such pause). Each stands only where something must stay or must not come, or for a need other than waiting (a limit on calls, say); before what must come, wait for that thing itself. Name each that stays with what it watches for, or with that need.
 
 A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
 
