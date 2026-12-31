@@ -9,3 +9,18 @@
 {"ts": "2026-12-31T18:38:31Z", "task": "t-11813HIC", "event": "session_model", "by": "budget", "note": "role:scout model:claude-haiku-5-5"}
 {"ts": "2026-12-31T18:38:32Z", "task": "t-11815HIC", "event": "session_model", "by": "budget", "note": "role:scout model:claude-haiku-5-5"}
 {"ts": "2026-12-31T18:39:44Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
+{"ts": "2026-12-31T18:42:24Z", "task": "t-11816HIC", "event": "prepare", "by": "dispatch", "note": "prepared: designer t-11816HIC", "issued": true, "role": "designer", "dod": "`sections 3, 4 and 9 whole in the draft; each sentence about the story rests on a named package file`", "work": "L-768HIC"}
+{"ts": "2026-12-31T18:42:25Z", "task": "t-11817HIC", "event": "prepare", "by": "dispatch", "note": "prepared: designer t-11817HIC", "issued": true, "role": "designer", "dod": "`sections 5, 6, 10 and 11 whole in the draft, and the pairs of small edits for the rest, each old text occurring once in forge/FACTORY.md`", "work": "L-768HIC"}
+{"ts": "2026-12-31T18:42:48Z", "task": "t-11816HIC", "event": "dispatch", "by": "hook", "note": "role:designer handle:a37812a7f2a4c5373"}
+{"ts": "2026-12-31T18:42:48Z", "task": "t-11817HIC", "event": "dispatch", "by": "hook", "note": "role:designer handle:a75afa9778983e0d8"}
+{"ts": "2026-12-31T18:42:51Z", "task": "t-11817HIC", "event": "session_model", "by": "budget", "note": "role:designer model:claude-opus-5-6"}
+{"ts": "2026-12-31T18:42:52Z", "task": "t-11816HIC", "event": "session_model", "by": "budget", "note": "role:designer model:claude-opus-5-6"}
+{"ts": "2026-12-31T18:46:32Z", "task": "t-11813HIC", "event": "return", "by": "lead", "note": "digest: forge/specs/recon/20261231-story-road-docs-sweep-scout-factory-md.md"}
+{"ts": "2026-12-31T18:46:32Z", "task": "t-11814HIC", "event": "return", "by": "lead", "note": "digest: forge/specs/recon/20261231-story-road-docs-sweep-scout-forge-texts.md"}
+{"ts": "2026-12-31T18:46:44Z", "task": "t-11813HIC", "event": "accept", "by": "lead", "note": "sections 1-16 covered; spot-check: section 14 item 4 and section 16 quotes read in the file; its open sorts ruled in the list"}
+{"ts": "2026-12-31T18:46:45Z", "task": "t-11814HIC", "event": "accept", "by": "lead", "note": "negative rows repeated by rg for stage/стади over README, rules, roles: only the forge's own words; quotes of P17, P23, P28 read; forks ruled in the list"}
+{"ts": "2026-12-31T18:47:32Z", "task": "t-11815HIC", "event": "return", "by": "lead", "note": "digest: forge/specs/recon/20261231-story-road-docs-sweep-scout-specs.md"}
+{"ts": "2026-12-31T18:48:06Z", "task": "t-11815HIC", "event": "accept", "by": "lead", "note": "five specs covered; A25 STATUS, A45 owns and the owning records read by hand; its forks ruled: each spec place goes to the open record that names the spec"}
+{"ts": "2026-12-31T18:50:43Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>...; a merge or cherry-pick with its conflicts resolved is concluded by git merge --continue or git cherry-pick --continue (git takes no path list there); caller: main"}
+{"ts": "2026-12-31T18:50:51Z", "task": "t-11816HIC", "event": "return", "by": "lead", "note": "draft: forge/specs/20261231-story-road-factory-md-a-draft.md"}
+{"ts": "2026-12-31T18:50:51Z", "task": "t-11817HIC", "event": "return", "by": "lead", "note": "draft: forge/specs/20261231-story-road-factory-md-b-draft.md"}
