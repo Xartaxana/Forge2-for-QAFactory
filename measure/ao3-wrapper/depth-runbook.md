@@ -11,6 +11,11 @@ onboarding is read against that of `ao3-onboard-1`. No amount or token count of 
 text the price of a run is a multiple of the pass's own; a stop somebody set, as this one, may stand.
 
 ## Before
+**The pass is over (31.12.2026).** `$base` is a2a5fc959a5a7f5cb58ff578ae3667f7dcb7a8df, the pass's folder `measure/runs/20261230-ao3-1`,
+`$main` is `ao3-story-1`, its store comes from `ao3-onboard-2`. The story crossed the price stop of one run (its `README.md`), so this one is
+likely to cross it too: the owner is told that before the story starts, and it starts at her word on it. The waiting limit of one hour cut
+`ao3-story-1` twice and the emulator hung once: its time and price hold that, and the two cards here have the limit of four hours.
+
 1. The pass is over and judged. Its `README.md` under `measure/runs/` names the commit and the digest of its package and its store.
    Still in place: `C:/QAFactory/ao3-runs/packages/final`, `onboard/knowledge.yaml`, `ao3-runs/ao3-story-1`, the emulator image.
 2. The two packages differ by pull request 207 alone. `$base` is the commit of the pass's package; it is merged into the branch, and
@@ -23,7 +28,7 @@ text the price of a run is a multiple of the pass's own; a stop somebody set, as
    Expected files, no other, 13: eight pages of `factory/craft` (`onboarding`, `check-selection`, the six type pages),
    `data/assignments.yaml`, `data/knowledge-keys.yaml`, `docs/knowledge.md`, `docs/story.md`,
    `tools/rows/testdata/briefs/golden.json`. Another file: the comparison does not hold; the branch is made again from
-   `$base`, or `main`'s arm is run again on the newer commit (a third paid run: the owner's word first, W-986EZU). Then `git diff --stat $base origin/claude/tender-brown-izhd57 -- measure/ao3-wrapper measure/tools/arm.py measure/seeded/arms.yaml`:
+   `$base`, or `main`'s arm is run again on the newer commit (a third paid run: the owner's word first, W-986EZU). Then `git diff --stat origin/main...origin/claude/tender-brown-izhd57 -- measure/ao3-wrapper measure/tools/arm.py measure/seeded/arms.yaml`:
    only `depth-runbook.md`, `card-story-depth.yaml`, `onboard/card-depth.yaml`, `outcomes.py`. Another file: the Architect is told.
 3. A worktree on the head of the branch; every command below runs from its root. `Once` of `runbook.md` with
    `$res = "measure/runs/<first day>-ao3-depth-1"`, then, before the proxy lines:
@@ -35,12 +40,12 @@ text the price of a run is a multiple of the pass's own; a stop somebody set, as
    `free+factory`, run `check-onboard-depth`: exit 0, the prompt begins `/qa-factory`; then the folder `$r/check-onboard-depth` is
    removed.
 
-   The pass's own files are in the checkout it ran from, not in this worktree. In every window after "Once":
+   The pass's own files are in this worktree since pull request 465. In every window after "Once":
 
-       $root = 'C:/QAFactory/forge2-repo'; $pass = "$root/measure/runs/<the pass's folder>"; $main = 'ao3-story-1'   # 'ao3-story-2' if the first was void
+       $root = '.'; $pass = "$root/measure/runs/20261230-ao3-1"; $main = 'ao3-story-1'
 
    Once, before the onboarding: `Copy-Item "$pass/questions.md" $res -Force; Copy-Item "$pass/answers", "$pass/tests-$main" $res -Recurse -Force`.
-   The replies of the first onboarding are `$root/$m/onboard/answers/reply-<n>.md`. New lines and replies are added after the copied ones.
+   The replies of the two onboardings of the pass are `$root/$m/onboard/answers/reply-<n>.md`; the store came from the second. New lines and replies are added after the copied ones.
    Wherever this file says `ao3-story-1`, read `$main`.
 
 ## The onboarding
@@ -75,11 +80,14 @@ a, b = (json.load(open(p, encoding="utf-8")) for p in sys.argv[1:])
 x, y = a["fingerprint"], b["fingerprint"]
 print("cells", sorted(k for k in {*x, *y} if x.get(k) != y.get(k)))
 print("other", [k for k in ("harness_exe_version", "harness", "mcp_config", "factory_mode") if a.get(k) != b.get(k)])
+e, f = a["card_env"], b["card_env"]
+print("env", sorted(k for k in {*e, *f} if e.get(k) != f.get(k)))
 '@
 $same | python -B - "$r/$main/free+factory/prepare.json" "$d/prepare.json"
 ```
 
-   Expected: `cells ['knowledge', 'package']` and `other []`. Anything else: no launch, the Architect is told. Another
+   Expected: `cells ['env', 'knowledge', 'package']`, `other []` and `env ['CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS']` (the waiting limit,
+   raised after `ao3-story-1` was prepared). Anything else: no launch, the Architect is told. Another
    `harness_exe_version`: the pass's version of Claude Code is put back and the story prepared again.
    A void run is repeated as `ao3-story-depth-2`, at the owner's word.
 
