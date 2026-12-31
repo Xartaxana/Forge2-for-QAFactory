@@ -175,7 +175,7 @@ def test_second_reject_needs_a_mark(tmp_path, capsys, prior, cause, note, code):
     assert (got, (f.parent / "s1.jsonl").exists()) == (code, code == 0), out
     both = ("converging", "last round", "acceptance border", "test rows", "Lead's tier")  # open to the second reject only
     assert code == 0 or all(m in out for m in ("begin the note with", "escalating:", "tier up"))
-    owed = 'owed: python -B forge/tools/journal.py --session s1 --event escalated --task t-1 --note "<role>: <reason>"'  # expected from: spec 20261230 F14
+    owed = 'owed: python -B forge/tools/journal.py --session s1 --event escalated --task t-1 --by <lead or architect> --note "<role>: <reason>"'  # expected from: spec 20261230 F14
     escalates = note.lstrip().lower().startswith("escalating:")
     assert (out.count(owed), out.rstrip().endswith(owed)) == (int(escalates), escalates), out
     assert code == 0 or [m in out for m in both] == [len(prior) < 2 or prior[1] == TOOL] * len(both)
