@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="2" failures="2" errors="0" skipped="0" time="5.727" timestamp="2026-12-31T06:24:15" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.RatingFlowTest" tests="2" failures="2" errors="0" skipped="0" time="4.044" timestamp="2026-12-31T06:24:15" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="removingRating_withNothingElse_deletesTheRow" classname="com.example.ao3_wrapper.RatingFlowTest" time="2.232">
+      <failure>java.lang.AssertionError: row after removal expected:&lt;null&gt; but was:&lt;WorkRating(ao3Id=1001, title=Test Work, author=Author, url=https://archiveofourown.org/works/1001, rating=null, timestamp=1000, fandoms=null, wordCount=null, comment=null, downloadPath=null, tags=null, readProgressUrl=null, readProgressPercent=null, readProgressChapter=null, readProgressChapterTotal=null, readProgressAt=null, sendRequestedAt=null, sendHandledAt=null)&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingFlowTest.then$lambda$1(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest$$ExternalSyntheticLambda0.call(D8$$SyntheticClass:0)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at com.example.ao3_wrapper.RatingFlowTest.then(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest.removingRating_withNothingElse_deletesTheRow(RatingFlowTest.kt:393)
+</failure>
+    </testcase>
+    <testcase name="removingRating_keepsNoteAndTags" classname="com.example.ao3_wrapper.RatingFlowTest" time="1.812">
+      <failure>java.lang.AssertionError: tags after removal expected:&lt;[Angst]&gt; but was:&lt;null&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingFlowTest.then$lambda$1(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest$$ExternalSyntheticLambda0.call(D8$$SyntheticClass:0)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at com.example.ao3_wrapper.RatingFlowTest.then(RatingFlowTest.kt:90)
+at com.example.ao3_wrapper.RatingFlowTest.removingRating_keepsNoteAndTags(RatingFlowTest.kt:384)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
