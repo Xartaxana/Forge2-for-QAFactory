@@ -1,0 +1,31 @@
+--- a/app/src/main/java/com/example/ao3_wrapper/ui/components/RatingOverlay.kt
++++ b/app/src/main/java/com/example/ao3_wrapper/ui/components/RatingOverlay.kt
+@@ -117,7 +117,7 @@
+         }
+ 
+         fun removeTag(tag: String) {
+-            val newTags = tags - tag
++            val newTags = tags
+             tags = newTags
+             onTagsChange(newTags.ifEmpty { null })
+             fireTap(selectedRating, comment, newTags)
+@@ -237,7 +237,7 @@
+                     }
+                     TextButton(
+                         onClick = {
+-                            val saveComment = comment.ifBlank { null }
++                            val saveComment = initialComment
+                             if (onSaveNote != null) onSaveNote(selectedRating, saveComment, tags.ifEmpty { null })
+                             else onRatingTap(selectedRating, saveComment, tags.ifEmpty { null })
+                             showComment = false
+--- a/app/src/main/java/com/example/ao3_wrapper/ui/browser/BrowserViewModel.kt
++++ b/app/src/main/java/com/example/ao3_wrapper/ui/browser/BrowserViewModel.kt
+@@ -1336,7 +1336,7 @@
+                             repo.upsertWorkRating(
+                                 existing.backfillMetadata(work).copy(
+                                     rating = null,
+-                                    comment = savedComment,
++                                    comment = savedComment, sendRequestedAt = null,
+                                     tags = savedTags ?: existing.tags,
+                                     timestamp = System.currentTimeMillis(),
+                                 )

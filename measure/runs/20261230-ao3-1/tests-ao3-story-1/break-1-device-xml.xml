@@ -1,0 +1,144 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="11" failures="8" errors="0" skipped="0" time="250.96" timestamp="2026-12-31T06:00:58" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.HideAndDimBridgeTest" tests="1" failures="1" errors="0" skipped="0" time="10.161" timestamp="2026-12-31T06:00:58" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="hiddenRatingHidesOrDims" classname="com.example.ao3_wrapper.HideAndDimBridgeTest" time="10.161">
+      <failure>java.lang.IllegalStateException: rating not stored
+at com.example.ao3_wrapper.HideAndDimBridgeTest.rate(HideAndDimBridgeTest.kt:30)
+at com.example.ao3_wrapper.HideAndDimBridgeTest.hiddenRatingHidesOrDims(HideAndDimBridgeTest.kt:44)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.KudosOnlyOnTransitionTest" tests="1" failures="1" errors="0" skipped="0" time="132.064" timestamp="2026-12-31T06:00:58" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="clickOnlyOnBecomingFavoriteOrKudosed" classname="com.example.ao3_wrapper.KudosOnlyOnTransitionTest" time="132.064">
+      <failure>java.lang.IllegalStateException: control: the automatic mark did not happen
+at com.example.ao3_wrapper.KudosOnlyOnTransitionTest.clickOnlyOnBecomingFavoriteOrKudosed(KudosOnlyOnTransitionTest.kt:65)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.ListingRatingWritesRowTest" tests="1" failures="1" errors="0" skipped="0" time="25.157" timestamp="2026-12-31T06:00:58" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="tapStoresOneRatingWithCardData" classname="com.example.ao3_wrapper.ListingRatingWritesRowTest" time="25.157">
+      <failure>java.lang.AssertionError:
+Then 2 and 6: SAVE is stored while the sheet is open, got null
+Then 2 and 6: LIKE is stored while the sheet is open, got null
+Then 2 and 6: READ is stored while the sheet is open, got null
+Then 2 and 6: PENDING is stored while the sheet is open, got null
+Then 2 and 6: DISLIKE is stored while the sheet is open, got null
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.ListingRatingWritesRowTest.tapStoresOneRatingWithCardData(ListingRatingWritesRowTest.kt:28)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.PersonalTagsTest" tests="3" failures="2" errors="0" skipped="0" time="13.043" timestamp="2026-12-31T06:00:58" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="tagsSurviveDeselectRerateAndAdd" classname="com.example.ao3_wrapper.PersonalTagsTest" time="8.896">
+      <failure>java.lang.AssertionError: Failed to perform text input.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (SetText is defined)
+
+at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+at androidx.compose.ui.test.TextActionsKt.getNodeAndFocus(TextActions.kt:124)
+at androidx.compose.ui.test.TextActionsKt.getNodeAndFocus$default(TextActions.kt:119)
+at androidx.compose.ui.test.TextActionsKt.performTextReplacement(TextActions.kt:82)
+at androidx.compose.ui.test.TextActionsKt.performTextClearance(TextActions.kt:29)
+at com.example.ao3_wrapper.QaUiKt.type(QaUi.kt:41)
+at com.example.ao3_wrapper.PersonalTagsTest.add(PersonalTagsTest.kt:24)
+at com.example.ao3_wrapper.PersonalTagsTest.tagsSurviveDeselectRerateAndAdd(PersonalTagsTest.kt:84)
+</failure>
+    </testcase>
+    <testcase name="unratedWorkShowsItsSavedTags" classname="com.example.ao3_wrapper.PersonalTagsTest" time="1.833" />
+    <testcase name="addDuplicateBlankAndRemoveOne" classname="com.example.ao3_wrapper.PersonalTagsTest" time="2.314">
+      <failure>java.lang.AssertionError: Failed to inject touch input.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains 'Fluff' (ignoreCase: false))
+
+at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+at androidx.compose.ui.test.ActionsKt.performTouchInput(Actions.kt:402)
+at androidx.compose.ui.test.AndroidActions.performClickImpl(Actions.android.kt:23)
+at androidx.compose.ui.test.ActionsKt.performClick(Actions.kt:60)
+at com.example.ao3_wrapper.QaUiKt.tapText(QaUi.kt:31)
+at com.example.ao3_wrapper.PersonalTagsTest.addDuplicateBlankAndRemoveOne(PersonalTagsTest.kt:39)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingMenuOffersFiveRatingsTest" tests="1" failures="0" errors="0" skipped="0" time="3.292" timestamp="2026-12-31T06:00:58" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="fiveRatingsEachSendingItsOwnValue" classname="com.example.ao3_wrapper.RatingMenuOffersFiveRatingsTest" time="3.292" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.NoteSavedAndErasedTest" tests="1" failures="1" errors="0" skipped="0" time="21.782" timestamp="2026-12-31T06:00:58" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="saveKeepAndEraseANote" classname="com.example.ao3_wrapper.NoteSavedAndErasedTest" time="21.782">
+      <failure>java.lang.AssertionError:
+Then 4: the rating is changed
+Then 5: rated, all characters deleted and saved, note is gone, got old two
+Then 5: rating kept: expected &lt;LIKE&gt;, got &lt;null&gt;
+Then 5: rating kept after Clear note: expected &lt;LIKE&gt;, got &lt;null&gt;
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.NoteSavedAndErasedTest.saveKeepAndEraseANote(NoteTests.kt:74)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.AutoReadMarkTest" tests="1" failures="1" errors="0" skipped="0" time="18.559" timestamp="2026-12-31T06:00:58" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="lastChapterIsMarkedAndKeepsNoteAndTags" classname="com.example.ao3_wrapper.AutoReadMarkTest" time="18.559">
+      <failure>java.lang.AssertionError:
+Then 1: single-chapter work is Read at the end, got null
+Then 1: last chapter is Read at the end, got null
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.AutoReadMarkTest.lastChapterIsMarkedAndKeepsNoteAndTags(AutoReadTest.kt:48)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.AutoReadNeverReplacesRatingTest" tests="1" failures="1" errors="0" skipped="0" time="21.166" timestamp="2026-12-31T06:00:58" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="anExistingRatingStays" classname="com.example.ao3_wrapper.AutoReadNeverReplacesRatingTest" time="21.166">
+      <failure>java.lang.IllegalStateException: control: the automatic mark did not happen
+at com.example.ao3_wrapper.AutoReadNeverReplacesRatingTest.anExistingRatingStays(AutoReadTest.kt:98)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.PersonalTagsOnListingTest" tests="1" failures="0" errors="0" skipped="0" time="3.519" timestamp="2026-12-31T06:00:58" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="highlightAndTagButton" classname="com.example.ao3_wrapper.PersonalTagsOnListingTest" time="3.519" />
+  </testsuite>
+</testsuites>

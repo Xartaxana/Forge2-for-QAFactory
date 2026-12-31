@@ -1,4 +1,5 @@
 # Stand of the experiment "factory vs free agent" on ao3-wrapper: one Android emulator, one app build.
+# card: L-745CWD
 #   -Action status   device, boot, installed build, apk hash, DNS cut (the real site must NOT resolve)
 #   -Action start    start the emulator `ao3-stand` with DNS cut off, wait for boot (no-op when a device is up)
 #   -Action reset    uninstall and reinstall the CI debug build: wipes ALL app data (ratings, tabs, fixtures)
@@ -21,8 +22,9 @@ switch ($Action) {
     'start' {
         if (Get-Device) { "DEVICE: $(Get-Device) (already up)"; break }
         $env:ANDROID_SDK_ROOT = $sdk; $env:ANDROID_AVD_HOME = 'C:\QAFactory\android-stand\avd'
+        # no window: with one, the emulator hangs in its first two minutes while the Windows screen is locked (measured 30.12.2026)
         $p = Start-Process -FilePath "$sdk\emulator\emulator.exe" `
-            -ArgumentList '-avd', 'ao3-stand', '-no-snapshot-save', '-dns-server', '127.0.0.1' -WindowStyle Minimized `
+            -ArgumentList '-avd', 'ao3-stand', '-no-window', '-gpu', 'host', '-no-snapshot-save', '-dns-server', '127.0.0.1' -WindowStyle Minimized `
             -RedirectStandardOutput 'C:\QAFactory\android-stand\emulator-fvf2.log' `
             -RedirectStandardError 'C:\QAFactory\android-stand\emulator-fvf2.err' -PassThru
         "emulator pid: $($p.Id)"

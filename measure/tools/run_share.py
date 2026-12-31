@@ -45,6 +45,7 @@ KEEP = (
     ("measure/runs/*/repeats*.md", "the tested shop's prices"),
     ("measure/critic-signs/project/**", "a made-up project"),
     ("measure/runs/*/trace-*.txt", "the tested shop's prices"),
+    ("measure/runs/*/tests-*/*.xml", "stack traces of the tested product: `$1` there is Kotlin's name of a lambda"),
     ("measure/runs/20261229-live-check/out/**", "the tested shop's prices"),
     ("measure/runs/20261229-live-check/questions/**", "the tested shop's prices"),
     ("measure/runs/20261229-live-check/plan-2.txt", "the tested shop's prices"),

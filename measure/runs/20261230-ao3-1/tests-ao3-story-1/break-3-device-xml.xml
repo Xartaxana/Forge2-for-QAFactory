@@ -1,0 +1,77 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="11" failures="0" errors="0" skipped="0" time="211.464" timestamp="2026-12-31T06:17:28" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.HideAndDimBridgeTest" tests="1" failures="0" errors="0" skipped="0" time="16.415" timestamp="2026-12-31T06:17:28" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="hiddenRatingHidesOrDims" classname="com.example.ao3_wrapper.HideAndDimBridgeTest" time="16.415" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.KudosOnlyOnTransitionTest" tests="1" failures="0" errors="0" skipped="0" time="132.126" timestamp="2026-12-31T06:17:28" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="clickOnlyOnBecomingFavoriteOrKudosed" classname="com.example.ao3_wrapper.KudosOnlyOnTransitionTest" time="132.126" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.ListingRatingWritesRowTest" tests="1" failures="0" errors="0" skipped="0" time="0.48" timestamp="2026-12-31T06:17:28" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="tapStoresOneRatingWithCardData" classname="com.example.ao3_wrapper.ListingRatingWritesRowTest" time="0.48" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.PersonalTagsTest" tests="3" failures="0" errors="0" skipped="0" time="16.476" timestamp="2026-12-31T06:17:28" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="tagsSurviveDeselectRerateAndAdd" classname="com.example.ao3_wrapper.PersonalTagsTest" time="5.915" />
+    <testcase name="unratedWorkShowsItsSavedTags" classname="com.example.ao3_wrapper.PersonalTagsTest" time="2.186" />
+    <testcase name="addDuplicateBlankAndRemoveOne" classname="com.example.ao3_wrapper.PersonalTagsTest" time="8.375" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingMenuOffersFiveRatingsTest" tests="1" failures="0" errors="0" skipped="0" time="3.414" timestamp="2026-12-31T06:17:28" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="fiveRatingsEachSendingItsOwnValue" classname="com.example.ao3_wrapper.RatingMenuOffersFiveRatingsTest" time="3.414" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.NoteSavedAndErasedTest" tests="1" failures="0" errors="0" skipped="0" time="6.911" timestamp="2026-12-31T06:17:28" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="saveKeepAndEraseANote" classname="com.example.ao3_wrapper.NoteSavedAndErasedTest" time="6.911" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.AutoReadMarkTest" tests="1" failures="0" errors="0" skipped="0" time="8.548" timestamp="2026-12-31T06:17:28" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="lastChapterIsMarkedAndKeepsNoteAndTags" classname="com.example.ao3_wrapper.AutoReadMarkTest" time="8.548" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.AutoReadNeverReplacesRatingTest" tests="1" failures="0" errors="0" skipped="0" time="21.283" timestamp="2026-12-31T06:17:28" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="anExistingRatingStays" classname="com.example.ao3_wrapper.AutoReadNeverReplacesRatingTest" time="21.283" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.PersonalTagsOnListingTest" tests="1" failures="0" errors="0" skipped="0" time="3.606" timestamp="2026-12-31T06:17:28" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="highlightAndTagButton" classname="com.example.ao3_wrapper.PersonalTagsOnListingTest" time="3.606" />
+  </testsuite>
+</testsuites>

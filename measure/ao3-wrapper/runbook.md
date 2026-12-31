@@ -13,7 +13,7 @@ processor). `measure/ao3-wrapper/answers/` does not change until the last run en
 
 ## Once: one PowerShell window for everything
     Get-ChildItem env: | Where-Object Name -match '^(CLAUDE|ANTHROPIC|FACTORY)' | ForEach-Object { Remove-Item "env:$($_.Name)" -ErrorAction SilentlyContinue }
-    $env:ANTHROPIC_MODEL = 'claude-sonnet-5-6'; $env:DISABLE_AUTOUPDATER = '1'; $env:CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS = '3600000'
+    $env:ANTHROPIC_MODEL = 'claude-sonnet-5-6'; $env:DISABLE_AUTOUPDATER = '1'; $env:CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS = '14400000'    # one hour cut a story twice; in a run the card's `env` wins over this window
     $env:PATH = "C:\QAFactory\tools\go\bin;$env:PATH"; claude auth status    # loggedIn must be true
     $m = "measure/ao3-wrapper"; $s = "$m/stand/stand.ps1"; $r = "C:/QAFactory/ao3-runs"
     $res = "measure/runs/<the pass's first day, typed: a shell opened after midnight must not make a second folder>-ao3-1"; New-Item -ItemType Directory -Force "$res/answers" | Out-Null

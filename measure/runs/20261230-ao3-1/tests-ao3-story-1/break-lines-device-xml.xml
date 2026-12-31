@@ -1,0 +1,62 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="5" failures="5" errors="0" skipped="0" time="44.23" timestamp="2026-12-31T06:34:41" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.PersonalTagsOnListingTest" tests="1" failures="1" errors="0" skipped="0" time="5.856" timestamp="2026-12-31T06:34:41" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="highlightAndTagButton" classname="com.example.ao3_wrapper.PersonalTagsOnListingTest" time="5.856">
+      <failure>java.lang.AssertionError:
+Then 2: the card tag equal to a personal tag is highlighted
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.PersonalTagsOnListingTest.highlightAndTagButton(PersonalTagsTest.kt:141)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.PersonalTagsTest" tests="3" failures="3" errors="0" skipped="0" time="33.074" timestamp="2026-12-31T06:34:41" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="tagsSurviveDeselectRerateAndAdd" classname="com.example.ao3_wrapper.PersonalTagsTest" time="12.158">
+      <failure>java.lang.AssertionError:
+Then 5: all earlier tags are still stored: expected &lt;[first, second, third]&gt;, got &lt;[second, third]&gt;
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.PersonalTagsTest.tagsSurviveDeselectRerateAndAdd(PersonalTagsTest.kt:86)
+</failure>
+    </testcase>
+    <testcase name="unratedWorkShowsItsSavedTags" classname="com.example.ao3_wrapper.PersonalTagsTest" time="2.316">
+      <failure>java.lang.AssertionError:
+Then 8: an unrated work with two tags shows 'Saved tags (2)'
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.PersonalTagsTest.unratedWorkShowsItsSavedTags(PersonalTagsTest.kt:112)
+</failure>
+    </testcase>
+    <testcase name="addDuplicateBlankAndRemoveOne" classname="com.example.ao3_wrapper.PersonalTagsTest" time="18.6">
+      <failure>java.lang.AssertionError:
+Then 1: a tag added after reopening adds to the saved ones: expected &lt;[Fluff, mine, third]&gt;, got &lt;[mine, third]&gt;
+Then 7: duplicate and spaces-only add nothing: expected &lt;[Fluff, mine, third]&gt;, got &lt;[mine, third]&gt;
+Then 6: removing one tag leaves exactly the others: expected &lt;[mine, third]&gt;, got &lt;[third, Fluff]&gt;
+at com.example.ao3_wrapper.Checks.verify(QaHarness.kt:93)
+at com.example.ao3_wrapper.PersonalTagsTest.addDuplicateBlankAndRemoveOne(PersonalTagsTest.kt:53)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingMenuOffersFiveRatingsTest" tests="1" failures="1" errors="0" skipped="0" time="3.209" timestamp="2026-12-31T06:34:41" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="fiveRatingsEachSendingItsOwnValue" classname="com.example.ao3_wrapper.RatingMenuOffersFiveRatingsTest" time="3.209">
+      <failure>java.lang.AssertionError: Then 1: each label sends its rating expected:&lt;[SAVE, LIKE, READ, PENDING, DISLIKE]&gt; but was:&lt;[SAVE, LIKE, READ, null, DISLIKE]&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingMenuOffersFiveRatingsTest.fiveRatingsEachSendingItsOwnValue(RatingMenuOffersFiveRatingsTest.kt:33)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
