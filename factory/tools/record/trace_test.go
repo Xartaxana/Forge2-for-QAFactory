@@ -190,6 +190,7 @@ func TestChain(t *testing.T) {
 		row("cases", f{"checks": "CHK-2", "path": "full.log", "name": "3"}), row("cases", f{"checks": "CHK-4", "why": "no steps"}),
 		row("links", f{"expected": "CHK-2.1", "test": "TST-1", "assert": "x == 2"}), row("links", f{"expected": "CHK-4.1", "why": "no hook"}))
 	want := `7 requirements: 1 hold (1 of them on an assumption), 1 broken, 1 blocked, 3 not proven, 1 not checked; 2 are assumptions
+- no case: no steps
 - a total | from: T-1 | broken, 1 of 2 expected results hold
   - sum | failed, total is wrong | case: full.log, 3 | evidence: t, x == 2
   - kept | passed | case: full.log, 3 | evidence: full.log
@@ -199,7 +200,7 @@ func TestChain(t *testing.T) {
   - kept | passed | case: full.log, 3 | evidence: full.log
 - skipped | from: T-1 | not checked, 0 of 0 expected results hold: no way in
 - stopped | from: T-1 | blocked, 0 of 1 expected results hold
-  - behind | blocked, total is wrong | case: no steps | evidence: no hook; full.log
+  - behind | blocked, total is wrong | case: none | evidence: no hook; full.log
   - not checked: no time
 - stand | from: T-1 | not proven, 0 of 1 expected results hold: red of cause environment: disk full
   - up | failed, red of cause environment: disk full | case: - | evidence: full.log
@@ -222,7 +223,7 @@ func TestChain(t *testing.T) {
 	if got := d.Trace()[0]; !strings.HasPrefix(got, "REQ-1,REQ-2 CHK-2.1 ") {
 		t.Fatal(got)
 	}
-	if got := d.Chain()[1]; got != "- a total | from: T-1 | broken, 2 of 3 expected results hold" {
+	if got := d.Chain()[2]; got != "- a total | from: T-1 | broken, 2 of 3 expected results hold" {
 		t.Fatal(got)
 	}
 	if _, _, err := Stale(s, "r-1", tester, []string{"BUG-1", "RED-2", "RES-8"}, "gone"); err != nil {
@@ -277,6 +278,34 @@ func TestChain(t *testing.T) {
 		}
 		if got = strings.Join(loaded(t, s).Chain(), "\n"); !strings.HasSuffix(got, "| evidence: "+c.want) {
 			t.Fatal(got)
+		}
+	}
+}
+
+// expected from: the spec of the story's four places (31.12.2026), 1a and E1 to E3: a reason why there is no case is said
+// once, and a line carries the number of its own reason.
+func TestChainNoCase(t *testing.T) {
+	why := func(check, text string) Draft { return row("cases", f{"checks": check, "why": text}) }
+	file := row("cases", f{"checks": "CHK-1", "path": "full.log", "name": "3", "why": "no steps"})
+	for _, c := range []struct {
+		cases             []Draft
+		head, first, kept string
+	}{
+		{[]Draft{file}, "", "full.log, 3", "-"},
+		{[]Draft{why("CHK-3", "prints no line"), why("CHK-2", "a form\n  keeps\n\nnone"), why("CHK-1", "no steps"), why("CHK-2", "no  steps"), file},
+			"- no case, reason 1: a form keeps none\n- no case, reason 2: no steps\n", "none, reason 2; full.log, 3", "none, reason 1; none, reason 2"},
+	} {
+		s := story(t)
+		must(t, s, plan, row("checks", f{"requirements": "REQ-1", "what": "w", "then": "kept", "level": "wide", "mode": "manual", "mode_why": "."}),
+			row("checks", f{"requirements": "REQ-1", "not_checked": "no way in"}))
+		must(t, s, tester, c.cases...)
+		want := "1 requirements: 0 hold (0 of them on an assumption), 0 broken, 0 blocked, 1 not proven, 0 not checked; 0 are assumptions\n" + c.head +
+			"- a total | from: T-1 | not proven, 0 of 3 expected results hold: no result; no way in"
+		for _, line := range [][2]string{{"sum", c.first}, {"count", c.first}, {"kept", c.kept}} {
+			want += "\n  - " + line[0] + " | no result | case: " + line[1] + " | evidence: none"
+		}
+		if got := strings.Join(loaded(t, s).Chain(), "\n"); got != want {
+			t.Fatalf("got\n%s\nwant\n%s", got, want)
 		}
 	}
 }
