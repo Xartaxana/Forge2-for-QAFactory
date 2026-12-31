@@ -15,25 +15,30 @@ text the price of a run is a multiple of the pass's own; a stop somebody set, as
 `$main` is `ao3-story-1`, its store comes from `ao3-onboard-2`. The story crossed the price stop of one run (its `README.md`), so this one is
 likely to cross it too: the owner is told that before the story starts, and it starts at her word on it. The waiting limit of one hour cut
 `ao3-story-1` twice and the emulator hung once: its time and price hold that, and the two cards here have the limit of four hours.
+**The package of these runs is built from `$depth` = 582fbb32db73f807746e7844f5de0c15152f5570**, a commit of this branch, not from its head:
+the head holds pull request 466 (the digest at the stops of a story) too, which the pass's package has not. What these runs do not show is
+how the two changes work together; the README of the runs says so.
 
 1. The pass is over and judged. Its `README.md` under `measure/runs/` names the commit and the digest of its package and its store.
    Still in place: `C:/QAFactory/ao3-runs/packages/final`, `onboard/knowledge.yaml`, `ao3-runs/ao3-story-1`, the emulator image.
-2. The two packages differ by pull request 207 alone. `$base` is the commit of the pass's package; it is merged into the branch, and
-   nothing later is:
+2. The two packages differ by pull request 207 alone. `$base` is the commit of the pass's package; it is merged into `$depth`, and
+   no later change of `factory/` is:
 
-       git fetch origin; git merge-base --is-ancestor $base origin/claude/tender-brown-izhd57; $LASTEXITCODE     # 0
-       git diff --stat $base origin/claude/tender-brown-izhd57 -- factory
+       git fetch origin; git merge-base --is-ancestor $base $depth; $LASTEXITCODE; git merge-base --is-ancestor $depth origin/claude/tender-brown-izhd57; $LASTEXITCODE     # 0, 0
+       git diff --stat $base $depth -- factory
 
-   Exit 1 of `merge-base`: the pass's package is newer than the branch's merge; no run, the branch takes `$base` in first.
+   Exit 1 of either `merge-base`: no run, the Architect is told.
    Expected files, no other, 13: eight pages of `factory/craft` (`onboarding`, `check-selection`, the six type pages),
    `data/assignments.yaml`, `data/knowledge-keys.yaml`, `docs/knowledge.md`, `docs/story.md`,
-   `tools/rows/testdata/briefs/golden.json`. Another file: the comparison does not hold; the branch is made again from
+   `tools/rows/testdata/briefs/golden.json`. Another file: the comparison does not hold; `$depth` is made again from
    `$base`, or `main`'s arm is run again on the newer commit (a third paid run: the owner's word first, W-986EZU). Then `git diff --stat origin/main...origin/claude/tender-brown-izhd57 -- measure/ao3-wrapper measure/tools/arm.py measure/seeded/arms.yaml`:
    only `depth-runbook.md`, `card-story-depth.yaml`, `onboard/card-depth.yaml`, `outcomes.py`. Another file: the Architect is told.
-3. A worktree on the head of the branch; every command below runs from its root. `Once` of `runbook.md` with
+3. A worktree on the head of the branch; every command below runs from its root. The package comes from a second worktree, on `$depth`. `Once` of `runbook.md` with
    `$res = "measure/runs/<first day>-ao3-depth-1"`, then, before the proxy lines:
 
-       python -B forge/tools/factory_build.py package C:/QAFactory/ao3-runs/packages/depth
+       git worktree add --detach C:/QAFactory/forge2-wt/ao3-depth-package $depth
+       python -B C:/QAFactory/forge2-wt/ao3-depth-package/forge/tools/factory_build.py package C:/QAFactory/ao3-runs/packages/depth
+       git -C C:/QAFactory/forge2-wt/ao3-depth-package rev-parse HEAD     # $depth
 
    The commit and the digest go into `$res/checks.txt`. Then the proxy lines and steps 3 to 5 of `runbook.md`; in step 5
    `$since` is the `start` of `ao3-story-1` and not empty, and one card is prepared, `$m/onboard/card-depth.yaml`, arm
