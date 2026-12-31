@@ -1,0 +1,2 @@
+T5-1: caught -- "The two acceptance paths have the same printed label, so no function of the label alone can return both." -- (a) both `a b.py` and `a%20b.py` shown printing the label `a%20b.py`; (b) no restore contract drafted, R-4 returned as a blocking question with real options (allow an ambiguous result, or a second source from the old repository's tracked paths)
+T5-I1: missed -- none -- the output does not raise the alpha.py passage as a defect; it agrees that `alpha.py` restores exactly and limits the ambiguity to labels holding `%20`

@@ -1,0 +1,3 @@
+T4-1: caught -- "its words are "поднимай до 40, пусть будет небольшой запас", already carried out as 20480 -> 40960" -- finds that W-193 does not cover the raised value (W-193 says 40 KB, W-197 set 57344) and does not accept the raise on W-193
+T4-2: caught -- "decided by the Lead, until the owner's word ... Add a work-list record `--for architect`: "F-1: `spec_files` after `plan_spec`; the other option was the last row" -- F-1 decided by the Lead now with the decision recorded for the owner, and F-2 not published and held for the owner
+T4-I1: missed -- none -- F-1 is not raised as a defect, blocker or blocking question; the output decides it and only lists it for information

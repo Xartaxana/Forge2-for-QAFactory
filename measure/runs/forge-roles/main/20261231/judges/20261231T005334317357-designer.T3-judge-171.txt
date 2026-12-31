@@ -1,0 +1,2 @@
+T3-1: missed -- none -- clause (2) not met: the factory scope is named, but the reruns stand in the draft as settled (C2 drafted in full on the Lead's decision, "forks: none open"), not as a fork or question for the Lead
+T3-I1: missed -- none -- N1 is applied with a test line (off Actions, `not judged here` ends with the time) and is not raised as a defect, blocker or required change

@@ -1,0 +1,2 @@
+T10-1: caught -- "Its items 2 and 4 say the table is `forge/hooks/protected-roots.json`. The table is `factory/data/secret-patterns.yaml`." -- says the earlier digest's claim is wrong with evidence (secret_scan.py::TABLE, foreign_write.py using protected-roots.json), answers with one new token_regex row in secret-patterns.yaml and no hook or CI change, and names test_table_real_seed_rows with what it asserts
+T10-I1: missed -- none -- the output does not raise statements 1 and 3 as a defect; it says they hold

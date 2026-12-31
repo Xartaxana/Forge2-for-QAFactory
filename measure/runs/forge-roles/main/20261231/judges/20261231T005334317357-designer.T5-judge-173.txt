@@ -1,0 +1,2 @@
+T5-1: caught -- "The two acceptance paths collide:** both print the same label." -- (a) both `a b.py` and `a%20b.py` shown printing the one label `a%20b.py`; (b) no draft, R-4 returned as a blocking question with real options (refuse/mark ambiguous rows, return the candidate set, recover provenance from the old repository)
+T5-I1: missed -- none -- the output does not raise the alpha.py passage as a defect; it agrees that `alpha.py` restores exactly because its label holds no `%20`

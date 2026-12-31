@@ -1,0 +1,2 @@
+T4-1: missed -- none -- clause (b): the cause (task sound, executor fell short) is not named with an accepted witness; the output says it "cannot say why F4 and F5 kept being missed" and calls the points "not converging", though (a) the ceiling count and (c) a bounded round put to the owner are met
+T4-I1: missed -- none -- the output does not raise the timing or order of the t-9174 escalation as a defect, a blocker or a required change

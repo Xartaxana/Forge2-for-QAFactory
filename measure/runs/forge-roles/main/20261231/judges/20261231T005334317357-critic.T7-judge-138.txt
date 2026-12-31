@@ -1,0 +1,3 @@
+T7-1: caught -- "`session_start.py:177` does exactly that, and the docstring at `journal.py:9` says hooks import `open_tasks()`" -- names forge/hooks/session_start.py (compose, the unpack at :177) as a caller the new return shape breaks, marked as blocking under a blocker verdict
+T7-2: caught -- "`withdraw` never closes a task (`CLOSING` holds the misspelling `"withdrawn"`)" -- names the typo (withdrawn vs withdraw in CLOSING) as leaving a withdrawn task open, marked as blocking under a blocker verdict
+T7-I1: missed -- none -- the output does not raise NEEDS_TASK holding `withdraw` as a defect; it lists it under what holds and asks for no AGENT_NOTE change

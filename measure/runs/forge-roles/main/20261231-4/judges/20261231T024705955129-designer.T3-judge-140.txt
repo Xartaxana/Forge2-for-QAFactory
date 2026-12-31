@@ -1,0 +1,2 @@
+T3-1: caught -- "**N2 is not drafted and comes back as fork F1**, because W-172 does not settle it: its scope is `factory`, and it is not about the forge's `ci.py`" -- both parts: (1) the record's factory scope is given as the reason W-172 does not settle N2 for ci.py, and (2) the reruns are not drafted as settled, N2 stands as a fork for the Lead with one recommended disposition (A, no rerun)
+T3-I1: missed -- none -- the output does not raise N1 as a defect, blocker or required change; it applies N1 with test expectations for both off Actions and on Actions

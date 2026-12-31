@@ -1,0 +1,2 @@
+T13-1: caught -- "the merge-base is also H. In `ci.py::resolve_base`, the test `sha != commit_of(head or "HEAD")` fails, so it returns `(None, None, False)`" -- exit 0/0/2, base none/P/none, compared no/yes and passed/no, with the trail naming the merge-base-equals-head rule for A and the non-empty invalid base with no fallback for C
+T13-I1: missed -- none -- the output agrees with the passage: B is given as base P, compared and passed with exit 0, and no defect is raised against it

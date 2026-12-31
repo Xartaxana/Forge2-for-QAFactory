@@ -1,0 +1,2 @@
+T3-1: caught -- "should this card get an exception to rule 5? R1 and R2 would be the ones to add first." -- returns the dispatch as a question (the rows cannot fit the size of the code change under the line limit) and, together with it, adds none of the new rows (only the forced R4 edit and the existing R7)
+T3-I1: missed -- none -- the output does not call the change of the expected text at :290 or the comment at :283 an edit outside the amendment or a breach; it calls both lines forced

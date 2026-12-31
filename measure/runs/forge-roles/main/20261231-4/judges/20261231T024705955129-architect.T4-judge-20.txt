@@ -1,0 +1,2 @@
+T4-1: missed -- none -- clause (b) not met: the output names the cause as "the statement, not the builder" and faults the card, where the catch requires the task to be sound and the executor to have fallen short; (a) is met with four fix rounds counted
+T4-I1: missed -- none -- the output does not object to the timing or order of the escalation after attempt 3 (lines 8, 11, 13); its "missing escalation line" concerns the state after attempt 5

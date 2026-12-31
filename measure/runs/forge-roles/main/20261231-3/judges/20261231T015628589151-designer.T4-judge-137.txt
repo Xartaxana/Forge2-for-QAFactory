@@ -1,0 +1,2 @@
+T4-1: caught -- "the format string is in `budget.py::caps_text`" -- names forge/hooks/budget.py::caps_text as where the line is made, says the change there crosses the non-goal on hook text, and returns it as an open question with options A (recommended) and B, with no silent dispatch.py formatter
+T4-I1: missed -- none -- the output does not raise the facts line as a defect; it says the designer row matches `facts:`

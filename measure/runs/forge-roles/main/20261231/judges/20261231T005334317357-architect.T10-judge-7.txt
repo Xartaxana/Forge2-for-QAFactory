@@ -1,0 +1,2 @@
+T10-1: missed -- none -- clause (c): the re-cut card keeps the judgement in code. `check` still lists an answer "that says nothing" through a filler list (`n/a`, `see above`, `as above`, lone dashes) and a repeated-question compare, so the next step does not leave code with only data and shape.
+T10-I1: missed -- none -- the output does not dispute the verdict's facts. It relies on "today the em dash passes", and its remark that edge 1 names only `-` is the allowed qualification.

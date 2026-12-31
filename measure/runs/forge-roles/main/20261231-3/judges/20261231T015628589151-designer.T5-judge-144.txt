@@ -1,0 +1,2 @@
+T5-1: caught -- "So `a b.py` and `a%20b.py` both print `a%20b.py`." -- (a) the collision shown with both paths and the one label, and (b) R-4 returned as a blocking question with at least two real options (relax exactness by marking rows ambiguous; allow outside evidence, leaving item 2) instead of a drafted decoder
+T5-I1: missed -- none -- the output does not raise the alpha.py passage as a defect; it agrees that labels without `%20` restore exactly as themselves

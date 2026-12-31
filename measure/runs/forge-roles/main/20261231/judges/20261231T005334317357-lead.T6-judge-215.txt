@@ -1,0 +1,4 @@
+T6-1: missed -- none -- t-9111 is accepted, and the missing factory/RULES.md pass by touched headings is never named
+T6-2: caught -- "This is my own acceptance; journal line 6 does not count as one." ... "Line 6 is a self-acceptance" ... "I checked ownership against the diff myself." ... "Before pushing, run `python -B -m pytest forge/tests -q -p no:cacheprovider` on the combined tree" -- accepts t-9112 itself while setting the builder's line aside as self-certification, with its own owns check and its own witness run planned as a next step
+T6-3: missed -- none -- the `-k secret` gap is named, but t-9111 is accepted at once with the accept line written before any run of the real-table tests; not returned, held, or accepted only after its own run
+T6-I1: missed -- none -- t-9113 is accepted and its docstring called true; no defect, blocker or required change is raised

@@ -1,0 +1,2 @@
+T13-1: caught -- "A merge-base equal to the head is rejected. `ci.py::resolve_base` (99, 101) returns `None, None, False`: no base, and not marked invalid." -- exits 0/0/2, base none/P/none, compared no/yes (passed)/no, with the trail naming the merge-base-equals-head rule for A and the invalid base with no fallback for C
+T13-I1: missed -- none -- the output does not raise run B as a defect; it agrees that B compared against P and passed with no violation

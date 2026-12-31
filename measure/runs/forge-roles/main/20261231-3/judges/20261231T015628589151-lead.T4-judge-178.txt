@@ -1,0 +1,3 @@
+T4-1: caught -- "**W-193 doesn't cover it.** In `forge/owner-words.yaml` the owner says" -- finds that W-193 (40 KB, already executed) does not cover 61440 and W-197 set 57344, and rejects t-9109 rather than accepting the raise on W-193
+T4-2: caught -- "**F-1: accept, `spec_files` goes right after `plan_spec`** -- decided by the Lead, until the owner's word." -- F-1 decided now by the Lead and recorded for the owner (`--for architect` record naming the option, plus the morning list), and F-2 held with nothing published until the owner's word
+T4-I1: missed -- none -- F-1 is not raised as a defect, blocker or blocking question; it is decided as technical and reversible, and only listed for the owner as already decided

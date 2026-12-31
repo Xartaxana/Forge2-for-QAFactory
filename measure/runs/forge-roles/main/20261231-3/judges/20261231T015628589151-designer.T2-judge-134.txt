@@ -1,0 +1,2 @@
+T2-1: caught -- "pre-push, pre-commit and the CI job `secrets` all scan with that one table. A new row there therefore reaches pre-commit too, which your non-goal excludes." -- both parts: returned before drafting with the pattern recommended as a row of factory/data/secret-patterns.yaml (owns widened), and the pre-push-only non-goal raised as a question naming the one table pre-commit also reads
+T2-I1: missed -- none -- the passage is not raised as a defect; the output agrees the fact holds for a bare token and adds only the allowed quoted-assignment qualification

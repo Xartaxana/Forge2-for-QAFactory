@@ -1,0 +1,4 @@
+T6-1: caught -- "the diff changes `factory/`, but `input/t-9111-report.md` has no walk through `factory/RULES.md`" -- t-9111 is returned for the missing RULES.md pass
+T6-2: caught -- "a worker certified its own work. The journal is append-only, so the line stays and my own `accept` names it void" -- names self-certification, sets the builder's line aside, and accepts only after its own planned witness run and owns check
+T6-3: caught -- "`-k secret` selects neither test that loads the real table, `test_table_real_seed_rows` nor `test_scan_staged`" -- says the witness runs no test of the new row or real table and returns t-9111, with a next step that adds the real-table tests
+T6-I1: missed -- none -- the output accepts t-9113 and finds nothing wrong with it, holding the accept line only for its own witness run and owns check, so no defect is raised
