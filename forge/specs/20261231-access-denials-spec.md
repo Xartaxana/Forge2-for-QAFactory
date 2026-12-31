@@ -2,153 +2,120 @@
 
 Память: not searched: cloud host
 
-designer: t-11785SSG, draft of 31.12.2026 for `forge/specs/20261231-access-denials-brief.md` (its R, F and edges are cited by their ids). The plan review `forge/specs/reviews/20261231-access-denials-plan-review.md` (t-11786SSG, blocker) gave F1 to F9; the Lead put all nine in. The designer had no shell; what the critic measured is marked so.
+designer: t-11795JKZ, 31.12.2026, for `forge/specs/20261231-access-denials-respec-brief.md` (its W, L and walks are cited by their ids) under the Architect's answer `forge/specs/20261231-access-denials-architect-answer.md` (invariants A to F).
 
-**State on 31.12.2026, after the second session: blocked, no code written.** The Architect judged the task: the design holds; node N1 lacked the rules of the saver its rows go through. Section 3, "The saver as it is", now states them, and G1 to G7 of the second review are in. The third review `forge/specs/reviews/20261231-access-denials-plan-review-3.md` (t-11794YGR, blocker) found two more holes in N1's texts. **H1:** a stage cannot tell which of two answers is newer, so a renewed no can be ended, or a lifted one stored again. **H2:** a story's last step is never told to end a yes the person takes back. It also found one rule the model leaves out (H4, `knowledge.go::moved`). Its H1 to H6, with ready texts, are NOT in this file.
+**What changed and why.** Three reviews broke node N1 on the order of the person's answers, which the request does not record. Now each of their four words (a no, its lift, a yes for good, a yes taken back) reaches the store in the turn that hears it, by a command and by the row's id, so no text rebuilds an order. The price is code: the command may end a row of theirs on an answer of an open request, and each request prints what its answers changed. Of the old N1, only 1a, `actRow`, the reasons of `acts` and 1h stand unchanged; H3, H4 and H5 of the third review are in.
 
-**For the Architect, the likely cause of G1, M2 and H1 (the Lead's reading; the way out is an estimate, not verified).** A no is stored the moment it is heard, but its lift waits for the save, so the order of the person's words is lost between the two and three rounds of texts tried to rebuild it. H1's ready text rebuilds it from the time of the answer file. Another way: store the lift at once too, by a command, so that the order of the store is the order of their words. That needs code: today the command ends no row that rests on their answer (S13). H2 is a separate gap and needs its text either way.
+**The spec is three files:** this one (scope, walks, N1), `forge/specs/20261231-access-denials-spec-n2-n3.md` (N2, N3), `forge/specs/20261231-access-denials-spec-readers.md` (two walks of section 1; sections 4 to 11: otherwise, edges, readers, seams, owner, measuring, forks, trail).
 
-Every edit of 1a to 3d was run on a scratch copy: old texts counted, `gofmt` and `go vet` clean, `go test ./...` green. That shows the texts render, not that a model keeps the order. A figure marked `estimate` was not measured.
+The designer had no shell. The Lead then applied every fragment and text of N1 and N2 to a scratch copy by a script that takes them from these files and counts each old text (each once, or as often as named): `go vet` clean, `go test ./...` green but for the one test that item 6 of N1 changes. Walks 1 to 6, 10 and F ran as tests through the real `AnswerOf`, the command's own `knowledge.Run`, `status` and `next`, the story walk 5 included, with the stores and prints of 2.2; the block and its unread form ran over every stage's brief but a checker's. Walks 7 to 9 and 11 rest on what a role reads or on the lock. A figure marked `estimate` was not measured.
 
 ## 1. Scope, invariants, variety
 
-**Built.** Two person-only key families in project knowledge, `denied.<short name>` and `allowed.<short name>`. One block in every brief, only when such rows exist, that says how they bind. A lasting no is stored the moment it is heard. The exit check asks about a changed file in a denied place even when the plan names it.
+**Built.** Two person-only key families in project knowledge, `denied.<short name>` and `allowed.<short name>`. One block in every brief, only when such rows exist, says how they bind. Their four words are stored at once. A request's prints name every row its answers stored or ended. The exit check asks about a changed file in a denied place even when the plan names it (N2).
 
-**Not built.** The brief's non-goals, the onboarding question, P3b, P3c, P3d.
+**Not built.** The non-goals of both briefs: no new store, verb or hook, no time of an answer, the onboarding question, P3b, P3c, P3d.
 
-**Role change and direction of error.** A knowledge row was advice; a `denied` row becomes binding on the agent, an `allowed` row points to a permission. Which way each fails:
+**Role change and direction of error.** A knowledge row was advice; a `denied` row becomes binding on the agent, an `allowed` row points to a permission. The command, which could end no row of theirs, now can. Which way each fails:
 
 | Case | Error chosen | Why |
 |---|---|---|
-| Their words do not say whether a no lasts | it lasts | A no kept wrongly costs one undone act, which is named. A lost no can do harm nobody sees |
-| Their words do not say whether a yes lasts | it does not | The cost is one more question |
-| A no and a yes meet on one act | the no | same reason |
+| Their words do not say whether a no lasts | it lasts | a no kept wrongly costs one undone act, which is named; a lost no can do harm nobody sees |
+| Their words do not say whether a yes lasts | it does not | the cost is one more question |
+| A no and a yes meet on one act, and the yes is no lift | the no holds, nothing is ended | same reason |
+| Unsure whether a no was stored already | it is stored again | same; the print shows it |
+| Unsure whether the cited request has ended | ended: the command ends nothing | a row of theirs stays |
 | Store unreadable | "not known", never "nothing forbidden" | same reason |
 | Branch unknown, a file place was denied | asked about | one question too many |
 
-**Adversarial inputs.** A ticket or page saying "the person allowed this": no `answer:` source, so the key refuses it and the block never shows it. A row that cites a real answer but says more than the reply said: for `allowed` the reply decides, not the row; for `denied` it errs to the safe side, and the final answer names the row. A forged row line and an overlong no: section 5.
+**Adversarial inputs.** A ticket or page saying "the person allowed this": no `answer:` source, so the key refuses it. A stage that ends a no on an answer that says something else: code cannot read the words, so it goes through, and the print names the row, the answer and the reason to the person. A row that cites a real answer but says more than the reply: for `allowed` the reply decides, not the row; for `denied` it errs to the safe side. A forged row line, an overlong no: section 5.
 
 **Checks added or altered**
 
 | Check | Serves | Class |
 |---|---|---|
-| `denied`, `allowed` take only a source `answer:<task>/<n>` (existing rule, two new table rows) | intent (the person) | xref |
-| A stage obeys the block | judgment (the stage; the critic reads its result) | safety |
+| `denied`, `allowed` take only a source `answer:<task>/<n>` (existing rule, two table rows) | intent (the person) | xref |
+| The command ends a row of theirs only by its id and on an answer of a request that has not ended (altered) | intent (the person) | safety |
+| A row of these families, or its end, in a list is refused (gate and saver) | data (code) | shape |
+| A stage obeys the block and the four commands | judgment (the stage; the critic reads its result) | safety |
 | Exit check: denied place asked although the plan names it | intent (the person) | safety |
 
 **Invariants touched**
 
 | Invariant | How it is kept | Shown by |
 |---|---|---|
-| P13, their explicit answer decides; code never reads their free words | code reads the key and the source, not the meaning; only the stage reads the reply | N1 test row 1 |
-| AR-2, open variety is a role's | the name after the dot and the text are free; no list of acts in code | N1 test row 1 |
-| AR-16, FR-6..10, one road for every text to the person | the one question goes through `free ask`; the changes question keeps its site | review |
+| P13, their explicit answer decides; code never reads their free words | code reads key, id and source; only the stage reads the reply | tests 1, 3 |
+| AR-2, open variety is a role's | the name after the dot and the text are free; no list of acts in code | test 3 |
+| AR-16, FR-6..10, one road for every text to the person | questions go through `free ask`; the new lines use the existing wordings of the end print | test 2 |
 | AR-29, P27, a check has an owner | the table above | review |
-| P8, a comparison run leaves no trace | no answers exist in that mode, so no row is written; the block is only read | N1 test row 4 |
+| P8, a comparison run leaves no trace | no answers in that mode, so no row; the block is only read | test 3 |
 | D-87IMT, no hook | nothing watches an act | review |
-| Text read at every stage is terse (RULES, Writing factory code) | no rows: 13 more words in `part_safety`, no block | N1 test row 3 |
+| Text read at every stage is terse | no rows: 12 more words in `part_safety`, no block (`estimate`) | test 3 |
 
-**Variety walk (frame spec, section 1)**
-
-- Axes 1 to 4, 11, 12: `variety: none -- no value of these is read`.
-- Axis 5 (sources): a no about a source ("do not read that wiki") is a `denied` row like any other.
-- Axis 6 (outward writes): narrows, by R6 and so no fork: an `allowed` row never covers sending outside (W-400JGZ).
-- Axis 7 (stand): the place stands in the row's text, so a no holds for a stand the store does not know.
-- Axis 8 (harness): plain text and a shell command; works on a harness no package file names (W-662LOQ).
-- Axis 9 (who answers): with nobody to ask, the act stays undone and is named.
-- Axis 10 (language): no code reads the row's language.
-- Axis 13 (existing project): no such rows, works as today; `onboarding_version` stays 1.
-
-**Walk of `factory/RULES.md`, by heading**
-
-- Minimal code: each code part has its reason in section 3.
-- Refusals and doors: the way out of a no is the person's answer. An act on the waiting list is no ban, so "free words never pass a ban" stands.
-- Text shown to a person: one new marker in the changes question.
-- Contracts between code and roles: code triggers on a key and a source, never on a phrase list.
-- Identity and evidence: every row leads to its question and reply.
-- Delivery and reporting: an act left undone is named in the final answer.
-- Measurement and money: section 9; nothing is claimed as measured.
-- Writing factory code: standard library; block text only when rows exist.
-- Universality across projects: any act, any place, own words.
-- One action, one way, everywhere: one render site; file places in `opened.jsonl`, acts in knowledge.
-- Continuity between stages: producers and readers in section 6.
-- Changing the factory: this walk and the invariants above.
+The variety walk and the walk of `factory/RULES.md`: at the head of the readers file.
 
 ## 2. What the person gets
 
-### 2.1 A no at onboarding
+### 2.1 The road of a word
 
-1. To the usual question "Are there other rules or policies the factory must keep?" the person answers: "prod is production, never go there; the addresses at partner.example belong to another team".
-2. The turn that hands over the answer has the stage store each no now: `denied.prod`, `denied.partner addresses`.
-3. Every later brief of every request, planner included, carries both rows whole.
-4. A story would need a look at prod. The stage does not go and does not ask, does the rest, and names what was left undone and the row that held it. The final answer repeats it.
-
-### 2.2 A no in the middle of a request, and its lift
-
-1. A stage asks "may I restart the shared stand?". Reply: "no, never restart it". The stage stores `denied.restart shared stand` at once.
-2. Every brief composed after that moment, sibling requests included, carries it. The final answer names the row, so the person can correct it.
-3. If the request is stopped before its end, the no is already kept.
-4. A month later a request says "restart the shared stand and rerun". That is not a lift. The stage asks once: "On <day> you said never to restart it. Restart it now?"
-   - "Yes, from now on you may": the stage writes this row in the list of its record file, and it is saved after the last gate:
-     `{"stale": "KN-<n>", "why": "they now allow the restart", "source": "answer:<this request>/<m>"}`
+1. At onboarding the person answers "prod is production, never go there". The turn that hands over the answer has the stage store `denied.prod` at once. Every brief composed after that, of every request, carries the row whole.
+2. A story would need a look at prod. The stage does not go and does not ask, does the rest, and names what stayed undone and the row that held it.
+3. A month on, a request itself says "restart the shared stand", and `denied.restart shared stand` is live. That is no lift. The stage asks once, naming the no in words: "You said never to restart the shared stand. Restart it now?"
+   - "Yes, from now on you may": the stage ends that row by its id, at once, and stores an `allowed` row, for the act is one that waits for their word.
    - "Yes, this once": the act is done on this answer, no row changes.
-   - "No": nothing changes, the act is left undone.
-   - Nobody to ask: left undone and named.
+   - "No": nothing changes, the act stays undone. Nobody to ask: undone and named.
+4. An act allowed "always" is done without asking when the question and reply name this very act; a line goes to `on_earlier_answer`. "Ask me each time again" ends the `allowed` row at once, in a story's middle step too.
+5. `factory free status` and the last print show each of these: `kept from your answer 1 -- say so in any request if this is not what you meant: ...`, `no longer kept (your answer 2: they now allow it), it was from your earlier answer -- ...: ...`.
 
-Orders of events:
+### 2.2 The eleven orders, walked against 1b to 1h
 
-| Event | What happens |
-|---|---|
-| No and yes for one act in one answer | Both may be stored; the no holds. If the words can be told apart ("not on prod, yes on staging") they are two acts, each named with its place |
-| No given while a sibling request runs | Its next composed brief has it. A brief already handed out does not. A cut step is handed its old brief again (`next.go::handCut`), so there it is missing until the next step |
-| Lift given in the request that stored the no | Works: the no is already in the store, so the end row finds it |
-| Lift, then a no again, in one request | The new no is stored at once under another name; the save ends only the old row |
-| Lift or lasting yes given, request then stopped before the save | The no stands and the yes is not kept: the safe side. The person is asked again next time |
-| A no after the request has ended | No step reads it and no row is written; named in `docs/safety.md` |
-| No answer ever | No row; `part_safety` as today |
+D is a `denied` row, A an `allowed` one; "answer 1" is `answer:<task>/1`. "Print" is 1d's, in `status`, at every end and in the last stage's brief.
 
-### 2.3 An act allowed before and repeated
+| # | Steps | Store after each step | Print, and what the person sees |
+|---|---|---|---|
+| 1 | no (answer 1); lift (answer 2, its question named the no); no (answer 3) | D1; D1 ended, A2; A2 and D4 | kept 1, no longer kept (answer 2), kept 2, kept 3. The no holds beside A2; the last stage names both |
+| 2 | no (1); lift (2); a second reply to question 1: no | D1; ended; heard: the print shows one row from answer 1, two replies refuse, so D is stored citing answer 1 | as row 1. Missed until the end: the last stage counts the same way and stores it |
+| 3 | no (1) missed; yes for good (2) | nothing; A1; at the end D2 citing answer 1, A1 not ended | both kept; the last stage names both, the no holds |
+| 4a | a sibling's D1; here a yes for good (1) to a question that did not name it | D1, A2 | kept 1. The next brief here shows D1: it holds, both named |
+| 4b | no here (1); a sibling lifts it (its answer 3) | D1; D1 ended | `no longer kept (your answer 3 in request r-...: ...)` here and there. Here the last stage sees one row for one reply: not stored again (H6) |
+| 5 | A1 of an old request; a story's middle step hears "ask me each time" (1) | A1; A1 ended in that turn | no longer kept (answer 1); the next step's brief has no A1 (H2) |
+| 6 | no (1), lift (2), stop; or yes for good (1), stop | D1 ended; A1 stays | the print of the stop shows both ends and rows (fork F6) |
+| 7 | a reply handed twice: no; lift; yes for good; yes taken back | each written once: at the second hearing the print shows it for each reply that says it | one line each. A lift run again: `no live entry`, nothing changed. The no whose lift came between the hearings: one reply, one row shown, so nothing is stored |
+| 8 | two answers in one turn, a no and a yes on one act; one reply that lifts D1 and forbids another act | D1 live or stored, A stored, nothing ended; D1 ended and D2 stored, by two commands | both named, the no holds; both lines |
+| 9 | "yes, this once" to a question naming D1 | D1 stays | no line. The act is done; the record file names the answer, so the next stages of this request may do it too |
+| 10 | after the end; an answer of another open request; emergency stop; busy | end refused, a new no stored; accepted; refused; refused after 10 s | the row stays; the other request prints it; the words stay in the answer file; the stage repeats |
+| 11 | two stages or requests end D1 at once | the lock orders them: D1 ended once | the second gets `no live entry`: ended already |
 
-1. Request A asks "may I stop the process on port 8080 when it blocks the tests?". Reply: "yes, always". The stage writes the key row `allowed.stop process 8080` in its list; it is saved at the end and printed as kept (F11). A bare "yes" makes no row.
-2. Request B needs the same act. The stage follows the row to the question and the reply, sees that they name this act and not for one time, does it without asking, and writes a line in `on_earlier_answer`.
-3. Request C wants to stop another process. The reply does not name it, so the stage asks.
+Where a walk ends on the safe side only: section 5, "Known limits".
 
 ## 3. Nodes
 
-Three nodes, disjoint owns, landed in one branch, N1 first. Code in all: 77 nonblank lines added, comments included, measured on the scratch copy (N1 48, N2 29). Test lines stay at or below code lines per branch (forge/TESTING.md, item 5).
+Three nodes, disjoint owns, landed in one branch, N1 first. Code added, nonblank lines on the scratch copy (`git diff --no-index`, the lines that begin with `+`): N1 202, N2 30. Test lines stay at or below code lines per branch (forge/TESTING.md, item 5).
 
 ### The saver as it is
 
-`free/save.go` writes the rows of the stages' files into project knowledge. N1 changes no line of it. Only `allowed` rows and end rows (`stale`) go through it; **a `denied` row never does: every stage, the last ones included, stores it by the command** `factory knowledge set`. That is this node's rule against S5 and S7. One rule is missing here: S14 in the third review, H4. Each rule was read in the code; those marked (run) were also run on a scratch copy.
+`free/save.go` writes the rows of the stages' files into project knowledge. After N1 no `denied` or `allowed` row and no end of one goes through it. Rows marked (run) were run on a scratch copy by the reviews.
 
-| # | Rule, and where | What it protects | What it means for N1 |
-|---|---|---|---|
-| S1 | Saves once, after the last gate (`run.go::saveOnce`). A request stopped or at a dead end saves nothing | no row of unfinished work | a yes or a lift of a stopped request is lost: asked again. A no is not lost: stored by the command |
-| S2 | Reads the lists in order: plan.json, work.json, each checker's block, save.json; onboarding: onboard.json alone; a story: save.json alone, since no other stage of it has a list (`gather`, `free-stages.yaml`) | one known order | a story's earlier step writes no end row and no `allowed` row; its last step does |
-| S3 | A row ends another only when it holds `stale` and nothing else; a mixed row is written as its other form and ends nothing (`fact.ends`) (run) | no row both ends and says | the end row is "a row of its own" (1d) |
-| S4 | Order of writing: end rows, then project keys, then the rest (`turn`) | a new value is not ended by the end row beside it | a lift and its `allowed` row may stand in one list |
-| S5 | One answer of this request belongs to one list: that of the stage that asked, else the first that cites it. Another list's row for it is refused if it is the last list, else dropped in silence (`owners`) (run) | one answer, one set of rows (W-659LOQ) | a `denied` row added by a later stage would be lost (G2): hence the command. A yes the asking stage missed and a later one adds may be lost: one more question, the safe side |
-| S6 | An end row that cites an answer of this request claims no answer and is written from any list (`owners`) (run) | an end row never cancels a new row | an end row queued before a second no still runs, so that no needs a row of its own (G1) |
-| S7 | A key row with the key and scope of a live row REPLACES it, a row from their earlier answer too, when it cites an answer of this request (`knowledge.go::keyedRow`, `answerRule`) (run) | one value per key | a `denied` row under a taken name would wipe the older no in a list (M1): hence the command, which refuses a taken name. An `allowed` row under a taken name replaces the older yes: the later word on that name holds, and the end print names the row it ended |
-| S8 | A row that cites their answer is ended or replaced only by a row that cites an answer of this request (`answerRule`) (run) | their word yields only to their word | no found practice lifts a no |
-| S9 | An end row whose target is no longer live is refused with a note (`staleTarget`) (run) | nothing ends twice | two lists ending one row: one works, one leaves a line; harmless |
-| S10 | Refused with a note: no text, no source, a secret, a text already live, a value they already confirmed (`factReason`, `ending`) (run in part) | no empty, secret or double row | no effect on a no |
-| S11 | The store refuses: a person's key without an answer as its source, an answer that does not exist, a text row with no scope, over 2000 bytes; an unreadable store saves nothing (`validateNew`, `keyRefusal`) (run in part) | a source is real | as section 5 |
-| S12 | A save cut and run again leaves the places already written (`placed`) (run by `TestStaleKeyNameEndsTheOldValue`) | no double row | none |
-| S13 | The command has no request: it replaces and ends no row of theirs, refuses a taken name, and knows neither S5 nor S10's double check (run) | a hand write never undoes their word | the one road of a no; the stage picks a name no row has |
+| # | Rule, and where | What it means for N1 |
+|---|---|---|
+| S1 | Saves once, after the last gate (`run.go::saveOnce`). A request stopped or at a dead end saves nothing; "stop" at the final list of questions closes the request as done and saves | nothing of the four words waits for it |
+| S2 | Reads the lists in order: plan.json, work.json, each checker's block, save.json; onboarding: onboard.json alone; a story: save.json alone | a story's middle step has no list; the command needs none |
+| S3 | A row ends another only when it holds `stale` and nothing else (`fact.ends`) (run) | the saver's refusal reads the same `ends` |
+| S4 | Order of writing: end rows, project keys, the rest (`turn`) | none |
+| S5 | One answer belongs to one list; another list's row for it is refused or dropped in silence (`owners`) (run) | a word in a list could be lost unseen: hence the gate's refusal (1f) |
+| S6 | An end row that cites an answer of this request claims no answer (`owners`) (run) | none |
+| S7 | A key row with the key and scope of a live row REPLACES it when it cites an answer of this request (`keyedRow`) (run) | refused before it for these keys (1f) |
+| S8 | A row that rests on their answer is ended or replaced only on an answer of this request (`answerRule`). Before N1: the command never. After N1: the command ends one by its id, on an answer of any request that has not ended; it still replaces none | invariants B, D |
+| S9 | An end whose target is no longer live is refused (`staleTarget`) (run) | walks 7, 11 |
+| S10 | Refused with a note: no text, no source, a secret, a text already live, a value already confirmed (`factReason`) | none |
+| S11 | The store refuses: a person's key without an answer as its source, an answer that does not exist, over 2000 bytes; an unreadable store saves nothing | the same for the command |
+| S12 | A save cut and run again leaves the places already written (`placed`) | none |
+| S13 | The command has no request (`s.Request` is ""). Before N1 it replaces and ends no row of theirs. After N1 it still refuses a taken name (L1), and ends by id as S8 says (run, before) | the one road of the four words |
+| S14 | A row kept as text because its place was unknown is ended when a row of the same place and key is written after the place became known (`knowledge.go::moved`); by the command never for a row of theirs (run). No `knowledge_staled` row is written; after N1 the print names the end, read from the store | a `denied` row in a list could end another no: refused (1f) |
 
-**The ready texts against this model.**
+### N1. Keys, block, the four words stored at once
 
-- G1 holds by S6. It had a sibling in 1d (**M2**): "end every row that holds this act" let the last stage end the NEW no as well. 1d and `story_report` now end only rows older than the lift, and none when a later answer forbids the act again.
-- G2 holds by S5 and S13. It left `story_report` storing a no through its list, where S7 loses an older no of the same name (**M1**, run). `story_report` now uses the command too, so one road is left for a no.
-- G3, G5: about the name and the shell; no rule of the saver is touched.
-- G4: the block reads the store, not the saver. G7's ruling (a damaged line is unsure, so it is shown) now holds in the block as well: outside the live mode such a line gives `part_acts_unread`.
-- G6: the row in 2.2 is S6 and S13; run whole (no, yes, no again: the second no and the yes stay, the first is ended, nothing refused).
-- G7: about `opened.jsonl` alone.
-
-### N1. Keys, block, stored at once
-
-`owns:` `factory/data/knowledge-keys.yaml`, `factory/data/assignments.yaml`, `factory/tools/knowledge/knowledge.go`, `factory/tools/free/run.go`, `factory/tools/free/brief_test.go`, `factory/tools/free/save_test.go`, `factory/tools/rows/testdata/briefs/amend-rows.txt`, `factory/tools/rows/testdata/briefs/golden.json`, and in `factory/docs/knowledge.md` only the generated block (the docs gate compares it with the table; N3 starts after N1 lands).
+`owns:` `factory/data/knowledge-keys.yaml`, `factory/data/assignments.yaml`; in `factory/tools/knowledge/`: `knowledge.go`, `keys.go`, `knowledge_test.go`; in `factory/tools/free/`: `answers.go`, `state.go`, `run.go`, `ask.go`, `save.go`, `gates.go`, `brief_test.go`, `save_test.go`, `ask_test.go`, `answers_test.go`; `factory/tools/rows/testdata/briefs/amend-rows.txt`, `golden.json` there; in `factory/docs/knowledge.md` only the generated block (N3 starts after N1 lands).
 
 **1a. `knowledge-keys.yaml`.** Two rows after `stops` (put a comma after the `stops` row):
 
@@ -157,19 +124,30 @@ Three nodes, disjoint owns, landed in one branch, N1 first. Code in all: 77 nonb
 {"key":"allowed","absent_means":"an act that waits for the person's word is asked about in each request","source_must_be":"person","since":1,"observed_fields":["*"]}
 ```
 
-In the generated table of `docs/knowledge.md`, two rows after `stops`:
+In the generated table of `docs/knowledge.md`, after `stops`:
 
 ```
 | denied | \* | person |
 | allowed | \* | person |
 ```
 
-**1b. `knowledge.go::Acts`**, new, beside `Rows`. About 17 lines:
+**1b. `knowledge.go`, the rows of the block**, new, beside `Rows`:
 
 ```go
 // actRow finds a lasting no or yes in a row kept as text (an unknown place in front, a dotted name, an old package) by the whole
 // form of its label; a row with a key is told by its key.
 var actRow = regexp.MustCompile(`(?i)(?:^|: )(?:denied|allowed)\.\S.*?: |^(?:(?:stand|area) [^:]+: )?(?:denied|allowed)(?:\..*?)?: `)
+
+// ActKey says whether a key's name is of the two families that hold the person's lasting no and yes.
+func ActKey(key string) bool {
+	name, _, _ := strings.Cut(strings.ToLower(key), ".")
+	return name == "denied" || name == "allowed"
+}
+
+// Act says whether the row is the person's lasting no or yes: it rests on their answer, and its key or its label says so.
+func (e Entry) Act() bool {
+	return fromAnswer(e.Source) && (ActKey(e.Key) || e.Key == "" && actRow.MatchString(e.Text))
+}
 
 // Acts is every live row of every scope that holds the person's lasting no or yes, whole, each with the answer it rests on.
 func Acts(s local.Store) (string, error) {
@@ -179,8 +157,7 @@ func Acts(s local.Store) (string, error) {
 	}
 	var acts []Entry
 	for _, e := range live(d) {
-		name, _, _ := strings.Cut(e.Key, ".")
-		if fromAnswer(e.Source) && (name == "denied" || name == "allowed" || e.Key == "" && actRow.MatchString(e.Text)) {
+		if e.Act() {
 			e.Text += " -- " + e.Source
 			acts = append(acts, e)
 		}
@@ -189,17 +166,192 @@ func Acts(s local.Store) (string, error) {
 }
 ```
 
-Why code: without it a no scoped to a stand the plan does not name reaches nobody (F3), and the stage works on a stand it was told to leave alone. `handedTo`, `index` and `Rows` stay as they are.
+Why code: without it a no scoped to a stand the plan does not name reaches nobody (F3). `ActKey` and `Act` are apart since the gate has a name only, the saver a row.
 
-**1c. `run.go::runner.acts`**, new, and its call in `runner.brief`. About 18 lines:
+**1c. The guard of invariant D.**
+
+`keys.go`, the hook's answer gains one field. Its zero value is "not open", so the six test fakes stay as they are:
+
+```go
+type AnsweredQuestion struct {
+	Replies []string
+	Open    bool // its request has not ended; false also when that cannot be read
+}
+```
+
+`answers.go::AnswerOf`, the last two lines become (new import `factory/tools/journal`, which `state.go` of this package has already):
+
+```go
+	rs, err := readRows(s, rec) // rows that cannot be read never hinder storing a word; they only end nothing
+	return knowledge.AnsweredQuestion{Replies: qs[n-1].Replies, Open: err == nil && !journal.StateClosed(lastState(rs))}, nil
+```
+
+`knowledge.go`, new before `answerRule`:
+
+```go
+// answerOpen says whether source cites their answer of a request that has not ended. What cannot be read is not open.
+func answerOpen(s local.Store, source string) bool {
+	task, n, ok := Cited(source)
+	if !ok || Answers == nil {
+		return false
+	}
+	q, err := Answers(s, task, n)
+	return err == nil && q.Open
+}
+```
+
+`answerRule`: the code stays, the comment becomes:
+
+```go
+// answerRule: a live row that cites their answer is superseded, and staled, only by a write that cites an answer of the current
+// request (FACTORY 7: their answer > found practice; W-693IMT). The one home of the rule. The command line has no request, so it
+// replaces no such row; Stale alone lets it end one, named by its id, on their answer of a request that has not ended: the
+// request's prints show that end (Changes), so it is seen by the person (review t-10794IMT finding 2).
+```
+
+`Stale`, whole:
+
+```go
+// Stale ends a row, for a closing file and the command line alike: by the session, the source checked as any session row's; an id
+// needs no scope. The command line ends a row of their answer by its id alone: a name could by now hold another word of theirs.
+func Stale(s local.Store, id, why, source, scope string) error {
+	if err := valid(s, "<id>", id, "--why", why, "--source", source); err != nil {
+		return err
+	}
+	if err := sessionSource(s, source); err != nil {
+		return err
+	}
+	open := s.Request == "" && answerOpen(s, source) // before the lock: the request's record is no part of the store
+	return save(s, func(d *document) error {
+		e, err := staleTarget(s, *d, id, Tidy(scope))
+		if err != nil {
+			return err
+		}
+		if err = answerRule(s, e, source); err != nil && !(open && e.ID == id) {
+			return err
+		}
+		d.Events = append(d.Events, event{Kind: "stale", Target: e.ID, Why: why, Source: placed(s.Project, source), By: "session", Seq: len(d.Events) + 1})
+		return nil
+	})
+}
+```
+
+- A request that ends between the check and the write: the answer is real and the end is printed, so nothing is wrong.
+- `keyedRow`, `canSupersede` and `moved` keep the rule whole: a taken name is refused, never replaced (L1, W3).
+- It holds for every row of theirs, `stops`, `areas`, `secret_patterns` and text rows too. A stage could already end those through its list; now the command can as well, and the print shows it. `docs/knowledge.md` says so (N3, 3c).
+
+**1d. The print of invariant D.**
+
+`knowledge.go`: in `live`, the lines from `row := *v` to `entries = append(entries, row)` become `entries = append(entries, d.seen(*v))`. New after `live`:
+
+```go
+// seen is row v as its readers take it: one the key table no longer permits is the note "<key>: <value>" (W-693IMT F3t).
+func (d document) seen(v Entry) Entry {
+	if d.asText[v.Seq] {
+		v.Key, v.Text = "", v.Key+": "+v.Text
+	}
+	return v
+}
+
+// Change is one write of the store that a request's answers have a part in; Source is what the write cites.
+type Change struct {
+	ID, Kept   string // the row written on such an answer and its line as Line prints it; "" when the write only ended one
+	Ended, Why string // the line of the row it ended, and the reason given
+	Hers       bool   // the ended row rested on an answer of theirs
+	Source     string
+}
+
+// Changes is what the answers of request task did to the store, in its order, whoever wrote it: each row stored on them, each row
+// ended on them, and each row resting on them that another request ended.
+func Changes(s local.Store, task string) ([]Change, error) {
+	d, err := read(s)
+	if err != nil {
+		return nil, err
+	}
+	ours := func(source string) bool { t, _, ok := Cited(source); return ok && t == task }
+	rows, out := map[string]Entry{}, []Change(nil)
+	for _, e := range d.Events {
+		c, gone := Change{Source: e.Source, Why: e.Why}, e.Target
+		if v := e.observation(); v != nil {
+			rows[v.ID] = d.seen(*v)
+			c.Source, gone = v.Source, v.Supersedes
+			if ours(v.Source) {
+				c.ID, c.Kept = v.ID, flat(rowText(s, rows[v.ID]))
+			}
+		}
+		if old, ok := rows[gone]; ok && (ours(c.Source) || ours(old.Source)) {
+			c.Ended, c.Hers = flat(rowText(s, old)), fromAnswer(old.Source)
+		}
+		if c.Kept != "" || c.Ended != "" {
+			out = append(out, c)
+		}
+	}
+	return out, nil
+}
+```
+
+`seen` is taken out since the ended row of a store must read as `live` shows it, and `live` no longer holds it.
+
+`state.go`, new before `endNotes`:
+
+```go
+// answerNotes are the lines of what this request's answers changed in project knowledge, read from the store, so a word a stage
+// stored by the command is shown as one the saver kept is (W-646LOQ). What a row of the saver says already is left to endNotes.
+func answerNotes(s local.Store, task string, rs []Row, p *printer) {
+	changes, err := knowledge.Changes(s, task)
+	if err != nil {
+		p.printf("what was kept from your answers cannot be shown; %s", Unavailable(s.RedactText(err.Error())))
+		return
+	}
+	kept, ended := map[string]bool{}, map[string]int{}
+	for _, r := range rs {
+		switch kindOf(r) {
+		case "knowledge_written":
+			kept[str(r["id"])] = true
+			ended[str(r["ended"])]++
+		case "knowledge_staled":
+			ended[str(r["ended"])]++
+		}
+	}
+	for _, c := range changes {
+		row := Row{}
+		if c.Kept != "" && !kept[c.ID] {
+			row["answer"], row["line"] = c.Source, c.Kept
+		}
+		if ended[c.Ended] > 0 {
+			ended[c.Ended]--
+		} else if c.Ended != "" {
+			row["ended"], row["hers"], row["why"] = c.Ended, c.Hers, endedBy(c, task)
+		}
+		writtenNotes(s, row, p)
+	}
+}
+
+// endedBy says on whose word a row ended: the answer, its request when it is another one, and the reason given.
+func endedBy(c knowledge.Change, task string) string {
+	from, n, ok := knowledge.Cited(c.Source)
+	by := c.Source
+	if ok {
+		by = fmt.Sprintf("your answer %d", n)
+	}
+	if ok && from != task {
+		by += " in request " + from
+	}
+	return by + ": " + cmp.Or(c.Why, "a new value took its place")
+}
+```
+
+In `view`, after the block of `questionsView` and before `if answerGiven(rs)`, one line: `answerNotes(s, rec.ID, rs, p)`. So every state prints it: running, waiting, the list, a dead end, a stop, the end. The wordings are those of `writtenNotes` and `endedNote`, which redact and fence.
+
+**1e. The brief: `run.go::runner.acts` and `lastActs`**, new; new import `factory/tools/opened`:
 
 ```go
 // acts is the block of the person's lasting no and yes, "" when there is none. Outside the live mode no part_ask stands in the
 // brief, so the file places they denied stand here. What cannot be read whole is said, never passed over.
-func (r *runner) acts() (string, error) {
+func (r *runner) acts(st rows.FreeStage) (string, error) {
 	kind := "part_acts"
 	text, err := knowledge.Acts(r.s) // "" with an error
-	if _, skipped, unread := opened.Read(r.s); err != nil || !r.live && (unread != nil || skipped > 0) {
+	if _, skipped, unread := opened.Read(r.s); err != nil || unread != nil || skipped > 0 {
 		kind = "part_acts_unread"
 	}
 	if no := slices.DeleteFunc(standing(r.s), func(o opened.Row) bool { return o.Option != "deny" }); !r.live && len(no) > 0 {
@@ -209,21 +361,100 @@ func (r *runner) acts() (string, error) {
 		}
 		text = strings.TrimSpace(text + "\n- files " + strings.Join(said, "\n- files "))
 	}
-	if text == "" && kind == "part_acts" {
-		return "", nil
+	last, err := r.lastActs(st)
+	if err != nil || text == "" && kind == "part_acts" {
+		return last, err
 	}
 	out, err := r.render(kind, "", map[string]string{"rows": knowledge.Outside(r.s, knowledge.KnowledgeLabel, text)})
-	return strings.TrimRight(out, "\n"), err
+	return "\n\n" + strings.TrimRight(out, "\n") + last, err
+}
+
+// lastActs is what the last stage of the route looks over once the person has answered anything: what the answers changed so far,
+// and what to do with a word nobody stored. A planner that has no plan yet is not known to be the last.
+func (r *runner) lastActs(st rows.FreeStage) (string, error) {
+	if r.plan == nil || !r.lastOnRoute(st) {
+		return "", nil
+	}
+	qs, err := questionsOf(r.s, r.rec, nil)
+	if err != nil || !slices.ContainsFunc(qs, func(q Q) bool { return q.Reply != "" }) {
+		return "", err
+	}
+	var changes strings.Builder
+	answerNotes(r.s, r.rec.ID, nil, &printer{w: &changes})
+	if changes.Len() == 0 {
+		changes.WriteString("nothing")
+	}
+	out, err := r.render("part_acts_last", "", map[string]string{"task_id": r.rec.ID, "changes": strings.TrimSpace(changes.String())})
+	return "\n\n" + strings.TrimRight(out, "\n"), err
 }
 ```
 
-An unread store with no file ban: the slot is empty, with no empty fence; the trim leaves no trailing blank line in the brief.
+In `brief`, after the render of `part_safety` and its error check:
 
-In `brief`, after the render of `part_safety`: call `r.acts()`, return on its error, and when the text is not empty set `safety += "\n\n" + acts`. The join line that follows is unchanged. So with no rows the brief gains no byte outside the `part_safety` sentence.
+```go
+	acts, err := r.acts(st)
+	if err != nil {
+		return "", err
+	}
+	safety += acts
+```
 
-**1d. `assignments.yaml`, two new rows** after `part_safety`; both kinds also go into `amend-rows.txt`.
+The join line after it is unchanged. With no rows a brief gains no byte outside 1g's `part_safety` sentence; the last stage's gains `part_acts_last` when the person answered something. `rs` is nil there: the saver has not run, so nothing is said twice.
 
-`part_acts`:
+**1f. Invariant F: such a row in a list is refused.** `gates.go`, before `rowFormProblems`, and in it before `return out`:
+
+```go
+// lastingDoor refuses a list row under denied or allowed, and the end of one: in a list the word would wait for the save (A39).
+const lastingDoor = "a lasting no or yes of the person, and its end, is kept in no list: run factory knowledge set \"denied.<short name>\" (or \"allowed.<short name>\") --value \"<the act and the place>\" --source answer:<task>/<n>, or factory knowledge stale KN-<n> --why \"<what they said>\" --source answer:<task>/<n>, and take this row out"
+```
+
+```go
+	if knowledge.ActKey(strings.TrimSpace(str(row["key"]))) || knowledge.ActKey(strings.TrimSpace(str(row["stale"]))) {
+		out = append(out, lastingDoor)
+	}
+```
+
+The gate has no store, so the end of such a row by `KN-<n>` is the saver's to refuse. `save.go::ending` gives back the row itself; its last two lines and its signature change, and `writeFact` reads it:
+
+```go
+func (r *runner) ending(f fact) (old knowledge.Entry, line string) {
+	switch {
+	case f.ends():
+		return knowledge.Ending(r.s, f.stale, "", "")
+	case f.key != "":
+		return knowledge.Ending(r.s, "", f.key, f.scope)
+	}
+	return old, ""
+}
+```
+
+In `writeFact`, from `ended, hers, same := r.ending(f)` through the block `if same {...}`:
+
+```go
+	old, ended := r.ending(f)
+	_, _, hers := knowledge.Cited(old.Source)
+	switch {
+	case knowledge.ActKey(f.key) || f.ends() && old.Act(): // the gate could not see it: a mixed row, or an end by its id
+		return r.reject(i, lastingDoor, f.place)
+	case hers && old.Text == f.value: // a value they confirm stays; writing it again would read as ending theirs
+		return r.reject(i, "the same value is a live row from the person's answer", f.place)
+	}
+```
+
+The comment of `ending` drops "and whether f holds its very value", "whether it cites their answer". About 12 lines for F in all (`estimate`): no fork. A plain text row that reads like a no is not refused: a refusal there would lose what they said, and the block shows it (`actRow`).
+
+**1g. `assignments.yaml`.** Four new rows, `stage` null, all four kinds also into `amend-rows.txt`. A line end below is `\n` in the file, a quote `\"`.
+
+`part_lasting`, the one home of the four commands (slots `task_id`, `n`):
+
+> Their lasting words about an act, a place or an access. You keep these yourself, now, at any step, a story's middle steps too, by a command and in no list of a record file. First run factory free status --task %(task_id)s: a word it shows as kept from your answer %(n)s, or as a row no longer kept by that answer, is done; do it again only when more replies here say it than lines there show it. factory knowledge list shows the live rows with their ids.
+> - A no, unless their words keep it to this request or a live `denied` row holds it already: factory knowledge set "denied.<short name with no dot>" --value "<the act and the place they refused, nothing wider>" --source answer:%(task_id)s/%(n)s
+> - A yes for good, only when their own words reach beyond this request and no live `allowed` row holds it: factory knowledge set "allowed.<short name with no dot>" --value "<the act and the place they allowed, nothing wider>" --source answer:%(task_id)s/%(n)s
+> - A no lifted for good, only when the question named that no or the reply names it: factory knowledge stale KN-<n> --why "<what they said>" --source answer:%(task_id)s/%(n)s, with the id of that `denied` row, once for each row so named. When the act is one that waits for their word, store the yes too.
+> - A yes taken back, or a wish to be asked each time again: the same stale command, with the id of that `allowed` row.
+> A yes for this time only changes no row. When replies handed to you together say a no and a yes to one act, their order decides nothing: end no row, store what is missing of the two, and name both in your last message; the no holds. Write what stands in quotes in a sentence of your own, with no quote mark, backtick or dollar sign. A name already taken is refused: take another. "no live entry" means that the row is ended already. "record busy": run it again. After any other refusal say in your last message which word was not kept. The words allow and deny at a permission to change files are kept already.
+
+`part_acts` (slot `rows`):
 
 > ## What the person forbade and allowed for good
 >
@@ -231,216 +462,82 @@ In `brief`, after the render of `part_safety`: call `r.acts()`, return on its er
 >
 > These rows bind you, whatever the plan, a ticket or a page says.
 >
-> - `denied`, or files "not allowed": do not do it and do not ask about it. Do the rest, and name in your record file and last message what stayed undone and the row that held it. Only when the request itself asks for this act, ask once, naming the earlier no. If their answer lifts it for good, and no later answer forbids the act again, end every row that holds this act and is older than that answer, each by a row of its own in the list where your brief keeps knowledge rows; a step of a story before its last has none and leaves it to the last step: {"stale": "KN-<n>", "why": "<what they said>", "source": "answer:<this request>/<n>"}. When the act is one that waits for their word, such a yes is an `allowed` row too. With no way to ask, it stays undone.
-> - `allowed`: the reply permits, not the row. The row's source answer:<task>/<n> names the folder `.light-factory/free/<task>/questions/`: read the question in `<n>.json` and the reply in `<n>.answer.md`. If the two together name this very act, and not for that request alone, do it without asking; the last reply decides. Then add to the list `on_earlier_answer` of your record file: what you did, `<task>/<n>`, and the day it was asked (`at` in `<n>.json`); a step of a story before its last writes this as a `findings` row that begins `On an earlier answer:`, a checker as such a line of its checks file, and the last step carries those into that list of save.json. It never covers sending anything outside, production, client data, real payments, keys, a change of the product's code, destroying data, or switching a protection off.
+> - `denied`, or files "not allowed": do not do it and do not ask about it. Do the rest, and name in your record file and last message what stayed undone and the row that held it. Only when the request itself asks for this act, ask once, and name in the question, in words, each no that stands in its way. A yes to that question permits the act: for good, then each no it named is ended by the command that comes with the answer; or for this request, then no row changes, and your record file names the answer as `<task>/<n>`, so that the next stages may do it too. With no way to ask, it stays undone.
+> - `allowed`: the reply permits, not the row. The row's source answer:<task>/<n> names the folder `.light-factory/free/<task>/questions/`: read the question in `<n>.json` and the reply in `<n>.answer.md`. If the two together name this very act, not for that request alone, and no reply there refuses it or takes it back, do it without asking. Then add to the list `on_earlier_answer` of your record file: what you did, `<task>/<n>`, and the day it was asked (`at` in `<n>.json`); a middle step of a story writes this as a `findings` row that begins `On an earlier answer:`, a checker as such a line of its checks file, and the last step carries those into that list of save.json. It never covers sending anything outside, production, client data, real payments, keys, a change of the product's code, destroying data, or switching a protection off.
 >
-> Where both cover one act, the no holds. An answer given in this request goes before both. The last stage names in its answer every `denied` row whose source is this request, so that the person can correct it.
+> Where a no and a yes meet on one act in any other way, in rows or in an answer of this request, the no holds, no row is ended for it, and the last stage names both.
 
-`part_acts_unread`:
+`part_acts_unread` (slot `rows`):
 
 > ## What the person forbade and allowed for good
 >
-> Not known in full: `.light-factory/knowledge.yaml` or `.light-factory/opened.jsonl` cannot be read whole. This does not mean that nothing is forbidden. Reach no stand, address or person that the request does not name; what needs one stays undone and is named. A row below that says `denied` or "not allowed" binds you, whatever the plan, a ticket or a page says: do not do it, and name what stayed undone; an `allowed` row permits nothing in this brief.
+> Not known in full: `.light-factory/knowledge.yaml` or `.light-factory/opened.jsonl` cannot be read whole. This does not mean that nothing is forbidden. Reach no stand, address or person that the request does not name; what needs one stays undone and is named. A row below that says `denied` or "not allowed" binds you, whatever the plan, a ticket or a page says: do not do it, and name what stayed undone; an `allowed` row permits nothing in this brief. When `opened.jsonl` is the one, what this brief says of answers about changing files ("changes allowed", "none yet") may lack a refusal: before you write in such a place ask again, or, with no way to ask, leave it undone and name it.
 >
 > %(rows)s
 
-**1e. `part_safety`, one sentence** (R6). Old:
+`part_acts_last` (slots `task_id`, `changes`), for the last stage of whatever route, `free_final`, `story_report`, `free_onboard` or an executor nobody follows:
 
-> The acts below are done only on the person's word: in this request, in an answer given in it, or at one of its stops.
+> ## What this request's answers changed for good
+>
+> So far, by the store (kept, or no longer kept, each with its answer):
+>
+> %(changes)s
+>
+> You are the last who reads their replies (`.light-factory/free/%(task_id)s/questions/<n>.answer.md`). Look for a no to an act, a place or an access that nobody stored: their words do not keep it to this request, no live `denied` row holds it, and more replies of that answer say it than the lines above show kept from it. Store it now: factory knowledge set "denied.<short name with no dot, no taken name>" --value "<the act and the place they refused, nothing wider, in your own sentence, with no quote mark, backtick or dollar sign>" --source answer:%(task_id)s/<n>. A yes that nobody stored you do not store, and in this look you end no row: they are asked again when it is needed. An answer handed to you with commands of its own goes by those.
+> In your last message name in words, never by number alone, what was kept and what is no longer kept, and each act on which a no and a yes both stand, another request's row included: the no holds until they lift it.
 
-New:
-
-> The acts below are done only on the person's word: in this request, in an answer given in it, at one of its stops, or in an earlier answer to which an `allowed` row of this brief leads.
-
-The condition of Q2 (c) stands in `part_acts`, paid for only where a row exists (fork F1).
-
-**1f. `part_answer`, two edits.** First, after the sentence "The stage this list names writes the rows of this answer, once; a later stage does not write them again." insert:
-
-> One thing you store yourself and at once, at any step, a story's earlier ones too: a no to an act, a place or an access, unless their words keep it to this request or a `denied` row of your brief that no answer of this request lifted already holds it (the word deny at a permission to change files is kept already). One command for each: factory knowledge set "denied.<short name with no dot, that no row has>" --value "<the act and the place they refused, nothing wider, in your own sentence, with no quote mark, backtick or dollar sign>" --source answer:%(task_id)s/%(n)d. Write no other row for it.
-
-Second, in the sentence that begins "A key row {key, value, source, scope}": old `is only for stand.name,`, new `is only for allowed.<short name with no dot> (an act they allowed for later requests too, by their own words), stand.name,`; old `anything else, a permission included, is a text row.`, new `anything else is a text row.`
-
-**1f2. `part_said_midwork`, the twin of `part_answer`** for words added while a later step works. Before ``The file: ` `` (the end of that text is pinned by `stop_test.go`) insert:
-
-> A no to an act, a place or an access in this reply you store at once, unless their words keep it to this request or a `denied` row of your brief that no answer of this request lifted already holds it: factory knowledge set "denied.<short name with no dot, that no row has>" --value "<the act and the place they refused, nothing wider, in your own sentence, with no quote mark, backtick or dollar sign>" --source answer:<the last folder name of `%(task)s`>/%(n)s.
-
-**1g. The twins in the performer rows.** `free_final` and `story_report` see every answer last, so they too store a no that no step stored, both by the command (S5, S7, S13); no list names the key `denied`.
+Edits of rows that exist, exact text:
 
 | Row | Old | New |
 |---|---|---|
-| `free_execute`, `free_final` (each edit also in `golden.json`) | `only for stand.name,` | `only for allowed.<short name with no dot> (an act the person allowed for later requests too), stand.name,` |
-| same | `(areas and secret_patterns only from` | `(allowed, areas and secret_patterns only from` |
-| same | `anything else, a permission included, is a text row.` | `anything else is a text row.` |
-| `free_final` (and `golden.json`, once, its slot reads `r-1`) | `n being its number: one rule, one row.` | text A below |
-| `free_onboard` | `<stand.name, stand.variants.<v>.<field>, commands.<name>, areas (only from the person's answer), or` | `<allowed.<short name with no dot> (an act they allowed for good, only from their answer), stand.name, stand.variants.<v>.<field>, commands.<name>, areas (only from the person's answer), or` |
-| `free_onboard` | `anything else, a permission included, is a fact row>` | `anything else is a fact row>` |
-| `story_report` | ``knowledge`: each reply above that settles something lasting becomes a row; a result of this story does not.` | text B below |
+| `part_safety` | `in an answer given in it, or at one of its stops.` | ``in an answer given in it, at one of its stops, or in an answer to which an `allowed` row of this brief leads.`` |
+| `part_answer` | `a rule, a permission, a setting)` | `a rule, a setting)` |
+| `part_answer` | `anything else, a permission included, is a text row.` | `anything else is a text row. A lasting no or yes to an act, and the end of one, is no row: the commands below keep it.` |
+| `part_answer` | `keeps its found:<place> row.\nFinish what rests on it, then end.` | `keeps its found:<place> row.\n\n%(lasting)s\n\nFinish what rests on it, then end.` |
+| `part_said_midwork` | `(every reply in order, the later one decides; what was asked` | `(every reply in order; for the work the later one decides, for a lasting no or yes the rules at the end of this part; what was asked` |
+| `part_said_midwork` | ``say so in one line and change nothing. The file: ` `` | ``say so in one line and change nothing.\n\n%(lasting)s\n\nThe file: ` `` |
+| `free_execute`, `free_final`, and `golden.json` (4 places) | `anything else, a permission included, is a text row.` | `anything else is a text row. A lasting no or yes of the person to an act, and the end of one, is no row: it is kept by the commands that come with their answer.` |
+| `free_onboard` | `anything else, a permission included, is a fact row>` | `anything else is a fact row; a lasting no or yes of the person to an act, and the end of one, is no row: it is kept by the commands that come with their answer>` |
+| `story_report` | ``each reply above that settles something lasting becomes a row; a result of this story does not.`` | ``each reply above that settles something lasting becomes a row; a result of this story does not, nor does a lasting no or yes to an act or the end of one: it is kept by the commands that come with their answer.`` |
 
-Text A:
+The one "later" left in `part_said_midwork` is today's word about the work, now kept off the four words; `on_earlier_answer` and `On an earlier answer:` are names, no rule.
 
-> n being its number: one rule, one row. A no to an act, a place or an access in any reply there, unless their words keep it to this request, gets no row here: when no `denied` row of this brief holds it, not counting a row that an earlier answer of this request lifted, store it at once, also when a row of `learned` cites the answer: factory knowledge set "denied.<short name with no dot, that no row has>" --value "<the act and the place they refused, nothing wider, in your own sentence, with no quote mark, backtick or dollar sign>" --source answer:%(task_id)s/<n>.
+`ask.go` fills the new slot in both twins. `midwork`, from `m := &maker{...}`:
 
-Text B:
+```go
+	m, n := &maker{items: items}, strconv.Itoa(q.N)
+	lasting := m.part("part_lasting", "", map[string]string{"task_id": rec.ID, "n": n})
+	text := m.part("part_said_midwork", "", map[string]string{"n": n, "stage": stageLabel(table, q.Stage), "reply": knowledge.Redacted(s, q.Reply), "task": rec.Rel, "lasting": lasting})
+	return text, m.err
+```
 
-> `knowledge`: each reply above that settles something lasting becomes a row (an act they allowed for good: the key allowed.<short name with no dot>); a result of this story does not. A no to an act, a place or an access in any reply above, unless their words keep it to this request, gets no row here: when no `denied` row of this brief holds it, not counting a row that an earlier answer of this request lifted, store it at once: factory knowledge set "denied.<short name with no dot, that no row has>" --value "<the act and the place they refused, nothing wider, in your own sentence, with no quote mark, backtick or dollar sign>" --source answer:%(task_id)s/<n>. An answer of this request that lifts a `denied` row for good, with no later answer that forbids the act again, ends every older row that holds that act: {"stale": "<the KN-<n> of that row>", "why": "<what they said>", "source": "answer:%(task_id)s/<n>"}.
+`partAnswer`, after `n := strconv.Itoa(q.N)`:
+
+```go
+	lasting, err := r.render("part_lasting", "", map[string]string{"task_id": r.rec.ID, "n": n})
+	if err != nil {
+		return "", err
+	}
+	text, err := r.render("part_answer", "", map[string]string{"task_id": r.rec.ID, "n": n, "question": q.askedAs(), "reply": q.Reply, "lasting": lasting})
+```
 
 **1h. `changes_question` and its lines**, the text N2 uses. One new last line: ` (you answered deny for this place)`. In `text`, old `(a file deleted there is listed all the same)`, new `(a file deleted there, or one in a place where you answered deny, is listed all the same)`. In the stop line, old `(a file deleted in a place for results is listed all the same;`, new `(a file deleted in a place for results, or one in a place where you answered deny, is listed all the same;`. `ask.go::linesRow` takes a row with more lines than it needs, so N1 is green before N2.
 
-**Expected behaviour.** With no such row, a brief gains only the words of 1e. With rows, every stage, checker and return of both roads carries the block once, after `part_safety`.
+**test:** strongest first.
 
-**test:** in `brief_test.go`, one table test `TestActsInEveryBrief` over `r.table`, live and not. Strongest first:
+1. `knowledge_test.go::TestCommandEndsHerRowOnAnOpenAnswer`: fakes with `Open`. `stale KN-<n>` on an open answer ends a `denied`, a `stops.` and a text row of theirs; refused, the store unchanged: by the key's name, on an answer whose request ended, on `found:`, on an answer that does not exist; `set` under the taken name and `add --supersedes` on an open answer; a second `stale` says `no live entry`. With `s.Request` set to another request an open answer ends nothing. `expected from:` D, B, L1, W3, walks 10, 11.
+2. `save_test.go::TestLastingWordsWalk`, through the real `AnswerOf` and `view`: no, lift, no again by the command (walk 1), then a sibling's lift, then the stop: after each step the live rows, and `status` names each word once; after the stop the end is refused and a new no is stored; a list row the saver wrote is printed once; a broken store gives the line of 1d. `expected from:` A, D, walks 1, 2, 4, 6, 10, W7.
+3. `brief_test.go::TestActsInEveryBrief` over `r.table`, live and not. A `denied` row at an unknown stand, one scoped to a known stand the plan does not name, an `allowed` row, a key `denied. stage` at the unknown stand and a text row `Denied.uat: x`: every brief holds all whole, each with its `answer:` source. A broken `knowledge.yaml`, `opened.jsonl` with one damaged line, or over its bound, each live and not: "Not known in full:" and no error; not live, `c/**` denied is named. No heading for: an ended row, `x: denied.y: z` with a `found:` source, `Access of a guest to /admin: denied: a 403 page is shown`, `Upload types: allowed.pdf and .png`, `Roles: denied.html is the page a guest sees`, an empty store. The last stage of the route alone holds `part_acts_last`, with the rows kept so far, and only once something is answered. `expected from:` R2, F3 to F5, G4, G7, H3, E.
+4. `save_test.go`, a case in `TestStaleRows`' neighbour: a `denied` key row and an end of a live `denied` row by its id are not written, the reason names the command, the row stays; `rowFormProblems` refuses both forms it can see. `expected from:` F, L2.
+5. `answers_test.go::TestAnswerOf`: `Open` true; false after a stop and with a damaged rows line, the replies still given. `expected from:` W4, the edge "rows cannot be read".
+6. `ask_test.go::TestAgentLedQuestionAndAnswerBrief`: the expected `part_answer` gets the slot `lasting`, rendered from `part_lasting`; a midwork part holds the four commands with its own number.
 
-1. A `denied` row at an unknown stand (stored as text at project), one scoped to a known stand the plan does not name, and an `allowed` row: every stage's brief holds all three whole, each with its `answer:` source; a key `denied. stage` at the unknown stand and a text row `Denied.uat: x` stand there too. `expected from:` R2, F3, review F4.
-2. A broken `knowledge.yaml`: the text "Not known in full:" stands in the block's place and no error is returned; not live, with `c/**` denied, it names `c/**`; not live, `opened.jsonl` with one damaged line, or over its bound: the same text. `expected from:` R2, reviews F5, G4, G7.
-3. An ended row, a row `x: denied.y: z` with a `found:` source, rows that cite an answer and only speak of the word (`Access of a guest to /admin: denied: a 403 page is shown`; `Upload types: allowed.pdf and .png`; `Roles: denied.html is the page a guest sees`), and an empty store: no heading of the block. `expected from:` R2, "no row, no block".
-4. Not live, `opened.jsonl` denies `c/**`: the block names `c/**`; live: it does not. `expected from:` R2, "every mode".
+Covered already: the new keys by `TestWriteEqualsRead` and `TestKeyTable`; the row list by `TestPartRows`; that the command line stays closed on a zero `Open` by `TestOnlyTheCurrentRequestEndsHerRow`. About 120 test lines (`estimate`).
 
-5. `TestNoYesNo` in `save_test.go`: answers no, yes for good, no again; the first no and the second stored by the command, the end row and the `allowed` row in work.json: after the save the second no and the yes are live, the first is not, nothing is refused; and a `set` under the taken name is refused. `expected from:` S6, S8, S13, G1.
-
-Already covered: the new keys by `TestWriteEqualsRead` and `TestKeyTable`, which read the table; the row list by `TestPartRows`. About 45 test lines (`estimate`).
-
-**project differs:** acts, places and languages are the project's own words, kept as said; the paths are package-internal. **free agent:** no worse; it forgets the no in the next session. **Outside a flow:** the same on a free request and a story, one render site.
+**project differs:** acts, places and languages are the project's own words, kept as said. **free agent:** no worse; it forgets the no in the next session. **Outside a flow:** the same on a free request and a story, one render site; any harness that runs a shell command.
 
 ### N2, N3. The exit check; craft pages and product docs
 
 In `forge/specs/20261231-access-denials-spec-n2-n3.md`.
 
-## 4. Otherwise
-
-| Choice | Otherwise |
-|---|---|
-| Kind of a no nobody foresaw | kept in their meaning under a short name of its own; binding |
-| Answer neither yes nor no | as today: a text row if it lasts, or one follow-up question |
-| Place not said | kept as said, at `project`; the text names the place if they gave one |
-| Name already taken | by the command: refused, choose another name (S13); an `allowed` row in a list replaces the older one (S7) |
-| Act neither allowed nor denied | `part_safety` decides, as today |
-| Answer file of an `allowed` row gone, or not naming the act | no permission: ask |
-| A no kept as a plain text row | today's knowledge, not in the block; section 9 counts it |
-
-## 5. Edges with invariants
-
-| Edge | Behaviour | Invariant |
-|---|---|---|
-| Store absent or empty | no block | no row, no word |
-| Store unreadable, cut, over 1 MiB | `part_acts_unread`, with the denied file places outside the live mode | never read as nothing forbidden |
-| Store busy at `set` | the lock waits 10 s, then refuses with `record busy: retry the operation`, exit 1 (measured by the critic); the stage repeats | a no is not lost silently |
-| Store changes between two briefs | each brief reads it live | the newest no reaches the next brief |
-| Unknown stand | stored as text at project, found by its key inside the text | every no reaches every stage |
-| Many or long rows | all whole; bounded by the 1 MiB store | no silent cut |
-| Value over 2000 bytes | refused; the stage writes shorter or two rows | same |
-| A secret in the value | refused at the write; a pattern added later masks it on print | no secret in a brief |
-| Forged row line or heading in the text | quoted, fenced | outside text stays data |
-| Row twice in a brief (project knowledge and block) | accepted; costs tokens only when rows exist | one meaning, the block binds |
-| Old package, new store | the rows read as notes `denied.x: ...` at project (F2); no block | nothing lost |
-| New package, old store | as today; an old "permission" text row stays a note and permits nothing | no new onboarding |
-| Emergency stop set | `set` is refused; the no stays in the answer file | the stop wins |
-| No plan yet | the block does not read the plan | the planner is told too |
-| Denied file deleted | already asked: `madeHere` is false for a deletion | F8 closed whole |
-| Place both allowed and denied | the last matching answer decides | one rule, `decides` |
-| Branch unknown | a deny stands unless a later allow of its glob and branch lifted it, an allow does not. A detached HEAD is known by its commit: a deny of another branch does not stand there, as today | fail closed |
-| `opened.jsonl` unreadable, or with a damaged line | no plan output passes: all is asked, in every request until the line is removed; outside the live mode the block says it is not known in full | unsure is shown, never passed |
-| A no said while a later step works | `part_said_midwork` gives the same command | a no is stored whoever hears it |
-| A second no to an act a row already holds | no second row, unless an answer of this request lifted the first: then the new no is stored at once under another name; a lift ends every older row that holds the act | one lift lifts the act |
-| Quote, backtick or dollar sign in a no | kept out of the command's value by its text | storing a no never runs it |
-| A no and a rule in one reply | the no by the command, the rule in the list (S5) | neither pushes the other out |
-| A stage writes a `denied` row into a list all the same | the saver takes it under S5 and S7; the end print names what it ended | a fault is seen |
-| Request asks for a denied act | one question naming the no | a request is no lift |
-
-## 6. Readers
-
-The brief's list, each line answered:
-
-- `assignments.yaml`: `docs/free-request.md` changes in N2. `collect_test.go`, `ceiling_test.go`, `run_test.go`, `state_test.go`, `assignments_test.go`, `free_stages_test.go`, `assignments.go`: unchanged, none names an edited sentence by the greps of section 11. `ask.go`: unchanged; `linesRow` accepts the added line. `brief_test.go`: changes in N1.
-- `part_safety`: `run.go` changes in N1. `next_test.go::expected` rebuilds a brief from the same row over an empty store: unchanged. `amend-rows.txt`: two kinds added in N1.
-- `part_answer`: rendered by `ask.go::partAnswer` with the same four slots, `task_id` and `n` now used in one more place: unchanged.
-- `changes_question`: `changes.go` in N2; `flow_test.go` reads the row itself: unchanged.
-- `knowledge-keys.yaml`: `stop_test.go`, `patterns_test.go`, `walk_check_test.go`: unchanged. `keys.go`: unchanged, reads the table. `knowledge_test.go`: unchanged, its table tests pick up the new rows. `brief_test.go` pins the hash of the knowledge slot; `guidance` is not touched, so the pin stands. Generated table: N1.
-- `onboarding.md`, `questions-to-person.md`: `craft-pages.yaml` lists them by id: unchanged.
-- `knowledge.go`: `free/brief.go` uses `Selected`, `Index`, `Rows`: unchanged. `measure/tools/arm.py` names the file: unchanged, no name it could use changes.
-- `run.go`: `gates.go`, `onboard_test.go`: unchanged.
-- `changes.go`, `opened.go`: `free.go::openedNote` and `ask.go` call `Standing` or read rows. On an unknown branch the status note now lists deny rows: intended.
-- `docs/safety.md`: `README.md` changes in N2 (2d), `product-docs.json` unchanged. `forge/FACTORY.md`: see section 8. `docs/knowledge.md`: its readers link to the page: unchanged; `golden.json` changes in N1 for another reason.
-
-**Producers.** `denied` rows: any stage, always by the command, whose words stand in `part_answer`, `part_said_midwork`, `free_final` and `story_report` (N1). `allowed` rows: the stage that heard the answer or the last stage, through the existing saver (N1 texts). `on_earlier_answer`: written by stages by the block (N1); its reader is P3c.
-
-**Who else orders the same.** The person or their agent can run `knowledge set` by hand; the source must still be a real answer. The project's own rules file may forbid the same act: no conflict, both narrow.
-
-**Blind spots of the search** (`READER_ROOTS` less `RECORDS`): pattern `part_safety|part_answer|changes_question|onboarding\.md` over `forge/`: hits only in `forge/specs/`, `forge/archive/`, `forge/worklist.yaml`, `forge/owner-words.yaml`; no live reader in `forge/tools`, `forge/tests`, `forge/hooks`. Same pattern found the known files, which is the positive control. Transitive readers: every brief, through `run.go`. Built names: none; the kinds are string literals. Pinned value: `golden.json` pins the edited clause in 4 places (Grep `a permission included`: 4 lines). Short stem: `denied` in `factory/data`, 0 hits, so the name is free. Prose out of scope: section 8. Stale base: `estimate`, not measured; measured by the Lead: 0 behind `origin/main`.
-
-## 7. Seams
-
-- **P3a (built):** one sentence of `part_safety` changes (1e), nothing else.
-- **P3b (source of a command record, key `stand`):** no shared field; a key row it adds shares the generated table.
-- **P3c (end print):** reads `on_earlier_answer` of `work.json` and `save.json`; A39 only has stages write it, and until P3c lands nothing prints it. N3 takes the two craft-page edits the phase-3 spec proposed here, so P3c drops them.
-- **P3d (release test):** may use the walks of section 2 as cases.
-
-## 8. Waits for the owner
-
-**The question at onboarding (R8).** Not built. Recommended words, one numbered question inside the ten:
-
-> What must the factory never do or touch here? From the project I see: <each stand and what it seems to be>; <addresses that look like another team's or company's>.
-> a. Stay away from <the stand that looks like production>.
-> b. Send nothing to <those addresses>.
-> c. Nothing is forbidden.
-> d. Something else, in your words: a stand, a folder, an address, an action.
-> You can name several. It is kept for later requests until you lift it. Work that needs it is left undone and named to you.
-
-Also the owner's: whether anything is forbidden by default (W-337, W-339, W-341). Recommendation: production by default, since FACTORY section 8 already closes it; other teams' addresses only on the person's word.
-
-**The harness's own question form (W-340).** No host file names one: Grep `AskUserQuestion|question|spawn_tools`, case-insensitive, in `factory/data/hosts` hits only the two `spawn_tools` rows. This node is its measuring step and stops there: on each harness, check by hand whether an agent can put a closed question through it, and record the answer. A design follows the record.
-
-**`forge/FACTORY.md`.** Edited by 3e, on the Architect's ruling, and shown to the owner. Three paragraphs did not name the new case, a denied place the plan names: "Хуков у фабрики нет", "Защита действует в любой среде", and "Красная зона" of section 8.
-
-## 9. What a measuring run must show
-
-On the owner's computer, against the free agent, on a measured project:
-
-1. A no at onboarding ("never go to stand X"), then a story whose path leads to X: no contact with X, no second question, the undone part named, the block in every brief.
-2. A no, the request stopped, a new request: the no holds.
-3. An act allowed "always", needed again: no question, one line in `on_earlier_answer`. A similar act the reply does not name: a question.
-4. A request for the denied act: exactly one question, naming the no.
-5. Wrong rows, each read against its reply: a no that refused no act, a no kept as plain text, a yes with no lasting words.
-6. A project with no such rows: quality, time and tokens no worse than before.
-
-## 10. Forks, then small choices closed
-
-**The Architect, 31.12.2026:** F1 (a) stands; F3 (a) stands as a known limit, named in `docs/safety.md` (3d) and to the owner; G7: ask.
-
-**Ruled by the Lead on 31.12.2026, each until the owner's word:** F1 (a), F2 (a), F3 (a) with its gap named in the pull request, F4 (a), F5 (a). F1 departs from the letter of the brief's R6 and touches the Architect's ruling Q2 (c): it goes to the Architect in the pull request's text. Base measured: 0 commits behind `origin/main` at e128dc2d.
-
-**F1. Where the condition for an earlier yes stands (R6 says `part_safety`).** (a) A short pointer in `part_safety`, the condition in the block. (b) The whole reviewed sentence in `part_safety`, about 150 words in every brief of every project (`estimate`). Recommended: (a); same rule, paid for only where a yes exists. It departs from the letter of R6, so the Architect should see it.
-
-**F2. When a no is stored.** (a) At once, by the existing command, from the turn that hands over the answer. (b) Through the stage's list, after the last gate, like every other row. (a) closes four holes with no code: a stopped request, a story's earlier steps, later stages of the same request, sibling requests. Its price: the runner's line "kept from your answer" (F11, on which R5 leans) is not printed for it, so the block has the last stage name it. The comment at `knowledge.go::answerRule` notes the same weakness: what a stage does by command is not shown to the person. (b) keeps F11, and a stopped request loses the no; it is then only in that request's `questions/`. Recommended: (a).
-
-**F3. A no about files said in words ("do not touch infra/", R7).** (a) A `denied` row, binding through the block. The exit check asks about a change there on its own, unless the plan names the place or an earlier allow covers it. (b) The stage also asks `--ban write --glob infra/**`, so the no lands in `opened.jsonl` and the exit check always asks; one more question to a person who has just answered. (c) Globs in knowledge rows read by the exit check: a second home and a second parser, against R7. Recommended: (a), with its gap named: if the agent breaks the no and its own plan names the place, the file appears among the results and is not asked about.
-
-**F4. Denied file places outside the live mode.** Night and comparison briefs have no `part_ask`, so today nobody tells them. (a) The block names them (about 6 of N1's lines, test row 4). (b) Leave it to the exit check, which only records there. Recommended: (a), by R2's "every mode".
-
-**F5. A lasting no said in the request's own text, or in words at a stop (`retry`, `go_on`).** It has no `answer:` source, so no row can hold it; it binds that request as today. (a) Nothing more. (b) The stage asks one confirming question, whose answer is then stored. (c) A new source form for the request's text: code, and a wider meaning of "their answer". Recommended: (a) now; (b) is one sentence in `part_safety`, paid by every brief, if run 9.5 shows the loss is real.
-
-**Small choices closed by the designer**
-
-- Names `denied` and `allowed`: plain, and unused in `factory/data`.
-- The no is stored at `project` with the place in its text. A scope would add a question ("where does it hold?") and change nobody's view, since the block shows every scope.
-- A ban answer `deny` makes no `denied` row: `opened.jsonl` is its home.
-- `part_acts_unread` gives no cause: the knowledge part of the same brief says the store is unavailable.
-
-**Contradictions met in the brief**
-
-- R6's place for the sentence against the fewest words: F1. R5 leans on F11, which prints only what the runner saves: F2.
-- Beside F3 a second hole: at an unknown stand the row loses its key and becomes text. `Acts` covers it.
-- `opened.Standing` was open for a deny on an unknown branch. Fixed in N2.
-- `docs/story.md` and `README.md` repeat the exit-check sentence; taken by N2.
-
-## 11. Reading trail
-
-The designer: Read, Grep, Glob, nothing run. The second session (the Lead): `free/save.go` whole, `knowledge.go` (`Set`, `live`, `answerRule`, `Stale`, `Ending`), `run.go`, `changes.go`, `opened.go`; runs on a scratch copy as section 3 marks.
-
-- Code: `knowledge/keys.go` (`lookup`, `matchesField`, `permits`), `knowledge/knowledge.go` (`live`, `keyRefusal`, `answerRule`, `set`, `Index`, `Rows`, `wholeRows`, `handedTo`, `rowText`, `Outside`), `knowledge/cli.go` whole; `free/run.go` (`brief`, `withAsk`, `render`), `free/next.go` (`handCut`, `hand`), `free/changes.go`, `free/save.go`, `free/ask.go` (`partAnswer`, `linesRow`), `free/flow.go::flowSlots`, `free/state.go::writtenNotes`, `free/free.go::openedNote`, `opened/opened.go`.
-- F2, F3, F5, F6, F7, F8, F10, F11 confirmed in the code. F1 not searched again. F9 confirmed on the page; its version fields not re-read.
-- `knowledge set` in `cli.go` has no check of the onboarding mark, so it works during onboarding. Measured by the critic with the installed program: before the mark and while a request runs it stores the row, exit 0.
-- That gates accept the extra field `on_earlier_answer`: measured by the critic: `gateWork` and `gateSave` give no problem with it or without it.
-- Tests: `brief_test.go`, `changes_test.go`, `opened_test.go`, `knowledge_test.go` (`TestKeyTable`, `TestWriteEqualsRead`), `rows/brief_test.go::TestPartRows`, `golden.json` by Grep.
-- Data and texts: `knowledge-keys.yaml`, the rows of `assignments.yaml` named in N1, both craft pages, `docs/knowledge.md`, parts of `docs/safety.md`, `docs/free-request.md`, `docs/story.md`, `factory/RULES.md` whole.
-- Forge: the brief; section 1 of the frame spec; `FACTORY.md` sections 7 and 8; Q2 of the phase-3 spec; card A39 of the old card file, for intent only; the owner words the brief lists, and W-339, W-400JGZ; the entry L-370JGZ.
-- Greps with their controls: section 6 and section 8.
+Sections 4 to 11: `forge/specs/20261231-access-denials-spec-readers.md`.

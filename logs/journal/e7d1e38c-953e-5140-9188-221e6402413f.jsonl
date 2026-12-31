@@ -1,3 +1,7 @@
 {"ts": "2026-12-31T01:48:45Z", "task": "", "event": "session_model", "by": "budget", "note": "role:main model:claude-opus-5-6"}
 {"ts": "2026-12-31T01:49:01Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (b): the main checkout stays on main; work in your linked worktree: git worktree add <dir> -b w/<task>; caller: main"}
 {"ts": "2026-12-31T01:52:38Z", "task": "t-11795JKZ", "event": "prepare", "by": "dispatch", "note": "prepared: designer t-11795JKZ", "issued": true, "role": "designer", "dod": "`none -- a draft; the Lead runs its fragments on a scratch copy, then a plan critic reads it`", "work": "L-370JGZ"}
+{"ts": "2026-12-31T01:53:50Z", "task": "t-11795JKZ", "event": "dispatch", "by": "hook", "note": "role:designer handle:a9da7bc28edd36978"}
+{"ts": "2026-12-31T01:54:02Z", "task": "t-11795JKZ", "event": "session_model", "by": "budget", "note": "role:designer model:claude-opus-5-6"}
+{"ts": "2026-12-31T01:58:34Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 301851 of 300000"}
+{"ts": "2026-12-31T02:06:26Z", "task": "t-11795JKZ", "event": "return", "by": "lead", "note": "role:designer re-spec of A39 N1 drafted in three files, each under the cap; forks F6 F7 F8, none gives up A to C; nothing run"}
