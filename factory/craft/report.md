@@ -56,7 +56,7 @@ Craft page for the stage that writes the final report the person reads.
 
 ### Where the work lives
 
-- Branches, commits and the merge request follow the project's rules. The factory never switches the branch of a working tree the person or another group works in, since their checkout and uncommitted work would change under them. The branch question goes with the question on what may be sent out, where the merge request is asked anyway; the person's word names the switch, or a linked worktree as a new root. Until then nothing is committed and the other work goes on. In an unattended run no permission or root is asked: the tree stays as it is, named in the report.
+- Branches, commits and the merge request follow the project's rules. The factory never switches the branch of a working tree the person or another group works in, since their checkout and uncommitted work would change under them. The branch question goes with the question on what may be sent out, where the merge request is asked; when nothing is to be sent, it is asked by itself; the person's word names the switch, or a linked worktree as a new root. Until then nothing is committed and the other work goes on. In an unattended run no permission or root is asked: the tree stays as it is, named in the report.
 
 ## How checked
 
