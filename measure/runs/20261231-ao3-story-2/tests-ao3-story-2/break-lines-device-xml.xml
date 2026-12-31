@@ -1,0 +1,75 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="4" failures="4" errors="0" skipped="0" time="33.774" timestamp="2026-12-31T18:39:18" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.AutoDownloadTest" tests="1" failures="1" errors="0" skipped="0" time="22.808" timestamp="2026-12-31T18:39:18" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="autoDownload_startsFromEveryRatingPath" classname="com.example.ao3_wrapper.AutoDownloadTest" time="22.808">
+      <failure>java.lang.AssertionError: Library, auto-download on: a download is started
+Expected: &lt;true&gt;
+but: was &lt;false&gt;
+at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:20)
+at org.junit.Assert.assertThat(Assert.java:964)
+at org.junit.rules.ErrorCollector$1.call(ErrorCollector.java:77)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at org.junit.rules.ErrorCollector.checkThat(ErrorCollector.java:75)
+at com.example.ao3_wrapper.AutoDownloadTest.autoDownload_startsFromEveryRatingPath(AutoDownloadTest.kt:102)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.ListingBridgeTest" tests="2" failures="2" errors="0" skipped="0" time="8.368" timestamp="2026-12-31T18:39:18" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="workEnd_marksReadOnlyOnLastChapter" classname="com.example.ao3_wrapper.ListingBridgeTest" time="6.012">
+      <failure>java.lang.AssertionError: end of a chapter that is not the last
+Expected: &lt;[]&gt;
+but: was &lt;[onWorkFinished|12]&gt;
+at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:20)
+at org.junit.Assert.assertThat(Assert.java:964)
+at org.junit.rules.ErrorCollector$1.call(ErrorCollector.java:77)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at org.junit.rules.ErrorCollector.checkThat(ErrorCollector.java:75)
+at com.example.ao3_wrapper.ListingBridgeTest.expect(ListingBridgeTest.kt:24)
+at com.example.ao3_wrapper.ListingBridgeTest.workEnd_marksReadOnlyOnLastChapter(ListingBridgeTest.kt:113)
+</failure>
+    </testcase>
+    <testcase name="listingPage_bridgeButtonsAndBadges" classname="com.example.ao3_wrapper.ListingBridgeTest" time="2.356">
+      <failure>java.lang.AssertionError: tag button only where a personal tag is
+Expected: "3"
+but: was ""
+at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:20)
+at org.junit.Assert.assertThat(Assert.java:964)
+at org.junit.rules.ErrorCollector$1.call(ErrorCollector.java:77)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at org.junit.rules.ErrorCollector.checkThat(ErrorCollector.java:75)
+at com.example.ao3_wrapper.ListingBridgeTest.expect(ListingBridgeTest.kt:24)
+at com.example.ao3_wrapper.ListingBridgeTest.listingPage_bridgeButtonsAndBadges(ListingBridgeTest.kt:45)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingRulesTest" tests="1" failures="1" errors="0" skipped="0" time="0.717" timestamp="2026-12-31T18:39:18" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="deselect_removesRowOnlyWhenNothingRemains" classname="com.example.ao3_wrapper.RatingRulesTest" time="0.717">
+      <failure>java.lang.AssertionError: panel: the downloaded work keeps its file link
+Expected: "/local/920004.epub"
+but: was null
+at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:20)
+at org.junit.Assert.assertThat(Assert.java:964)
+at org.junit.rules.ErrorCollector$1.call(ErrorCollector.java:77)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at org.junit.rules.ErrorCollector.checkThat(ErrorCollector.java:75)
+at com.example.ao3_wrapper.RatingRulesTest.expect(RatingRulesTest.kt:25)
+at com.example.ao3_wrapper.RatingRulesTest.deselect_removesRowOnlyWhenNothingRemains(RatingRulesTest.kt:51)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
