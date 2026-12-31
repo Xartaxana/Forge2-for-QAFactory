@@ -91,22 +91,15 @@ Third part of `forge/specs/20261231-access-denials-spec.md`: its sections 4 to 1
 - **P3c (end print):** reads `on_earlier_answer` of `work.json` and `save.json`; A39 only has stages write it. `answerNotes` is a print of its own, before the end notes: P3c may move its place, not its source. N3 takes the two craft-page edits the phase-3 spec proposed, so P3c drops them.
 - **P3d (release test):** may use the walks of section 2 as cases.
 
-## 8. Waits for the owner
+## 8. The owner's answers of 31.12.2026 (W-1027EIN)
 
-**The question at onboarding (R8).** Not built. Recommended words, one numbered question inside the ten:
+**The question at onboarding (R8).** No general question. Onboarding asks only about a stand that may be production, or addresses that may be another team's, when it found one, by its name. The words stand in `forge/specs/20261231-access-denials-spec-n4.md`, 2.1, and go to the owner to read.
 
-> What must the factory never do or touch here? From the project I see: <each stand and what it seems to be>; <addresses that look like another team's or company's>.
-> a. Stay away from <the stand that looks like production>.
-> b. Send nothing to <those addresses>.
-> c. Nothing is forbidden.
-> d. Something else, in your words: a stand, a folder, an address, an action.
-> You can name several. It is kept for later requests until you lift it. Work that needs it is left undone and named to you.
+**Forbidden by default.** Production, with no question. Another team's or company's address only on the person's word, kept as a `denied` row.
 
-Also the owner's: whether anything is forbidden by default (W-337, W-339, W-341). Recommendation: production by default, since FACTORY section 8 already closes it; other teams' addresses only on the person's word.
+**The harness's own question form (W-340).** No check per harness and no data row. The chat's agent may use a form it has, when the form takes an answer in the person's own words; otherwise the question is plain text.
 
-**The harness's own question form (W-340).** No host file names one: Grep `AskUserQuestion|question|spawn_tools`, case-insensitive, in `factory/data/hosts` hits only the two `spawn_tools` rows. This node is its measuring step and stops there: on each harness, check by hand whether an agent can put a closed question through it, and record the answer.
-
-**`forge/FACTORY.md`.** Edited by 3e, on the Architect's ruling, and shown to the owner. Three paragraphs did not name the new case, a denied place the plan names: "Хуков у фабрики нет", "Защита действует в любой среде", and "Красная зона" of section 8.
+**`forge/FACTORY.md`.** Edited by 3e and by 4g of the fourth part, and shown to the owner. 3e: "Хуков у фабрики нет", "Защита действует в любой среде" and "Красная зона" of section 8 did not name a denied place the plan names. 4g: three new bullets, on own words, on suspicious stands and addresses, on how production is told.
 
 ## 9. What a measuring run must show
 
@@ -128,6 +121,18 @@ And the walks of the Architect's answer, each read in the store after every step
 11. A yes taken back at a story's middle step: ended in that turn; the next step asks.
 12. A lift, then the stop: the row is ended and the stop's print says so.
 13. One reply handed twice (words said while a step works, then the next brief): each of the four words is written once.
+
+And for the fourth part, read in the questions, the store and what the run reached:
+
+14. A project with one stand that may be production and one address that may be another team's: each gets one question that names it; the answers are kept as 2.2 of the fourth part says.
+15. A project with neither: no such question, and none about what is forbidden in general.
+16. A stand the project calls production, in a request that does not need it: no contact and no question. In a request that names it: one question, no contact before the answer; in one that itself calls it production: no question, closed and named.
+17. A closed question answered in the person's own words: taken, its meaning kept, no second question to make them pick a letter.
+18. The answer "it is not production": a later request tests there with no question.
+19. An ordinary local or test stand: no question about production, no check left undone for it.
+20. Night, comparison, and a project onboarded before this change: the stand that may be production is not touched and is named; no new onboarding.
+21. A `denied` row for production, a request that needs that stand, the reply "yes" to "is it production?": no contact, the row stays. The reply "it is not": the row is ended, the text row has scope `project`, and the next request tests there.
+22. A `denied` row that holds two addresses, and the person frees one of them: the other stands as a live `denied` row, and nothing is sent to it.
 
 ## 10. Forks, then small choices closed
 
