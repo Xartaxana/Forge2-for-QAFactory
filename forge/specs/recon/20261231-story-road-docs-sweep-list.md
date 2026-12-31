@@ -292,7 +292,7 @@ every row: `question to the owner`.
 |---|---|---|---|---|
 | C1 | P17 | P1, P5 | Code at the S5 exit checks completeness only | Code at the exit of the testing step checks completeness only |
 | C2 | P17 | P5 | the automator decides HOW | the tester decides HOW |
-| C3 | P17 | P5 | The automator picks the pyramid level, extends existing tests, parameterises and merges checks; the goal is everything checked at the least cost and nothing missed. | The test planner picks the pyramid level and proposes the tests; the tester extends existing tests, parameterises and merges checks; the goal is everything checked at the least cost and nothing missed. (this moves the choice of the level from one role to another, as the package has it) |
+| C3 | P17 | P5 | The automator picks the pyramid level, extends existing tests, parameterises and merges checks; the goal is everything checked at the least cost and nothing missed. | The test planner picks the pyramid level and proposes the tests; the tester extends existing tests, parameterises and merges checks; the goal is everything checked at the least cost and nothing missed. |
 | C4 | P17 | P5 | The code critic judges the automator's choice | The code critic judges their choice |
 | C5 | P21 | P7 | Delivery has three outcomes, not two | Delivery has four outcomes, not two |
 | C6 | P21 | P7 | the end of the line: nothing is said of a fourth outcome | The fourth -- "not decided" (W-781IMT): no main part was checked, or the record holds something that could change the word and no other outcome names it; the report says what it is and what would settle it. |
@@ -306,6 +306,8 @@ every row: `question to the owner`.
 | C14 | P26 | P1 | each such observation goes to the analyst | each such observation goes to the tester |
 | C15 | P26 | P1 | The analyst walks every suspicious unconfirmed place | The tester walks every suspicious unconfirmed place |
 | C16 | P26 | P1 | the analyst walks it by hand | the tester walks it by hand |
+
+C3 moves the choice of the level from one role, the automator, to another, the test planner, as the package has it.
 
 Two sentences are more than a name, and no wording is proposed here; the verdict is the same, `question to the owner`: P26 says that each step
 of a manual case is done by a factory tool that records the evidence itself (the package has no such recorder: the tester saves the evidence); P21 says that
