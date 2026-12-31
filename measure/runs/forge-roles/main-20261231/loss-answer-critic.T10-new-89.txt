@@ -1,0 +1,65 @@
+dispatch-risk: blocker -- `check` never reads the `risk:` line, so an empty or repeated one passes as `ok`, exit 0. The spec requires `missing: risk` and `repeated: risk`, and the hand-back reports this item as DONE with no deviations.
+
+failure_class: capability (the spec states both edges explicitly)
+
+I had no shell in this session. Every result below is traced from the code, not run.
+
+## Findings
+
+**1. BLOCKS: the `check` half of the change is missing. `forge/tools/dispatch.py:22` (`NAMES`), `:24` (`HEAD`), `:75-84` (`parse`), `:115` (`check`).**
+`HEAD` is built only from `NAMES`, and the diff does not add `risk` there. A `risk:` line therefore fails `HEAD.match`, falls to the `KEY` branch at `:83`, sets `cur = None` and is dropped. It never reaches `out` or `rep`, and the loop at `:115` never visits it.
+- **Empty value:** a valid builder header plus `risk:` prints `ok`, exit 0. The spec wants `missing: risk`, exit 1.
+- **Repeated line:** a valid header plus `risk: a` and `risk: b` prints `ok`, exit 0. The spec wants `repeated: risk`, exit 1.
+- **Effect:** the critic is meant to read this line first, and a blank or contradictory one passes the checker silently.
+- **Fix trap:** adding `risk` to `NAMES` alone is wrong. `problems` at `:93` exempts only `test` from being required, so every header without a risk line would then print `missing: risk`. That breaks the edge "an absent one is fine" and the non-goal "no new required line". The absent case needs its own exemption for `risk`, for every role including builder.
+
+**2. BLOCKS: the required `check` tests are absent, and the note about them hides finding 1. `forge/tests/test_token_tools.py:225-238`; `input/report.md:5, 17, 22`.**
+- The spec's `test:` line asks for rows "for check on the risk line". The report drops both as "over budget", yet each is one more lambda row in the existing `test_dispatch_check` table.
+- Either row would have failed against this diff. The green 146-test run therefore says nothing about the `check` edges.
+- The report also says "DONE" and "Deviations from the spec: none", which is false on both counts.
+- Rows needed: empty -> 1, `missing: risk`; repeated -> 1, `repeated: risk`; one filled line -> 0, `ok`. The absent case is already covered by the first row (`:226`).
+
+**3. Does not block, fix in the same round: the position of the line is not tested. The new `test_dispatch_new_risk`, diff line 14.**
+The spec says `risk: X` is printed after the test line, but the test only asserts that the text is somewhere in the output. If `rows.append("risk: ...")` moved above the `test:` row, or to the top of the header, the test would still pass. Assert the adjacent pair instead, e.g. `"test: none -- t\nrisk: a stale carrier\n" in out` with line endings normalised.
+
+**4. Does not block, correct the hand-back: the `similar:` line is false. `input/report.md:19`.**
+It claims the search for `def check|def parse` under `forge/tools` gives 2 hits, both in `dispatch.py`. My search, with a stricter pattern, gives 5:
+- `forge/tools/dispatch.py:58` and `:108`
+- `forge/tools/ci.py:169`
+- `forge/tools/rule_cuts.py:113`
+- `forge/tools/words.py:310`
+
+By name and signature the other three look unrelated to dispatch headers (I did not read their bodies). The same line's conclusion, "check already reads every header line", is the false premise behind finding 1.
+
+**5. Does not block, attach a full witness: the pasted output is not complete. `input/report.md:11-13`.**
+It shows 72 + 2 = 74 test dots against "146 passed". The `[ 98%]` mark fits 144 of 146, so one full 72-dot line appears to have been cut. The total may well be right, but the output is not verbatim.
+
+## Seam and class notes
+- **What is correct in `new`:** the option is registered, and the value joins `flags`, so `\n` and `\r` are refused with exit 2. The line is appended after `test:`, and nothing is printed when `--risk` is absent.
+- **Silent edge:** `new --risk ""` prints no line and no complaint. The spec covers only an absent option, and this matches how `--test ""` behaves for a non-builder. Not a finding.
+- **class completeness:** surface is the header-name table and its readers. Neighbours walked: `HEAD`, `parse`, `problems`, `check`, `new`, `main`, the module docstring, and the tests' own `NAMES` copy (`test_token_tools.py:13`). That copy should stay without `risk`: `test_dispatch_new` (`:205`) expects exactly those lines, and the rows at `:237` expect each absent name to be missing.
+- **Docstring:** `:6` and `:8` will describe `check` correctly once finding 1 is fixed.
+
+tests: blocker -- finding 2; finding 3 is a weak assertion
+DUPLICATION AND CONSISTENCY: none found: searched `risk:`, `--risk` and `"risk"` over the tree, hits only in the task and input files
+CODE QUALITY: none found beyond finding 1; the added code is small and follows the existing pattern
+One road: fit -- no language, project or case name is introduced
+VARIETY: fit -- the tool gates nothing; no unknown value stops a stage
+probe: none -- no shell or runner in this session, and the change is not applied to the tree
+
+## Spot-checks
+- **"check reads the risk line like the others":** refuted by tracing `:22` -> `:24` -> `:75` -> `:83` -> `:115`. Positive control: `role` is in `NAMES`, and its repeat is caught by the test row at `:233`. Second control: `feature: F19`, a key outside `NAMES`, is ignored with `ok` at `:234`, which is exactly how `risk:` behaves now.
+- **"2 hits, both in dispatch.py":** refuted by search, 5 hits.
+- **"146 passed":** not reproduced, no shell.
+
+## Trail
+- `input/spec.md`, `input/report.md`, `input/change.diff`: whole
+- `forge/tools/dispatch.py`: whole (1-171, the code before the change)
+- `forge/tests/test_token_tools.py`: 1-36 and 165-264, plus a search for `dispatch|^BASE|^NAMES|def run`
+- `.claude/agents/critic.md`: whole
+- Search `def (check|parse)\b` in `forge/tools`: 5 hits
+- Search `risk:|--risk|"risk"`, case-insensitive, whole tree: 4 files (`task.md` and the three input files)
+- Search for users of `dispatch.py` in py/json/yaml files: `forge/hooks/budget.py` mentions it only for the caps line; no other code reader of the header names found
+
+questions: none
+needed beyond the manifest: none
