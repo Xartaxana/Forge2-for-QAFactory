@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -350,6 +351,7 @@ func TestListAndKeepUndoInOneStop(t *testing.T) {
 
 // Expected from: spec 20261225 free fixes 3.7 (D-126CWD): a place the plan names holds the request's own results; a deletion,
 // a wide name and a level below `notes/*` are asked; a kept file is not asked again; status lists results and surprises apart.
+// Expected from R7 and reviews F5, G7, H3: a denied place is asked and marked, and a damaged or oversized store passes no output.
 func TestOutputsAreNotAsked(t *testing.T) {
 	t.Parallel()
 	r := gitWorld(t)
@@ -357,21 +359,22 @@ func TestOutputsAreNotAsked(t *testing.T) {
 	testpkg.Must(t, os.Remove(filepath.Join(r.rec.Dir, baselineFile)))
 	testpkg.Ok(takeBaseline(r.s, r.rec))(t) // the file is now in the baseline's dirty list
 	testpkg.Must(t, os.Remove(filepath.Join(r.s.Project, "gone/old.txt")))
-	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "plan.json"), []byte(`{"outputs":["./bugs/","src/**/*_test.go","gone",".","**/*.go","*.md","notes/*",5]}`), 0o600))
-	for _, name := range []string{"bugs/BUG-1.md", "src/a/x_test.go", "src/a/x.go", "top.md", "kept.md", "notes/deep/x.md", "5 (not a string)"} {
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "plan.json"), []byte(`{"outputs":["./bugs/","src/**/*_test.go","gone",".","**/*.go","*.md","notes/*",5,"closed/"]}`), 0o600))
+	for _, name := range []string{"bugs/BUG-1.md", "src/a/x_test.go", "src/a/x.go", "top.md", "kept.md", "notes/deep/x.md", "5 (not a string)", "closed/a.md"} {
 		write(t, r.s, name, "y")
 	}
 	testpkg.Ok(writeQuestion(r.s, r.rec, Row{"stage": "free_execute"}, "b", "t", map[string]any{"options": []string{"keep"}, "changes": map[string]string{"gone/old.txt": "x", "kept.md": "x"}}))(t)
 	answer(t, r, 1, "keep")
-	row := testpkg.Ok(linesRow(r.items, "changes_question", lineCount))(t)
-	left, made, _, _, err := exitChanges(r.s, r.rec, testpkg.Ok(readRows(r.s, r.rec))(t), row, "x")
+	testpkg.Must(t, opened.Add(r.s, opened.Row{Glob: "closed/**", Branch: opened.Any, Question: 2, Option: "deny"}))
+	row, asked := testpkg.Ok(linesRow(r.items, "changes_question", lineCount))(t), testpkg.Ok(readRows(r.s, r.rec))(t)
+	left, made, _, _, err := exitChanges(r.s, r.rec, asked, row, "x")
 	names := func(cs []changes.Change) (out []string) {
 		for _, c := range cs {
 			out = append(out, c.Rel)
 		}
 		return out
 	}
-	if got := fmt.Sprint(names(made), names(left)); err != nil || got != "[bugs/BUG-1.md src/a/x_test.go] [5 (not a string) gone/old.txt notes/deep/x.md src/a/x.go top.md]" {
+	if got := fmt.Sprint(names(made), names(left)); err != nil || got != "[bugs/BUG-1.md src/a/x_test.go] [5 (not a string) closed/a.md gone/old.txt notes/deep/x.md src/a/x.go top.md]" {
 		t.Errorf("made and left: %s %v", got, err)
 	}
 	for _, c := range []struct {
@@ -380,8 +383,16 @@ func TestOutputsAreNotAsked(t *testing.T) {
 	}{{"dead_end", true}, {"done", false}} {
 		testpkg.Must(t, appendRow(r.s, r.rec, Row{"kind": c.kind, "stage": "free_execute", "why": "w"}))
 		out, err := say(t, r.s, "status", "--task", r.rec.ID)
-		if err != nil || !strings.Contains(out, "bugs/BUG-1.md") || strings.Contains(out, "gone/old.txt (deleted)") != c.deleted || strings.Contains(out, "(deleted)") != c.deleted {
+		if err != nil || !strings.Contains(out, "bugs/BUG-1.md") || strings.Contains(out, "gone/old.txt (deleted)") != c.deleted || strings.Contains(out, "(deleted)") != c.deleted || strings.Contains(out, "closed/a.md (you answered deny for this place)") != c.deleted {
 			t.Errorf("status after %s: %v\n%s", c.kind, err, out)
+		}
+	}
+	const allow, cut = `{"glob":"closed/**","branch":"*","option":"allow","question":1}` + "\n", `{"glob":"closed/**","branch":"*","option":"deny",`
+	for name, text := range map[string]string{"cut": cut, "over the bound": strings.Repeat(" ", opened.Max+1), "allow before the cut": allow + cut} {
+		testpkg.Must(t, os.WriteFile(filepath.Join(r.s.Work, opened.File), []byte(text), 0o600))
+		left, made, _, _, err = exitChanges(r.s, r.rec, asked, row, "x")
+		if got := names(left); err != nil || len(made) != 0 || !slices.Contains(got, "closed/a.md") || !slices.Contains(got, "bugs/BUG-1.md") || !slices.Contains(got, "src/a/x_test.go") {
+			t.Errorf("%s: made %v left %v %v", name, names(made), got, err)
 		}
 	}
 }
