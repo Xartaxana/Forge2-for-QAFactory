@@ -85,7 +85,7 @@ func lockedInstall(work, source *os.Root, digest, project string) (result status
 	keepIncoming := false
 	defer func() {
 		if !keepIncoming {
-			err = errors.Join(err, work.RemoveAll(incoming))
+			err = leftover(err, work.RemoveAll(incoming))
 		}
 	}()
 	info, err := node(work, current)
@@ -117,6 +117,16 @@ func lockedInstall(work, source *os.Root, digest, project string) (result status
 	}
 	result.ignore, err = ignoreFile(work, project, !had)
 	return result, err
+}
+
+// leftover joins what is left of the lock folder to the install's own outcome. After a finished update the old copy can outlive
+// it: Windows deletes no program that still runs or has only just ended, and the bare system error read as a failed update.
+func leftover(err, left error) error {
+	if err == nil && left != nil {
+		return fmt.Errorf("the new copy is installed and works; only %s/%s, with the old copy, could not be removed: when no program of it runs, "+
+			"repeat this install with --after-cut: %w", marker, incoming, left)
+	}
+	return errors.Join(err, left)
 }
 
 func ignoreFile(work *os.Root, project string, first bool) (string, error) {

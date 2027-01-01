@@ -417,3 +417,22 @@ func TestCheckArgs(t *testing.T) {
 		}
 	}
 }
+
+// A finished update whose old copy could not be removed says so and names the way out; a failed one keeps its own cause first.
+func TestLeftoverOfAFinishedUpdate(t *testing.T) {
+	denied, failed := errors.New("access is denied"), errors.New("swap failed")
+	if err := leftover(nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	err := leftover(nil, denied)
+	for _, want := range []string{"the new copy is installed and works", "--after-cut", "access is denied"} {
+		refused(t, err, want)
+	}
+	err = leftover(failed, denied)
+	if text := err.Error(); !strings.HasPrefix(text, "swap failed") || strings.Contains(text, "installed and works") {
+		t.Fatal(text)
+	}
+	if err := leftover(failed, nil); err == nil || err.Error() != "swap failed" {
+		t.Fatal(err)
+	}
+}

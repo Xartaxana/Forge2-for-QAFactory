@@ -62,6 +62,8 @@ follow .light-factory/factory/START.md
 
 **An update** is the same command, run from the newer release with the digest of that release. The installed copy is replaced, and the old copy is not kept after a successful install. In the folder `.light-factory/` it rewrites the copy and the receipt and leaves your project's records beside them. After an update, print the chat command again (below) and replace what you placed before: the program does not change those files.
 
+Update when no step is running; a request between two steps goes on with the new version. The result of a step that was handed out before the update is taken by the new version's rules, so the step can be returned once for something only the new version asks for.
+
 **The emergency stop** (`factory stop`) does not hold an install back. The line that says the factory is stopped is printed, and the install goes on.
 
 ### What an install refuses
@@ -85,7 +87,7 @@ When `.light-factory` is a file, Windows prints the refusal alone; on other syst
 
 ### After an interrupted install
 
-While it works, the install keeps a folder `.light-factory/factory.incoming/`. It serves as a lock: a second install is refused while the folder is there. A cut install can leave it behind.
+While it works, the install keeps a folder `.light-factory/factory.incoming/`. It serves as a lock: a second install is refused while the folder is there. A cut install can leave it behind. So can a finished update on Windows, when a program of the old copy still runs or has only just ended: the line begins `the new copy is installed and works`, the exit code is 1, and only the old copy is left to remove, by the same flag as below.
 
 First make sure that no other install is running. Then run the same command with the flag added: `factory install --project <folder> --trust-sha256 <approved digest> --after-cut`. The flag removes the leftover folder, including an old copy kept inside it, and installs again.
 
@@ -198,7 +200,7 @@ Paths are relative to the project folder.
 | `.light-factory/factory/` | the installed copy of the package |
 | `.light-factory/install.json` | the receipt: the digest the install checked |
 | `.light-factory/.gitignore` | written under the conditions above |
-| `.light-factory/factory.incoming/` | present while an install works, or left by a cut one |
+| `.light-factory/factory.incoming/` | present while an install works, or left by a cut one or by an update that could not remove the old copy |
 
 `factory host_adapter` adds no file to this list.
 
