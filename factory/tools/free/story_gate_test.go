@@ -244,6 +244,17 @@ func TestStoryAsks(t *testing.T) {
 			delivery(t, r, nil)
 			defects(t, r, "BUG-1")
 		}, []string{"BUG-2 (other.log) is not in defects"}, func(t *testing.T, r *runner) { defects(t, r, "BUG-1, BUG-2") }},
+		// the review of release 2.0.0: two defects whose ids are swapped lead the reader of each to the other bug's file
+		{"six_results", "story_report", 0, func(t *testing.T, r *runner) {
+			write(t, r.s, "other.log", "all")
+			for _, file := range []string{"full.log", "other.log"} {
+				tell(t, r, teller, draft("bugs", rec{"title": "t", "file": file, "rests_on": "REQ-1", "severity": "low", "proof": "CHK-1"}))
+			}
+			delivery(t, r, nil)
+			write(t, r.s, ".light-factory/free/r-1/save.json", `{"defects":[{"id":"BUG-2","title":"a","file":"full.log"},{"id":"BUG-1","title":"b","file":"other.log"}]}`)
+		}, []string{"'a' (full.log), 'b' (other.log) is in defects of save.json"}, func(t *testing.T, r *runner) {
+			write(t, r.s, ".light-factory/free/r-1/save.json", `{"defects":[{"id":"BUG-2","title":"a","file":"other.log"},{"id":"BUG-1","title":"b","file":"full.log"}]}`)
+		}},
 	} {
 		t.Run(c.ask, func(t *testing.T) {
 			r := telling(t)

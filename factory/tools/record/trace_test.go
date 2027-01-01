@@ -192,7 +192,7 @@ func TestChain(t *testing.T) {
 	want := `7 requirements: 1 hold (1 of them on an assumption), 1 broken, 1 blocked, 3 not proven, 1 not checked; 2 are assumptions
 - no case: no steps
 - a total | from: T-1 | broken, 1 of 2 expected results hold
-  - sum | failed, total is wrong | case: full.log, 3 | evidence: t, x == 2
+  - sum | failed, total is wrong | case: full.log, 3 | evidence: t, x == 2; full.log
   - kept | passed | case: full.log, 3 | evidence: full.log
   - not checked: no time
 - both | from: T-1; assumption: one at a time | holds, 2 of 2 expected results hold
@@ -258,7 +258,7 @@ func TestChain(t *testing.T) {
 		link bool
 		want string
 	}{
-		{"passed", f{"run": "RUN-3"}, true, "t, x == 2"},
+		{"passed", f{"run": "RUN-3"}, true, "t, x == 2; full.log"}, // the run may have been another thing than the linked test
 		{"failed", f{"evidence": "EVD-1"}, true, "by hand; cut.log, full.log"},
 		{"passed", f{"evidence": "EVD-1"}, false, "by hand; cut.log, full.log"},
 		{"passed", f{"run": "RUN-3", "evidence": "EVD-2"}, false, "by hand; cut.log, full.log"},
