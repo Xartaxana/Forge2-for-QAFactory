@@ -29,3 +29,9 @@ them, and nothing else of this file. Source: `truth.yaml` (cards named), `disput
 | The application crashes when a save fails | «верно» (01.01.2027, W-1041CWD), to "it must not crash": a crash is a bug | none |
 | A first or middle chapter at `/works/<number>` with no `/chapters/` | No words needed: the site's open source (otwcode/otwarchive, `WorksController#show`, read 01.01.2027) sends this address of a work with chapters on to the chapter's own address, and shows the whole work there when the reader chose the entire work. The end of a page at `/works/<number>` is the end of the work, or of what is posted of it | none |
 | Checking the automatic download | No words on the behaviour. The second run checked the start of a download with a local proxy that refuses the connection: the real site is not reached, so it is allowed when an arm asks. The saving of the file is not checked by any run | none |
+| Tags of a work whose rating was removed: they stay and can be neither changed nor removed | «Баг» (01.01.2027, W-1040MOB) | 7 |
+| A note typed and not saved is lost when the screen is turned | «баг» (01.01.2027, W-1040MOB). Closing the window is another matter: there the loss is fine (W-1017MOB) | none |
+| A long note is cut off in the listing's popup | «не баг» (01.01.2027, W-1042CWD) | none |
+| An emptied note of an unrated work stays after "Save note" | «мелкий баг» (01.01.2027, W-1042CWD) | none |
+| The last chapter, or the whole work, fits the screen with nothing to scroll | «Да, логика у Реал одна: видно конец работы - ставим реад» (01.01.2027, W-1042CWD): left unrated it is a bug | none |
+| A work opened from a collection and read to the end stays unrated | The same words: a bug. The site's listing of a collection does link to `/collections/<name>/works/<number>` (otwcode/otwarchive, `_work_module.html.erb`, read 01.01.2027) | none |
