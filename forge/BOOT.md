@@ -25,7 +25,7 @@ Time and cost of a story: at most twice the free agent's as the goal, at most fi
 1. A flow's work goes in steps: each has a fresh context and its own craft pages, one story record passes between them, the chat's agent hands each brief to a fresh subagent, and inside a step the executor acts as a free agent
 2. Role craft is kept as pages, one home per rule; each page says how the work will be judged, and the critic judges by that same page
 3. The story record is one data file with known sections; everything passed between steps goes through it; code owns its sections and links, never the project's formats; the executor writes its content
-4. Gates stand between steps: what is missing is handed back once or twice, the rest goes on as a named debt, and acting is never hindered; a gate checks the record at step exit, not the moves
+4. Gates stand between steps: a gate hands back gaps once, the check up to twice, the rest goes on as a named debt, and acting is never hindered; a gate checks the record at step exit, not the moves
 5. Judgment stands beside a gate only where it is needed: a second reader of the plan, then a second tester and a critic; the placement is data changed by measurement
 6. Project knowledge: onboarding looks at the project itself, asks at most ten main things and the rest once when first needed; an answer is remembered
 7. The person is about intent: asked once, in plain words, only after the executor tried to find the answer; the answer is kept verbatim and reaches whoever acts on it (P27)
