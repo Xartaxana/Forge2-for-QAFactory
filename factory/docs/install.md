@@ -87,9 +87,9 @@ When `.light-factory` is a file, Windows prints the refusal alone; on other syst
 
 ### After an interrupted install
 
-While it works, the install keeps a folder `.light-factory/factory.incoming/`. It serves as a lock: a second install is refused while the folder is there. A cut install can leave it behind. So can a finished update on Windows, when a program of the old copy still runs or has only just ended: the line begins `the new copy is installed and works`, the exit code is 1, and only the old copy is left to remove, by the same flag as below.
+While it works, the install keeps a folder `.light-factory/factory.incoming/`. It serves as a lock: a second install is refused while the folder is there. A cut install can leave it behind. So can a finished update on Windows, when a program of the old copy still runs or has only just ended: the line begins `the new copy is installed`, the exit code is 1, and only the old copy is left to remove, by the same flag as below.
 
-First make sure that no other install is running. Then run the same command with the flag added: `factory install --project <folder> --trust-sha256 <approved digest> --after-cut`. The flag removes the leftover folder, including an old copy kept inside it, and installs again.
+First make sure that no other install is running. Then run the same command with the flag added: `factory install --project <folder> --trust-sha256 <approved digest> --after-cut`. The flag removes the leftover folder, including an old copy kept inside it, and installs again. If a program in that folder still runs, the line says that the folder could not be removed and that nothing was installed by this run: end that program and repeat the same command.
 
 If the folder holds something the install does not put there, it refuses: `incoming directory contains unrelated files; move it aside manually`.
 

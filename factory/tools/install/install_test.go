@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -418,21 +419,20 @@ func TestCheckArgs(t *testing.T) {
 	}
 }
 
-// A finished update whose old copy could not be removed says so and names the way out; a failed one keeps its own cause first.
-func TestLeftoverOfAFinishedUpdate(t *testing.T) {
-	denied, failed := errors.New("access is denied"), errors.New("swap failed")
-	if err := leftover(nil, nil); err != nil {
-		t.Fatal(err)
+// A program of the old copy still runs: the finished update says so, and so does a repeat with the flag.
+func TestUpdateOverARunningCopy(t *testing.T) {
+	refused(t, leftover(errors.New("swap failed"), errors.New("denied")), "swap failed\ndenied")
+	if runtime.GOOS != "windows" {
+		t.Skip("only Windows keeps a running program from being deleted")
 	}
-	err := leftover(nil, denied)
-	for _, want := range []string{"the new copy is installed and works", "--after-cut", "access is denied"} {
-		refused(t, err, want)
-	}
-	err = leftover(failed, denied)
-	if text := err.Error(); !strings.HasPrefix(text, "swap failed") || strings.Contains(text, "installed and works") {
-		t.Fatal(text)
-	}
-	if err := leftover(failed, nil); err == nil || err.Error() != "swap failed" {
-		t.Fatal(err)
-	}
+	project, source := t.TempDir(), release(t, "first")
+	put(t, filepath.Join(source, "bin", "hold.exe"), read(t, filepath.Join(os.Getenv("SystemRoot"), "System32", "PING.EXE")))
+	succeed(t, source, project, "new")
+	held := exec.Command(filepath.Join(project, marker, current, "bin", "hold.exe"), "-n", "60", "127.0.0.1")
+	testpkg.Must(t, held.Start())
+	_, err := execute(t, release(t, "second"), project)
+	_, again := execute(t, source, project, "--after-cut")
+	_, _ = held.Process.Kill(), held.Wait()
+	refused(t, err, "the new copy is installed")
+	refused(t, again, "nothing was installed by this run")
 }
