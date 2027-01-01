@@ -120,3 +120,5 @@ Part the dashboard, the install, the chat commands and the notes:
 5. real: fixed in the notes.
 6. taste: the table says how many lines it holds back.
 7. real: fixed in the notes.
+
+Second round, after our critic's `blocker` on these fixes (`20270101-release-2-0-0-fixes-review.md`, t-11839CWD): its ten findings are fixed. Left knowingly, both met only when a secret pattern is newer than the stored text or an invisible mark stands right at the word: the knowledge view's own order of reading (`knowledge.go::view`), older than 1.3.0 in every release, and the list a stop shows, whose rows passed the secret check when they were written minutes before.

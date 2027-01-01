@@ -284,7 +284,7 @@ func askSixResults(in askIn) []string {
 	extra := in.strays(list(doc["defects"]))
 	out := append(askDelivery(in), line("", gone, " holds no file here: write it, or revise the row: path null, and in why where it is kept or why there is none")...)
 	out = append(out, line("", lost, " is not in defects: add it to `defects` of save.json, or name it in the id of the defect that says it too")...)
-	return append(out, line("", extra, " is in defects of save.json and has no row of its own in bugs: add it with factory record add (bugs: title, file, rests_on, severity, proof; and a reds row when an expected result failed for it), or take it out of defects when a row there already says it; where its id names a row of bugs with another file, give it that file")...)
+	return append(out, line("", extra, " is in defects of save.json and has no row of its own in bugs: add it with factory record add (bugs: title, file, rests_on, severity, proof; and a reds row when an expected result failed for it), or take it out of defects when a row there already says it; where its id names a row of bugs with another file, find the row that tells this defect (factory record load --section bugs) and give the defect that row's id and file")...)
 }
 
 // strays is the defects with no row of their own, by count: three defects over two rows of one shared file leave one with

@@ -67,12 +67,16 @@ func TestRecordVerb(t *testing.T) {
 	call(0, strings.Replace(now, "ZETA-1", "<secret>", 1), "load", "--id", "SRC-3") // the value alone, never the JSON beside it
 	call(0, "FND-1\n", "add", "--file", file("found.json", `{"rows":[{"section":"findings","fields":{"text":"seen"}}]}`))
 	call(0, `{"checker":0,"id":"FND-1","step":"story_sources","text":"seen"}`+"\n", "load", "--section", "findings")
-	hidden := file("hidden.json", `{"rows":[{"section":"findings","fields":{"text":"seen`+string(rune(0x200E))+`OMEGA-1"}}]}`)
-	call(0, "FND-2\n", "add", "--file", hidden)
+	hidden := file("hidden.json", `{"rows":[{"section":"findings","fields":{"text":"seen`+string(rune(0x200E))+`OMEGA-1"}},{"section":"requirements","fields":{"text":"seen`+string(rune(0x200E))+`OMEGA-1","sources":"SRC-2"}}]}`)
+	call(0, "FND-2 REQ-2\n", "add", "--file", hidden)
 	edit(t, pkg, "secret-patterns", `"rows": [`, `"rows": [{"id":"omega","kind":"token_regex","pattern":"\\bOMEGA[^ ]+","what":"a word's edge that a dropped character made"},`)
 	call(0, `{"checker":0,"id":"FND-2","step":"story_sources","text":"seen<secret>"}`+"\n", "load", "--id", "FND-2")
 	call(0, "", "load", "--trace")
-	call(0, "1 requirements: 0 hold (0 of them on an assumption), 0 broken, 0 blocked, 0 not proven, 1 not checked; 0 are assumptions\n- a total | - | not checked, 0 of 0 expected results hold\n", "load", "--chain")
+	call(0, "2 requirements: 0 hold (0 of them on an assumption), 0 broken, 0 blocked, 0 not proven, 2 not checked; 0 are assumptions\n- a total | - | not checked, 0 of 0 expected results hold\n- seen<secret> | from: P | not checked, 0 of 0 expected results hold\n", "load", "--chain")
+	value := "Zq7" + "pLw93Xtr" // on the line after its word, whose colon a dropped character follows
+	if got := masked(testpkg.Ok(openStore(pkg))(t), "X-Api-Key:"+string(rune(0x200E))+"\n"+value); strings.Contains(got, value) {
+		t.Errorf("the value under its word is printed: %q", got)
+	}
 	call(1, `section "nosuch" is unknown; known: added_pages, `, "load", "--section", "nosuch")
 	call(1, "SRC-9: no such row", "load", "--id", "SRC-2,SRC-9")
 	call(2, "name one selection; use factory record add", "load", "--trace", "--open")

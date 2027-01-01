@@ -60,10 +60,29 @@ func runRecord(s local.Store, args []string, out io.Writer) error {
 	return err
 }
 
-// masked is stored text as it is printed: a secret pattern may be newer than the row. It is read as stored first: a dropped
-// character can join a secret to the word before it, where a pattern no longer sees it.
+// masked is stored text as it is printed: a secret pattern may be newer than the row. What either reading hides is hidden, the
+// text as shown and the text as stored: a dropped character can join a secret to the word before it, or stand for its value.
 func masked(s local.Store, text string) string {
-	return s.RedactJoined(s.RedactText(local.ModelView(s.RedactText(text))))
+	shown := local.ModelView(text)
+	hides := func(reading string) []local.MaskSpan {
+		return local.HiddenSpans(shown, s.RedactJoined(s.RedactText(reading)))
+	}
+	return local.Masked(shown, append(hides(shown), hides(local.ModelView(s.RedactText(text)))...))
+}
+
+// hide masks the texts of a row, one by one: over a printed line a pattern would take the words beside them, and a line has
+// lost the characters a pattern may need.
+func hide(s local.Store, row *story.Item) {
+	for name, v := range row.Fields {
+		if text, one := v.(string); one {
+			row.Fields[name] = masked(s, text)
+		}
+		texts, _ := v.([]any)
+		for i := range texts {
+			texts[i] = masked(s, fmt.Sprint(texts[i]))
+		}
+	}
+	row.None, row.Ended = masked(s, row.None), masked(s, row.Ended)
 }
 
 // fromFile is a write by the step in flight, never by a step the caller names, of the rows in --file.
@@ -125,6 +144,9 @@ func recordLoad(s local.Store, got map[string]string) (string, error) {
 		return masked(s, b.String()), err
 	}
 	d, err := story.Load(s, got["task"])
+	for i := range d.Rows {
+		hide(s, &d.Rows[i])
+	}
 	switch {
 	case err != nil:
 		return "", err
@@ -142,7 +164,7 @@ func recordLoad(s local.Store, got map[string]string) (string, error) {
 	enc := json.NewEncoder(&b)
 	enc.SetEscapeHTML(false) // the project's words are printed as written
 	for _, row := range chosen {
-		if err := enc.Encode(rowObject(s, d, row)); err != nil {
+		if err := enc.Encode(rowObject(d, row)); err != nil {
 			return "", err
 		}
 	}
@@ -174,20 +196,10 @@ func chosenRows(d story.Story, got map[string]string) (out []story.Item, err err
 	return out, nil
 }
 
-// rowObject is a row as one JSON object. Its texts are masked one by one: over the whole line a pattern would take the JSON
-// beside them. `ended` is a field of runs, so an ended row's reason is `row_ended`.
-func rowObject(s local.Store, d story.Story, row story.Item) map[string]any {
+// rowObject is a row, its texts masked, as one JSON object. `ended` is a field of runs, so an ended row's reason is `row_ended`.
+func rowObject(d story.Story, row story.Item) map[string]any {
 	doc := map[string]any{"id": row.ID}
-	for name, v := range row.Fields {
-		if text, one := v.(string); one {
-			v = masked(s, text)
-		}
-		list, _ := v.([]any)
-		for i := range list {
-			list[i] = masked(s, fmt.Sprint(list[i]))
-		}
-		doc[name] = v
-	}
+	maps.Copy(doc, row.Fields)
 	if strings.HasPrefix(row.ID, d.Sections()["findings"].Prefix+"-") {
 		doc["step"], doc["checker"] = row.Step, row.Checker
 	}
@@ -196,7 +208,7 @@ func rowObject(s local.Store, d story.Story, row story.Item) map[string]any {
 	}
 	for key, v := range map[string]string{"none": row.None, "row_ended": row.Ended} {
 		if v != "" {
-			doc[key] = masked(s, v)
+			doc[key] = v
 		}
 	}
 	return doc

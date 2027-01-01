@@ -63,12 +63,12 @@ func holds(r Row, key string, n int) bool {
 
 // questionsOf is the one reader of questions/: every question in number order (the numbers are consecutive, `ask` takes the lowest free one).
 func questionsOf(s local.Store, rec Record, rs []Row) (out []Q, err error) {
-	last, err := lastNumber(rec) // before the reading: a question asked meanwhile is no gap
+	last, err := lastNumber(rec, rs) // before the reading: a question asked meanwhile is no gap
 	if err != nil {
 		return nil, named(rec, "questions", err)
 	}
 	if out, err = numbered(s, rec, rs); err == nil && len(out) < last {
-		return nil, torn(rec, rs, len(out)+1, errors.New("is missing, and a later question or a reply to this one stands beside it"))
+		return nil, torn(rec, rs, len(out)+1, errors.New("is missing, and a later question, or a reply, a list or a wait of this one, is still there"))
 	}
 	return out, err
 }
@@ -98,17 +98,23 @@ func numbered(s local.Store, rec Record, rs []Row) (out []Q, err error) {
 	}
 }
 
-// lastNumber is the highest number a file of questions/ bears, 0 with none: a question file lost below it would hide each
-// later reply, and its number would give a new question an old answer.
-func lastNumber(rec Record) (last int, err error) {
+// lastNumber is the highest number a file of questions/ bears or a wait names, 0 with none: a question file lost up to it
+// would hide each later reply, and its number would give a new question an old answer. A file of another kind is the project's.
+func lastNumber(rec Record, rs []Row) (last int, err error) {
 	files, err := os.ReadDir(filepath.Join(rec.Dir, "questions"))
 	if err != nil && !errors.Is(err, fs.ErrNotExist) { // no folder: nothing was asked
 		return 0, err
 	}
 	for _, f := range files {
-		number, _, _ := strings.Cut(f.Name(), ".")
-		if n, err := strconv.Atoi(number); err == nil {
+		number, kind, _ := strings.Cut(f.Name(), ".")
+		if n, err := strconv.Atoi(number); err == nil && slices.Contains([]string{"json", "answer.md", "txt"}, kind) {
 			last = max(last, n)
+		}
+	}
+	for _, r := range kindRows(rs, "waiting") {
+		for _, n := range list(r["open"]) {
+			number, _ := n.(float64)
+			last = max(last, int(number))
 		}
 	}
 	return last, nil

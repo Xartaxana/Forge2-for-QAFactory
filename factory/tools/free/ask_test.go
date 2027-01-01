@@ -191,7 +191,7 @@ func TestAskAndSaidRefusals(t *testing.T) {
 	// the review of release 2.0.0: a lost question file is named, never read as the end of the questions
 	whole := testpkg.Ok(os.ReadFile(question))(t)
 	testpkg.Must(t, os.Remove(question))
-	for _, left := range []string{"questions/2.json", "questions/1.answer.md"} {
+	for _, left := range []string{"questions/2.json", "questions/1.answer.md", "questions/1.txt"} {
 		left = filepath.Join(rec.Dir, left)
 		testpkg.Must(t, os.WriteFile(left, []byte("### reply 1\nyes"), 0o600))
 		if _, err := say(t, s, "status", "--task", rec.ID); err == nil || !strings.Contains(err.Error(), "questions/1.json is missing") || !strings.Contains(err.Error(), "--choice stop") {
@@ -199,7 +199,14 @@ func TestAskAndSaidRefusals(t *testing.T) {
 		}
 		testpkg.Must(t, os.Remove(left))
 	}
+	if _, err := questionsOf(s, rec, []Row{{"kind": "waiting", "open": []any{1.0}}}); err == nil || !strings.Contains(err.Error(), "questions/1.json is missing") {
+		t.Errorf("the last question lost while the request waits for it: %v", err)
+	}
+	notes := filepath.Join(rec.Dir, "questions/2027.01.01 notes.md")
+	testpkg.Must(t, os.WriteFile(notes, nil, 0o600))
 	testpkg.Must(t, os.WriteFile(question, whole, 0o600))
+	testpkg.Ok(questionsOf(s, rec, nil))(t) // a person's own file beside them is no question
+	testpkg.Must(t, os.Remove(notes))
 	answered := filepath.Join(rec.Dir, "questions/1.answer.md") // answered, a stage renamed since still reads
 	testpkg.Must(t, os.WriteFile(answered, []byte("### reply 1\nyes"), 0o600))
 	testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t)
