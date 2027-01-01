@@ -86,3 +86,45 @@ Effect claimed: a brief no longer shuts a look the person's word opens, and coun
 similar: n/a -- no code
 friction: n/a -- no tool a role calls
 Needed beyond given: the owned files, the spec's passages 4a, 4g, 4i, 4j.
+
+## Round 3, the re-spec
+
+Section 2 of `forge/specs/20270101-access-denials-n4-4i-respec.md`, four replacements in `factory/data/assignments.yaml`.
+Old and New were taken from its code fences by a script, raw text; each Old counted once (data file and all of `factory/`) before any write.
+
+- DONE 2.1 `part_safety`, the production paragraph: "keep off" holds, answers of this request are read first, no second ask for what is settled.
+- DONE 2.2 `part_acts`: the `denied` line ends at "it stays undone."; a new Production line after the `allowed` line.
+- DONE 2.3 `part_acts_last`: a yes to look beside a no to change, or to look without their word, both hold.
+
+Words, `str.split()` on the decoded row, the count command of the re-spec's section 7, before -> after:
+`part_safety` 750 -> 750; `part_acts` 478 -> 464; `part_acts_last` 245 -> 269. Production paragraph after: 191.
+Rows 90 and 90; only those three differ (3 lines changed). Cyrillic in the new texts: 0 (control: 1).
+
+factory/RULES.md, headings this diff touches:
+- Refusals and doors: looking has a door (the person's word), and "keep off" closes it; a change on production has none, a safety limit.
+- Text shown to a person: the three options of the one question are unchanged.
+- Delivery and reporting: what stays undone is named with why.
+- Measurement and money: `part_safety` +0 words, `part_acts` -14, `part_acts_last` +24; effect on a model not measured.
+- Writing factory code: JSON escapes kept as the spec writes them, nothing reformatted.
+- Universality across projects: the stage reads signs and words; no list in code.
+- One action, one way, everywhere: when to look and ask stands in `part_safety`; `part_acts` points at it.
+- Changing the factory: this walk.
+
+Nonblank code lines: 0 added, 0 removed. `estimate: none`.
+
+Witness, after the edit: `go vet ./...` exit 0; `go test -count=1 ./tools/rows ./tools/free ./tools/pages_check ./cmd/factory`:
+
+    ok  factory/tools/rows 0.223s
+    ok  factory/tools/free 24.010s
+    ok  factory/tools/pages_check 0.273s
+    ok  factory/cmd/factory 0.840s
+
+`ci.py --local --head HEAD` runs after the commit that holds this section: its tail is in the hand-back.
+
+dispatch check: clean. (1) each Old once: holds; `golden.json` pins none of the replaced phrases (control `You are the planner`: found);
+`part_safety` is rendered before `part_acts` (`factory/tools/free/run.go`). (2) fit. (3) none; the spec and `forge/FACTORY.md` are the Lead's.
+(4) `mechanism:` not printed; `factory/data/assignments.yaml (MECH)`.
+
+similar: n/a -- no code
+friction: n/a -- no tool a role calls
+Needed beyond given: the owned files, `run.go`, `golden.json`, `dispatch.py::mechanism_paths`.
