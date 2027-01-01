@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -416,4 +417,25 @@ func TestCheckArgs(t *testing.T) {
 			t.Errorf("%q: usage after a good check: %v", args, err)
 		}
 	}
+}
+
+// A program of the old copy still runs: the finished update says so, and so does a repeat with the flag.
+func TestUpdateOverARunningCopy(t *testing.T) {
+	refused(t, leftover(errors.New("swap failed"), errors.New("denied")), "swap failed\ndenied")
+	if runtime.GOOS != "windows" {
+		t.Skip("only Windows keeps a running program from being deleted")
+	}
+	project, source := t.TempDir(), release(t, "first")
+	put(t, filepath.Join(source, "bin", "hold.exe"), read(t, filepath.Join(os.Getenv("SystemRoot"), "System32", "PING.EXE")))
+	succeed(t, source, project, "new")
+	held := exec.Command(filepath.Join(project, marker, current, "bin", "hold.exe"), "-n", "60", "127.0.0.1")
+	testpkg.Must(t, held.Start())
+	_, err := execute(t, release(t, "second"), project)
+	_, again := execute(t, source, project, "--after-cut")
+	testpkg.Must(t, held.Process.Kill())
+	if held.Wait() == nil {
+		t.Error("the held program ended by itself")
+	}
+	refused(t, err, "the new copy is installed")
+	refused(t, again, "nothing was installed by this run")
 }
