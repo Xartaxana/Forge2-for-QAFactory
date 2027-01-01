@@ -816,8 +816,9 @@ func midwork(s local.Store, items []rows.Assignment, rec Record, q Q) (string, e
 	if err != nil {
 		return "", err
 	}
-	m := &maker{items: items}
-	text := m.part("part_said_midwork", "", map[string]string{"n": strconv.Itoa(q.N), "stage": stageLabel(table, q.Stage), "reply": knowledge.Redacted(s, q.Reply), "task": rec.Rel})
+	m, n := &maker{items: items}, strconv.Itoa(q.N)
+	lasting := m.part("part_lasting", "", map[string]string{"task_id": rec.ID, "n": n})
+	text := m.part("part_said_midwork", "", map[string]string{"n": n, "stage": stageLabel(table, q.Stage), "reply": knowledge.Redacted(s, q.Reply), "task": rec.Rel, "lasting": lasting})
 	return text, m.err
 }
 
@@ -955,7 +956,11 @@ func (r *runner) askText(st rows.FreeStage, open []Q, at int) (string, error) {
 // open nothing, so the stage is told to ask again (review t-10912IMT F7: the permission was lost without a word).
 func (r *runner) partAnswer(q Q) (string, error) {
 	n := strconv.Itoa(q.N)
-	text, err := r.render("part_answer", "", map[string]string{"task_id": r.rec.ID, "n": n, "question": q.askedAs(), "reply": q.Reply})
+	lasting, err := r.render("part_lasting", "", map[string]string{"task_id": r.rec.ID, "n": n})
+	if err != nil {
+		return "", err
+	}
+	text, err := r.render("part_answer", "", map[string]string{"task_id": r.rec.ID, "n": n, "question": q.askedAs(), "reply": q.Reply, "lasting": lasting})
 	if err != nil || q.Glob == "" || !q.wordsOnly() {
 		return text, err
 	}

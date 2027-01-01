@@ -38,6 +38,7 @@ const (
 	lineStop
 	lineMade
 	lineDeleted
+	lineDenied
 	lineCount
 )
 
@@ -105,9 +106,9 @@ func settled(qs []Q, c changes.Change) bool {
 }
 
 // exitChanges is what the exit check shows now, the files changed since the baseline: `made`, those in a place the plan names for
-// the request's own results, and `left`, those no place she opened on this branch, no work root and no keep of hers covers. debt
-// says why nothing could be checked (no baseline, no git); cannot why they cannot be listed. Unsure is shown, never passed: an
-// unreadable opened store opens nothing, a file with no hash is shown.
+// the request's own results and she did not deny, and `left`, those no place she opened on this branch, no work root and no keep
+// of hers covers. debt says why nothing could be checked (no baseline, no git); cannot why they cannot be listed. Unsure is shown,
+// never passed: an opened store that cannot be read whole opens nothing and passes no result, a file with no hash is shown.
 func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage string) (left, made []changes.Change, debt, cannot string, err error) {
 	b, ok := readBaseline(s, rec)
 	if !ok {
@@ -121,21 +122,12 @@ func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage
 		err = nil
 	}
 	work, perr := paths.WorkRel(s.Project, s.Work, "")
-	places := standing(s)
 	pl, _ := planOf(s, rec, rs) // no plan or record, or one that does not read, names no place: all is asked
 	if err = errors.Join(err, perr); err != nil {
 		return nil, nil, "", "", err
 	}
 	got, unlisted := changes.Since(s.Project, b)
-	for _, c := range got {
-		switch {
-		case opened.Match(work+"/**", c.Rel): // the factory's own folder
-		case madeHere(pl, c):
-			made = append(made, c)
-		case !settled(qs, c) && !opened.Allowed(places, c.Rel):
-			left = append(left, c)
-		}
-	}
+	left, made = sortChanges(s, got, work, pl, qs)
 	if unlisted = cmp.Or(unlisted, tooMany(left)); unlisted == nil {
 		return left, made, "", "", nil
 	}
@@ -144,6 +136,23 @@ func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage
 		return nil, made, "", "", nil
 	}
 	return nil, made, "", unlisted.Error(), nil
+}
+
+// sortChanges is exitChanges' two lists out of the files changed. An allow whose refusal may stand in a line that does not read
+// passes nothing either (A39).
+func sortChanges(s local.Store, got []changes.Change, work string, pl Plan, qs []Q) (left, made []changes.Change) {
+	list, skipped, unread := opened.Read(s)
+	places := opened.Standing(list, opened.Branch(s.Project))
+	for _, c := range got {
+		switch {
+		case opened.Match(work+"/**", c.Rel): // the factory's own folder
+		case unread == nil && skipped == 0 && madeHere(pl, c) && !opened.Denied(places, c.Rel):
+			made = append(made, c)
+		case !settled(qs, c) && (skipped > 0 || !opened.Allowed(places, c.Rel)):
+			left = append(left, c)
+		}
+	}
+	return left, made
 }
 
 // byPath is the `changes` of a question: every path with its hash.
@@ -216,7 +225,7 @@ func quoted(p string) string {
 }
 
 // changesShown is the changes in words: the first 20, one per line, and in the line `rest` how many more; or the cannot line.
-func changesShown(row rows.Assignment, left []changes.Change, cannot string, rest int) (body, more string, err error) {
+func changesShown(row rows.Assignment, places []opened.Row, left []changes.Change, cannot string, rest int) (body, more string, err error) {
 	if cannot != "" {
 		body, err = rows.RenderBrief(row.Lines[lineCannot], map[string]string{"why": cannot})
 		return body, "", err
@@ -226,6 +235,9 @@ func changesShown(row rows.Assignment, left []changes.Change, cannot string, res
 		name := changeName(c)
 		if c.Hash == changes.Absent {
 			name += row.Lines[lineDeleted]
+		}
+		if opened.Denied(places, c.Rel) {
+			name += row.Lines[lineDenied]
 		}
 		names = append(names, name)
 	}
@@ -254,7 +266,7 @@ func (r *runner) changes(st rows.FreeStage, k int) error {
 	if err != nil {
 		return err
 	}
-	body, more, err := changesShown(row, left, cannot, lineMore)
+	body, more, err := changesShown(row, standing(r.s), left, cannot, lineMore)
 	switch {
 	case err != nil:
 		return err
@@ -305,7 +317,7 @@ func changesNote(s local.Store, rec Record, rs []Row, items []rows.Assignment, w
 	if err != nil {
 		return err
 	}
-	body, more, err := changesShown(row, made, "", lineStopMore)
+	body, more, err := changesShown(row, standing(s), made, "", lineStopMore)
 	if err == nil && body != "" {
 		p.printf("%s\n%s%s\n", row.Lines[lineMade], body, more)
 	}
@@ -315,7 +327,7 @@ func changesNote(s local.Store, rec Record, rs []Row, items []rows.Assignment, w
 	if debt != "" && !debtSaid(rs, debt) {
 		p.printf("%s\n", debt) // no exit has said it yet
 	}
-	body, more, err = changesShown(row, left, cannot, lineStopMore)
+	body, more, err = changesShown(row, standing(s), left, cannot, lineStopMore)
 	if err == nil && body != "" {
 		p.printf("%s\n%s%s\n", row.Lines[lineStop], body, more)
 	}

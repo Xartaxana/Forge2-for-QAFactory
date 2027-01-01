@@ -1,0 +1,116 @@
+# Scratch tool of card A39 (L-370JGZ), no part of the factory: puts every fragment and text of nodes N1 and N2 of the spec into a COPY of
+# factory/, counting each old text. Run from the repository root:
+#   cp -r factory <copy>; python3 -B forge/specs/20261231-access-denials-scratch/apply.py.txt <copy> n2; (cd <copy>/tools && gofmt -w .)
+# then copy the *_test.go.txt files beside it to <copy>/tools/free/ without .txt and run `go test ./...` there.
+# A `ROW <name> 0` line is another row of the same stage; a `COUNT` or `MISS` line is a text that was not found.
+import re,sys,json,pathlib
+W=pathlib.Path(sys.argv[1]); SP=pathlib.Path('forge/specs')
+spec=(SP/'20261231-access-denials-spec.md').read_text(); n23=(SP/'20261231-access-denials-spec-n2-n3.md').read_text()
+def sub(f,old,new,n=1):
+    p=W/f; t=p.read_text(); c=t.count(old)
+    if c!=n: print('COUNT',c,'want',n,f,repr(old[:90])); return
+    p.write_text(t.replace(old,new))
+def blocks(text,a,b):
+    s=text[text.index(a):]; s=s[:s.index(b,5)]; return re.findall(r'```(?:go)?\n(.*?)```',s,re.S), s
+K='tools/knowledge/knowledge.go'; F='tools/free/'
+a,_=blocks(spec,'**1a.','**1b.')
+sub('data/knowledge-keys.yaml','"only_value":"lifted"}\n','"only_value":"lifted"},\n'+a[0])
+sub('docs/knowledge.md','| stops | story_sources, story_plan_check | person |\n','| stops | story_sources, story_plan_check | person |\n'+a[1])
+b,_=blocks(spec,'**1b.','**1c.')
+sub(K,"// Rows is the text of the record's",b[0]+"\n// Rows is the text of the record's")
+c,_=blocks(spec,'**1c.','**1d.')
+t=(W/'tools/knowledge/keys.go').read_text()
+m=re.search(r'type AnsweredQuestion struct \{.*?\n\}\n',t,re.S); sub('tools/knowledge/keys.go',m[0],c[0])
+sub(F+'answers.go','\tq := qs[n-1]\n\treturn knowledge.AnsweredQuestion{Replies: q.Replies}, nil\n',c[1])
+sub(F+'answers.go','\t"factory/tools/knowledge"\n','\t"factory/tools/journal"\n\t"factory/tools/knowledge"\n')
+t=(W/K).read_text(); m=re.search(r'// answerRule: a live row.*?(?=func answerRule)',t,re.S); sub(K,m[0],c[2]+'\n'+c[3])
+t=(W/K).read_text(); m=re.search(r'// Stale ends a row, for a closing.*?\n\}\n',t,re.S); sub(K,m[0],c[4])
+d,_=blocks(spec,'**1d.','**1e.')
+sub(K,'''		row := *v
+		if d.asText[e.Seq] {
+			row.Key, row.Text = "", row.Key+": "+row.Text
+		}
+		entries = append(entries, row)
+''','\t\tentries = append(entries, d.seen(*v))\n')
+sub(K,'// find is the first live row that match takes.',d[0]+'\n// find is the first live row that match takes.')
+sub(F+'state.go',"// endNotes are the end print's",d[1]+"\n// endNotes are the end print's")
+sub(F+'state.go','\tif answerGiven(rs) { // the answer is out while','\tanswerNotes(s, rec.ID, rs, p)\n\tif answerGiven(rs) { // the answer is out while')
+e,_=blocks(spec,'**1e.','**1f.')
+sub(F+'run.go','\ttext = strings.TrimRight(text, "\\n") + "\\n\\n" + safety +',e[1]+'\ttext = strings.TrimRight(text, "\\n") + "\\n\\n" + safety +')
+t=(W/F/'run.go').read_text(); (W/F/'run.go').write_text(t.rstrip('\n')+'\n\n'+e[0])
+t=(W/F/'run.go').read_text()
+if '"factory/tools/opened"' not in t: sub(F+'run.go','\t"factory/tools/local"\n','\t"factory/tools/local"\n\t"factory/tools/opened"\n')
+f,_=blocks(spec,'**1f.','**1g.')
+sub(F+'gates.go',"// rowFormProblems are one",f[0]+"\n// rowFormProblems are one")
+t=(W/F/'gates.go').read_text(); i=t.index('func rowFormProblems'); j=t.index('\treturn out\n}',i); (W/F/'gates.go').write_text(t[:j]+f[1]+t[j:])
+t=(W/F/'save.go').read_text(); m=re.search(r'func \(r \*runner\) ending\(.*?\n\}\n',t,re.S); sub(F+'save.go',m[0],f[2])
+sub(F+'save.go','''	ended, hers, same := r.ending(f)
+	if same { // a value they confirm stays; writing it again would read as ending theirs
+		return r.reject(i, "the same value is a live row from the person's answer", f.place)
+	}
+''',f[3])
+sub(F+'save.go','// ending is what writing f would end: the line of that row ("" when f ends none), whether it cites their answer, and whether f holds\n// its very value. The row is','// ending is what writing f would end: that row and its line ("" when f ends none). The row is')
+g,gs=blocks(spec,'**1g.','**1h.')
+rows=[]
+for name in ['part_lasting','part_acts','part_acts_unread','part_acts_last']:
+    i=re.search(r'(?m)^`'+name+r'`[ ,]',gs).start()-0; ls=gs[i:].split('\n'); k=next(x for x,l in enumerate(ls) if l.startswith('>'))
+    q=[]
+    while ls[k].startswith('>'): q.append(re.sub('^> ?','',ls[k])); k+=1
+    rows.append((name,'\n'.join(q)))
+A='data/assignments.yaml'
+t=(W/A).read_text(); 
+new=''.join(',\n    {\n      "kind": %s,\n      "stage": null,\n      "text": %s\n    }'%(json.dumps(n),json.dumps(x,ensure_ascii=False)) for n,x in rows)
+assert t.endswith('\n    }\n  ]\n}\n'); (W/A).write_text(t[:-len('\n  ]\n}\n')]+new+'\n  ]\n}\n')
+p=W/'tools/rows/testdata/briefs/amend-rows.txt'; t=p.read_text(); p.write_text(t.rstrip('\n')+'\n'+'\n'.join(n for n,_ in rows)+'\n')
+def cell(x):
+    x=x.strip(); m=re.fullmatch(r'(`+)(.*?)\1',x,re.S); y=m[2]
+    if len(m[1])>1: y=re.sub(r'^ (?=`)|(?<=`) $','',y)
+    return y
+js=lambda s:json.dumps(s.replace('\\n','\n'),ensure_ascii=False)[1:-1]
+tab=gs[gs.index('| Row | Old | New |'):]
+for l in tab.split('\n')[2:]:
+    if not l.startswith('|'): break
+    r,o,n=[x for x in l.strip('| ').split(' | ')]
+    o,n=js(cell(o)),js(cell(n)); 
+    names=re.findall(r'`([a-z_]+)`',r)
+    if 'golden' in r: sub('tools/rows/testdata/briefs/golden.json',o,n,4)
+    tt=(W/A).read_text().split('\n'); done=0
+    for nm in names:
+        for x,ln in enumerate(tt):
+            if ln.strip().startswith('"text"') and (tt[x-1].strip()=='"stage": "%s",'%nm or tt[x-2].strip()=='"kind": "%s",'%nm):
+                c=ln.count(o); done+=c; tt[x]=ln.replace(o,n)
+                if c!=1: print('ROW',nm,c,o[:80])
+    if done!=len(names): print('MISS',r,done,o[:80])
+    (W/A).write_text('\n'.join(tt))
+m1,_=blocks(spec,'`ask.go` fills the new slot','**1h.')
+sub(F+'ask.go','''	m := &maker{items: items}
+	text := m.part("part_said_midwork", "", map[string]string{"n": strconv.Itoa(q.N), "stage": stageLabel(table, q.Stage), "reply": knowledge.Redacted(s, q.Reply), "task": rec.Rel})
+	return text, m.err
+''',m1[0])
+sub(F+'ask.go','''	text, err := r.render("part_answer", "", map[string]string{"task_id": r.rec.ID, "n": n, "question": q.askedAs(), "reply": q.Reply})
+''',m1[1])
+# 1h
+t=json.loads((W/A).read_text()); row=[r for r in t['rows'] if r['kind']=='changes_question'][0]
+last=json.dumps(row['lines'][-1],ensure_ascii=False)
+sub(A,last,last+',\n        " (you answered deny for this place)"')
+sub(A,'(a file deleted there is listed all the same)','(a file deleted there, or one in a place where you answered deny, is listed all the same)')
+sub(A,'(a file deleted in a place for results is listed all the same;','(a file deleted in a place for results, or one in a place where you answered deny, is listed all the same;')
+json.loads((W/A).read_text())
+if len(sys.argv)<3: sys.exit()
+# N2
+O='tools/opened/opened.go'; s2,_=blocks(n23,'**2a.','**2b.')
+t=(W/O).read_text(); m=re.search(r'// Allowed says whether.*?\n\}\n',t,re.S); sub(O,m[0],s2[0])
+t=(W/O).read_text(); i=t.index('func Standing'); body=t[i:]
+x=body.index('\t\tif branch == Unknown'); y=body.index('\treturn last\n}')
+inner=s2[1]; (W/O).write_text(t[:i]+body[:x]+inner.rstrip('\n')+body[y+len('\treturn last'):])
+sub(O,'An unknown branch: no row stands (fail closed).','An unknown branch: no allow stands and every deny does\n// that no later allow of its branch lifted (fail closed both ways).')
+C=F+'changes.go'
+sub(C,'\tlineDeleted\n','\tlineDeleted\n\tlineDenied\n')
+sub(C,'\tplaces := standing(s)\n','\tlist, skipped, unread := opened.Read(s)\n\tplaces := opened.Standing(list, opened.Branch(s.Project))\n')
+sub(C,'case madeHere(pl, c):','case unread == nil && skipped == 0 && madeHere(pl, c) && !opened.Denied(places, c.Rel):')
+sub(C,'case !settled(qs, c) && !opened.Allowed(places, c.Rel):','case !settled(qs, c) && (skipped > 0 || !opened.Allowed(places, c.Rel)):')
+sub(C,"for\n// the request's own results, and `left`","for\n// the request's own results and she did not deny, and `left`")
+sub(C,'func changesShown(row rows.Assignment, left','func changesShown(row rows.Assignment, places []opened.Row, left')
+sub(C,'changesShown(row, left','changesShown(row, standing(r.s), left',1) if False else None
+t=(W/C).read_text(); t=t.replace('changesShown(row, left, cannot, lineMore)','changesShown(row, standing(r.s), left, cannot, lineMore)').replace('changesShown(row, made','changesShown(row, standing(s), made').replace('changesShown(row, left, cannot, lineStopMore)','changesShown(row, standing(s), left, cannot, lineStopMore)')
+t=t.replace('\t\t\tname += row.Lines[lineDeleted]\n\t\t}\n','\t\t\tname += row.Lines[lineDeleted]\n\t\t}\n\t\tif opened.Denied(places, c.Rel) {\n\t\t\tname += row.Lines[lineDenied]\n\t\t}\n'); (W/C).write_text(t)

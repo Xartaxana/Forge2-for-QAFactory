@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -862,5 +863,88 @@ func TestNeedSaved(t *testing.T) {
 	planner, next := testpkg.Ok(r.brief(r.table[0], 0))(t), testpkg.Ok(r.brief(r.table[1], 0))(t)
 	if !strings.Contains(planner, "zz words") || !strings.Contains(planner, "put what they change into the plan") || strings.Contains(next, "zz words") {
 		t.Errorf("their words: %s\n---\n%s", planner, next)
+	}
+}
+
+// know runs the command line, which has no request; refused says it must fail.
+func know(t *testing.T, s local.Store, refused bool, args ...string) string {
+	t.Helper()
+	s.Request = ""
+	var b strings.Builder
+	if err := knowledge.Run(s, args, &b); (err != nil) != refused {
+		t.Errorf("%v: %v", args, err)
+	}
+	return b.String()
+}
+
+// Expected from: A39 spec N1 test 2 (A, D; walks 1, 2, 4, 6, 10; W7): each word is in the store at once and `status` names it once,
+// whoever ended the row; a row of the saver is printed once; a store that cannot be read is said.
+func TestLastingWordsWalk(t *testing.T) {
+	t.Parallel()
+	r, s := saver(t, checked, map[string]string{})
+	sib := &runner{rec: setup(t, s, "live")}
+	src := func(rec Record, n int) string { return fmt.Sprintf("answer:%s/%d", rec.ID, n) }
+	step := func(live string, kept, ended int) {
+		t.Helper()
+		out := testpkg.Ok(say(t, s, "status", "--task", r.rec.ID))(t)
+		got := strings.Join(testpkg.Ok(knowledge.Texts(s))(t), ",")
+		if k, e := strings.Count(out, "kept from your answer"), strings.Count(out, "no longer kept"); got != live || k != kept || e != ended {
+			t.Errorf("live %q kept %d ended %d, want %q %d %d\n%s", got, k, e, live, kept, ended, out)
+		}
+	}
+	no := func(name, value, source string) {
+		know(t, s, false, "set", "denied."+name, "--value", value, "--source", source)
+	}
+	lift := func(id, source string) { know(t, s, false, "stale", id, "--why", "they lifted it", "--source", source) }
+	askedBy(t, s, r, "free_plan", 1, "never restart")
+	no("restart", "no1", src(r.rec, 1))
+	step("no1", 1, 0)
+	askedBy(t, s, r, "free_plan", 2, "from now on you may")
+	lift("KN-1", src(r.rec, 2))
+	step("", 1, 1)
+	askedBy(t, s, r, "free_plan", 3, "no, never again")
+	no("restart", "no2", src(r.rec, 1)) // walk 2: heard late, cites the first answer
+	no("again", "no3", src(r.rec, 3))
+	step("no2,no3", 3, 1)
+	askedBy(t, s, sib, "free_plan", 1, "lifted for good")
+	lift("KN-4", src(sib.rec, 1))
+	step("no2", 3, 2)
+	if out := testpkg.Ok(say(t, s, "status", "--task", r.rec.ID))(t); !strings.Contains(out, "your answer 1 in request "+sib.rec.ID) {
+		t.Errorf("another request's end: %s", out)
+	}
+	know(t, s, false, "add", "--text", "says hello", "--source", src(r.rec, 1))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(`{"answer":"x","path":[],"knowledge":[{"stale":"KN-6","why":"l","source":"`+src(r.rec, 2)+`"},{"text":"say hi","source":"`+src(r.rec, 2)+`","scope":"project"}]}`), 0o600))
+	testpkg.Must(t, r.save())
+	testpkg.Ok(say(t, s, "resume", "--task", r.rec.ID, "--choice", "stop"))(t)
+	step("no2,say hi", 5, 3)
+	know(t, s, true, "stale", "KN-3", "--why", "after the end", "--source", src(r.rec, 2))
+	no("after", "no4", src(r.rec, 3))
+	step("no2,say hi,no4", 6, 3)
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte("{broken"), 0o600))
+	if out := testpkg.Ok(say(t, s, "status", "--task", r.rec.ID))(t); !strings.Contains(out, "what was kept from your answers cannot be shown") {
+		t.Errorf("a broken store: %s", out)
+	}
+}
+
+// Expected from: A39 spec N1 test 4 (invariant F, L2): no list stores a lasting no or yes, or ends one.
+func TestListKeepsNoLastingWord(t *testing.T) {
+	t.Parallel()
+	r, s := saver(t, checked, map[string]string{})
+	answered(t, s, r, "never restart")
+	now := "answer:" + r.rec.ID + "/1"
+	know(t, s, false, "set", "denied.restart", "--value", "restart", "--source", now)
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(`{"answer":"x","path":[],"knowledge":[{"stale":"KN-1","why":"l","source":"`+now+`"},{"key":"Denied.z","value":"z","source":"`+now+`","scope":"project"}]}`), 0o600))
+	testpkg.Must(t, r.save())
+	refused := rowsOf(t, r, "knowledge_not_written")
+	if live := testpkg.Ok(knowledge.Texts(s))(t); strings.Join(live, ",") != "restart" || len(refused) != 2 {
+		t.Fatalf("live %v, refused %v", live, refused)
+	}
+	for _, row := range refused {
+		holdsAll(t, str(row["reason"]), []string{"factory knowledge set", "factory knowledge stale"})
+	}
+	for _, row := range []map[string]any{{"key": "allowed.x", "value": "v"}, {"stale": "denied.x", "why": "w"}} {
+		if got := rowFormProblems(row); !slices.Equal(got, []string{lastingDoor}) {
+			t.Errorf("%v: %q", row, got)
+		}
 	}
 }

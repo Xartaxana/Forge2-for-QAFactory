@@ -1558,3 +1558,43 @@ func TestPairReadingNeverShowsMore(t *testing.T) {
 		})
 	}
 }
+
+// Expected from: A39 spec N1 test 1 (invariants B and D, L1, W3, walks 10, 11): the command ends a row of theirs by its id, on their
+// answer of a request that has not ended, and does nothing else to it.
+func TestCommandEndsHerRowOnAnOpenAnswer(t *testing.T) {
+	s := store(t)
+	yes := []string{"yes"}
+	fake(t, map[string]AnsweredQuestion{"T1/1": {Replies: yes, Open: true}, "T1/2": {Replies: yes}})
+	runOK(t, s, "set", "denied.prod", "--value", "prod", "--source", "answer:T1/1")
+	runOK(t, s, "set", "stops.story_sources", "--value", "lifted", "--source", "answer:T1/1")
+	runOK(t, s, "add", "--text", "never push", "--source", "answer:T1/1")
+	refused := func(args ...string) {
+		t.Helper()
+		before := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, file)))(t)
+		out, err := runOut(t, s, args...)
+		if after := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, file)))(t); err == nil || !bytes.Equal(before, after) {
+			t.Errorf("request %q, %v: %v %s", s.Request, args, err, out)
+		}
+	}
+	for _, c := range [][2]string{{"denied.prod", "answer:T1/1"}, {"KN-1", "answer:T1/2"}, {"KN-1", "found:x"}, {"KN-1", "answer:T1/9"}} {
+		refused("stale", c[0], "--why", "w", "--source", c[1])
+	}
+	refused("set", "denied.prod", "--value", "other", "--source", "answer:T1/1")
+	refused("add", "--text", "may push", "--source", "answer:T1/1", "--supersedes", "KN-3")
+	s.Request = "T2"
+	refused("stale", "KN-1", "--why", "w", "--source", "answer:T1/1")
+	s.Request = ""
+	for _, id := range []string{"KN-1", "KN-2", "KN-3"} {
+		runOK(t, s, "stale", id, "--why", "lifted", "--source", "answer:T1/1")
+	}
+	if _, err := runOut(t, s, "stale", "KN-1", "--why", "again", "--source", "answer:T1/1"); err == nil || !strings.Contains(err.Error(), "no live entry") {
+		t.Errorf("a second end: %v", err)
+	}
+	told := "" // invariant D: what the answers of T1 wrote and ended, in the store's order; T2 is told nothing
+	for _, c := range testpkg.Ok(Changes(s, "T1"))(t) {
+		told += c.ID + "|" + c.Ended + ";"
+	}
+	if told != "KN-1|;KN-2|;KN-3|;|denied.prod: prod;|stops.story_sources: lifted;|never push;" || len(testpkg.Ok(Changes(s, "T2"))(t)) != 0 {
+		t.Errorf("told to T1: %q", told)
+	}
+}

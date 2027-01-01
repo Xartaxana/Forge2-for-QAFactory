@@ -1,0 +1,103 @@
+package free
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"factory/tools/testpkg"
+)
+
+func (w *world) askNow(text string) string {
+	w.t.Helper()
+	f := filepath.Join(w.r.rec.Dir, "q.md")
+	testpkg.Must(w.t, os.WriteFile(f, []byte(text), 0o600))
+	return testpkg.Ok(say(w.t, w.s, "ask", "--task", w.r.rec.ID, "--blocks", "the restart", "--file", f))(w.t)
+}
+
+// a no heard while the step works, the lift asked by that very step
+func TestZZNoThenNamedLiftOneTurn(t *testing.T) {
+	s := flowWorld(t, gather)
+	rec := told(t, s)
+	w := &world{t: t, s: s, r: &runner{rec: rec}}
+	nextBrief(t, s, rec)
+	nextBrief(t, s, rec)
+	testpkg.Ok(say(t, s, "said", "--task", rec.ID, "--question", "1", "--option", "go_on"))(t)
+	nextBrief(t, s, rec)
+	testpkg.Ok(say(t, s, "said", "--task", rec.ID, "--page", "1", "--file", wordsFile(t, "did it")))(t)
+	nextBrief(t, s, rec)
+	out := saidQ(t, s, rec, 1, "never restart qa")
+	holdsAll(t, out, []string{"never restart qa", "factory knowledge set \"denied."})
+	w.know("", "set", "denied.restart qa", "--value", "restart qa", "--source", "answer:"+rec.ID+"/1")
+	t.Log(w.askNow("You said never to restart qa. The request needs it: restart it from now on?"))
+	saidQ(t, s, rec, 2, "yes, from now on you may")
+	_, b := nextBrief(t, s, rec)
+	for _, x := range []string{"never restart qa", "yes, from now on you may", "end no row, store what is missing", "denied.restart qa"} {
+		t.Log(x, strings.Count(b, x))
+	}
+	i := strings.Index(b, "The person said this while")
+	if i < 0 {
+		i = strings.Index(b, "The person answered your")
+	}
+	t.Log(b[i:])
+}
+
+// the list reply is handed again in every later brief of its step: a yes for good to an act an older yes holds, then taken back
+func TestZZListReplyAgain(t *testing.T) {
+	s, rec := listWorld(t, []any{"a?"}, true)
+	w := &world{t: t, s: s, r: &runner{rec: rec}}
+	walk(t, s, rec)
+	o := sib(w)
+	oa := o.ask("restart qa whenever you like, always")
+	w.know("", "set", "allowed.restart qa", "--value", "restart qa", "--source", oa)
+	saidQ(t, s, rec, 1, "a: yes; and as always you may restart qa from now on")
+	_, b := nextBrief(t, s, rec)
+	t.Log("turn 1", strings.Contains(b, "answer:"+rec.ID+"/1 "), strings.Contains(b, "no live `allowed` row holds it"))
+	w.askNow("May I restart it now?")
+	saidQ(t, s, rec, 2, "ask me each time from now on")
+	_, b = nextBrief(t, s, rec)
+	t.Log("turn 2 holds list reply:", strings.Contains(b, "as always you may restart qa"), "and the taking back:", strings.Contains(b, "ask me each time from now on"))
+	w.know("", "stale", "KN-1", "--why", "asked each time", "--source", "answer:"+rec.ID+"/2")
+	_, b = nextBrief(t, s, rec)
+	t.Log("turn 3 (return) holds list reply:", strings.Contains(b, "as always you may restart qa"), "and the taking back:", strings.Contains(b, "ask me each time from now on"))
+	i, j := strings.Index(b, "The person answered your question 1"), len(b)
+	if i >= 0 {
+		t.Log(b[i:min(j, i+400)])
+	}
+	st := w.status()
+	t.Log("status kept from 1:", strings.Count(st, "kept from your answer 1 "), "ended:", strings.Count(st, "no longer kept"))
+	w.live("")
+	w.know("", "set", "allowed.restart qa", "--value", "restart qa", "--source", "answer:"+rec.ID+"/1")
+	w.live("KN-3")
+}
+
+// the checker's brief holds the block
+func TestZZCheckerBrief(t *testing.T) {
+	s := flowWorld(t, gather)
+	rec := told(t, s)
+	w := &world{t: t, s: s, r: &runner{rec: rec}}
+	o := sib(w)
+	w.know("", "set", "denied.x", "--value", "XACT", "--source", o.ask("never X"))
+	r := testpkg.Ok(newRunner(s, rec))(t)
+	r.live = true
+	testpkg.Must(t, r.readPlan())
+	for _, st := range r.table {
+		for k := 0; k <= max(st.GroupsMax, 0); k++ {
+			if (st.GroupsMax > 0) != (k > 0) {
+				continue
+			}
+			b, err := r.brief(st, k)
+			t.Log(st.ID, k, err, strings.Contains(b, "XACT"), strings.Contains(b, "answers changed for good"))
+		}
+	}
+}
+
+// N2: an allow, then a deny cut short
+func TestZZCutDeny(t *testing.T) {
+	w := neww(t)
+	f := filepath.Join(w.s.Work, "opened.jsonl")
+	testpkg.Must(t, os.WriteFile(f, []byte(`{"glob":"closed/**","branch":"any","option":"allow","task":"t","question":1}`+"\n"+`{"glob":"closed/**","op`), 0o600))
+	b := testpkg.Ok(func() (string, error) { w.r.live = true; return w.r.acts(w.r.table[1]) }())(t)
+	t.Log(strings.Contains(b, "Not known in full"))
+}

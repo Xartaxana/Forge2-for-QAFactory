@@ -191,6 +191,26 @@ func TestStore(t *testing.T) {
 		t.Error("a renamed branch still opens")
 	}
 	put(t, head, "ref: refs/heads/main\n")
+	// expected from the spec's edge "branch unknown": a deny stands unless an allow of its glob and branch (or of Any) lifted it
+	blind := local.Store{Work: t.TempDir(), Project: proj}
+	put(t, head, "ref: refs/tags/v1\n")
+	for i, c := range []struct {
+		deny, allow string
+		denied      bool
+	}{{"main", "", true}, {"", "main", false}, {"main", "main", false}, {"main", "dev", true}, {"main", Any, false}, {Any, "main", true}} {
+		glob := fmt.Sprintf("u%d/**", i)
+		for _, r := range []Row{{Branch: c.deny, Option: "deny"}, {Branch: c.allow, Option: "allow"}} {
+			if r.Glob, r.Question = glob, 1; r.Branch != "" {
+				testpkg.Must(t, Add(blind, r))
+			}
+		}
+		rows, _, err := Read(blind)
+		now, rel := Standing(rows, Branch(proj)), fmt.Sprintf("u%d/a", i)
+		if err != nil || Denied(now, rel) != c.denied || Allowed(now, rel) {
+			t.Errorf("unknown branch %d %+v: denied %v %v", i, c, Denied(now, rel), err)
+		}
+	}
+	put(t, head, "ref: refs/heads/main\n")
 	store := filepath.Join(s.Work, File)
 	for name, c := range map[string]struct {
 		text        string
