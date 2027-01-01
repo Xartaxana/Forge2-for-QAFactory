@@ -10,16 +10,10 @@ import (
 	"strings"
 )
 
-// Named brief literals of the free stages: the craft pages advised per
-// checker (the owner's word W-594LOQ) and the minutes told (W-599LOQ) to
-// free_onboard, free_execute, free_final, story_sources, story_plan,
-// story_plan_check and story_report; story_test and its two checkers are told
-// no limit, since a stated 30 minutes left targets unwalked. Never the launch's
-// wall_s.
-const (
-	MAX_PAGES     = 3
-	STAGE_MINUTES = 30
-)
+// MAX_PAGES is the craft pages advised per checker of a free request (the
+// owner's word W-594LOQ). No brief states minutes: a stated 30 left targets
+// unwalked (the owner's word of 31.12.2026).
+const MAX_PAGES = 3
 
 var slotRef = regexp.MustCompile(`%\((\w+)\)[sd]`)
 

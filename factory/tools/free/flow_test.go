@@ -53,7 +53,7 @@ func flowWorld(t *testing.T, first string) local.Store {
 	s, _ := host(t, "happy")
 	texts := []string{stopTexts, `{"kind":"part_said_header","stage":"tale_report","text":"### Checker %(id)s after %(pg)s\n\n"}`}
 	for _, id := range []string{"tale_gather", "tale_build", "tale_tester", "tale_critic", "tale_report"} {
-		texts = append(texts, `{"kind":"performer","stage":"`+id+`","text":"I am `+id+`\n%(request)s %(task)s %(task_id)s %(language)s %(minutes)s\n%(knowledge)s\n%(form)s\n%(said)s\n%(targets)s\n%(runs)s%(need)s\n%(core)s"}`)
+		texts = append(texts, `{"kind":"performer","stage":"`+id+`","text":"I am `+id+`\n%(request)s %(task)s %(task_id)s %(language)s\n%(knowledge)s\n%(form)s\n%(said)s\n%(targets)s\n%(runs)s%(need)s\n%(core)s"}`)
 	}
 	for _, m := range []string{"tale_more", "tale_again"} {
 		texts = append(texts, `{"kind":"moment","stage":"`+m+`","text":"## Part %(n)s of %(of)s\n%(pages)s\n%(task)s %(id)s %(task_id)s"}`)
