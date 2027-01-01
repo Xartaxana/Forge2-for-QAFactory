@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="2" failures="2" errors="0" skipped="0" time="101.596" timestamp="2027-01-01T07:44:57" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.ListRatingFlowTest" tests="1" failures="1" errors="0" skipped="0" time="10.621" timestamp="2027-01-01T07:44:57" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="notePopupOnAListEntry" classname="com.example.ao3_wrapper.ListRatingFlowTest" time="10.621">
+      <failure>java.lang.AssertionError: note field open with the note: expected &lt;true&gt; but was &lt;false&gt;
+at com.example.ao3_wrapper.support.Stand.expect(Stand.kt:263)
+at com.example.ao3_wrapper.support.Stand.expect$default(Stand.kt:256)
+at com.example.ao3_wrapper.ListRatingFlowTest.notePopupOnAListEntry$lambda$16(ListRatingFlowTest.kt:52)
+at com.example.ao3_wrapper.ListRatingFlowTest$$ExternalSyntheticLambda15.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.ListRatingFlowTest.notePopupOnAListEntry(ListRatingFlowTest.kt:40)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.NoteTextLiteralTest" tests="1" failures="1" errors="0" skipped="0" time="89.163" timestamp="2027-01-01T07:44:57" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="textIsShownAsTyped" classname="com.example.ao3_wrapper.NoteTextLiteralTest" time="89.163">
+      <failure>java.lang.AssertionError: 2000 characters, after a live change: tag popup: expected &lt;"&lt;b&gt;tag&lt;/b&gt;' \&gt; but was &lt;"tag' \&gt;
+at com.example.ao3_wrapper.support.Stand.expect(Stand.kt:263)
+at com.example.ao3_wrapper.support.Stand.expect$default(Stand.kt:256)
+at com.example.ao3_wrapper.NoteTextLiteralTest.show(NoteTextLiteralTest.kt:27)
+at com.example.ao3_wrapper.NoteTextLiteralTest.textIsShownAsTyped$lambda$6$lambda$5(NoteTextLiteralTest.kt:45)
+at com.example.ao3_wrapper.NoteTextLiteralTest$$ExternalSyntheticLambda2.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.NoteTextLiteralTest.textIsShownAsTyped(NoteTextLiteralTest.kt:37)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

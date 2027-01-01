@@ -1,0 +1,149 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="15" failures="3" errors="0" skipped="0" time="318.501" timestamp="2027-01-01T07:31:45" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.AutoDownloadTest" tests="1" failures="1" errors="0" skipped="0" time="69.741" timestamp="2027-01-01T07:31:45" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="onlyAFavoriteStartsADownload" classname="com.example.ao3_wrapper.AutoDownloadTest" time="69.741">
+      <failure>java.lang.AssertionError: Favorite in library: timed out waiting for "Test Work 1001" on screen
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:279)
+at com.example.ao3_wrapper.AutoDownloadTest.run(AutoDownloadTest.kt:58)
+at com.example.ao3_wrapper.AutoDownloadTest.onlyAFavoriteStartsADownload(AutoDownloadTest.kt:89)
+... 66 trimmed
+Caused by: java.lang.AssertionError: timed out waiting for "Test Work 1001" on screen
+at com.example.ao3_wrapper.support.Stand.await(Stand.kt:252)
+at com.example.ao3_wrapper.support.Stand.await$default(Stand.kt:245)
+at com.example.ao3_wrapper.support.Stand.longPress(Stand.kt:207)
+at com.example.ao3_wrapper.AutoDownloadTest.run$lambda$11(AutoDownloadTest.kt:78)
+at com.example.ao3_wrapper.AutoDownloadTest$$ExternalSyntheticLambda7.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+... 69 more
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.AutoReadTest" tests="1" failures="0" errors="0" skipped="0" time="26.41" timestamp="2027-01-01T07:31:45" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="theEndOfAWorkMarksItRead" classname="com.example.ao3_wrapper.AutoReadTest" time="26.41" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.ClearAllRatingsTest" tests="1" failures="0" errors="0" skipped="0" time="6.869" timestamp="2027-01-01T07:31:45" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="cancelChangesNothing" classname="com.example.ao3_wrapper.ClearAllRatingsTest" time="6.869" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.HidingTest" tests="1" failures="0" errors="0" skipped="0" time="37.627" timestamp="2027-01-01T07:31:45" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="hidingAndDimmingByRating" classname="com.example.ao3_wrapper.HidingTest" time="37.627" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.LibraryTabsTest" tests="1" failures="1" errors="0" skipped="0" time="30.71" timestamp="2027-01-01T07:31:45" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="tabsListTheirWorks" classname="com.example.ao3_wrapper.LibraryTabsTest" time="30.71">
+      <failure>java.lang.AssertionError: tabs: timed out waiting for "Test Work 1002" on screen
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:279)
+at com.example.ao3_wrapper.LibraryTabsTest.tabsListTheirWorks(LibraryTabsTest.kt:26)
+... 64 trimmed
+Caused by: java.lang.AssertionError: timed out waiting for "Test Work 1002" on screen
+at com.example.ao3_wrapper.support.Stand.await(Stand.kt:252)
+at com.example.ao3_wrapper.support.Stand.await$default(Stand.kt:245)
+at com.example.ao3_wrapper.support.Stand.longPress(Stand.kt:207)
+at com.example.ao3_wrapper.LibraryTabsTest.tabsListTheirWorks$lambda$10(LibraryTabsTest.kt:37)
+at com.example.ao3_wrapper.LibraryTabsTest$$ExternalSyntheticLambda4.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+... 66 more
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.ListRatingFlowTest" tests="2" failures="0" errors="0" skipped="0" time="8.176" timestamp="2027-01-01T07:31:45" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="notePopupOnAListEntry" classname="com.example.ao3_wrapper.ListRatingFlowTest" time="2.982" />
+    <testcase name="ratingFromAListEntry" classname="com.example.ao3_wrapper.ListRatingFlowTest" time="5.194" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.NoteEditTest" tests="2" failures="0" errors="0" skipped="0" time="23.911" timestamp="2027-01-01T07:31:45" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="noteOnARatedWork" classname="com.example.ao3_wrapper.NoteEditTest" time="8.518" />
+    <testcase name="ratingTapStoresTheTypedNoteAndClearRemovesIt" classname="com.example.ao3_wrapper.NoteEditTest" time="15.393" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.NoteTextLiteralTest" tests="1" failures="0" errors="0" skipped="0" time="20.995" timestamp="2027-01-01T07:31:45" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="textIsShownAsTyped" classname="com.example.ao3_wrapper.NoteTextLiteralTest" time="20.995" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.PanelRatingFlowTest" tests="1" failures="0" errors="0" skipped="0" time="13.77" timestamp="2027-01-01T07:31:45" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="ratingFromThePanel" classname="com.example.ao3_wrapper.PanelRatingFlowTest" time="13.77" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RemoveRatingKeepsDataTest" tests="1" failures="1" errors="0" skipped="0" time="51.113" timestamp="2027-01-01T07:31:45" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="removingTheRatingKeepsEverythingElse" classname="com.example.ao3_wrapper.RemoveRatingKeepsDataTest" time="51.113">
+      <failure>java.lang.AssertionError: library, rating only: timed out waiting for "Test Work 1001" on screen
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:279)
+at com.example.ao3_wrapper.RemoveRatingKeepsDataTest.removingTheRatingKeepsEverythingElse(RemoveRatingKeepsDataTest.kt:45)
+... 64 trimmed
+Caused by: java.lang.AssertionError: timed out waiting for "Test Work 1001" on screen
+at com.example.ao3_wrapper.support.Stand.await(Stand.kt:252)
+at com.example.ao3_wrapper.support.Stand.await$default(Stand.kt:245)
+at com.example.ao3_wrapper.support.Stand.longPress(Stand.kt:207)
+at com.example.ao3_wrapper.RemoveRatingKeepsDataTest.fromLibrary(RemoveRatingKeepsDataTest.kt:28)
+at com.example.ao3_wrapper.RemoveRatingKeepsDataTest.access$fromLibrary(RemoveRatingKeepsDataTest.kt:10)
+at com.example.ao3_wrapper.RemoveRatingKeepsDataTest$places$3.invoke(RemoveRatingKeepsDataTest.kt:33)
+at com.example.ao3_wrapper.RemoveRatingKeepsDataTest$places$3.invoke(RemoveRatingKeepsDataTest.kt:33)
+at com.example.ao3_wrapper.RemoveRatingKeepsDataTest.removingTheRatingKeepsEverythingElse$lambda$8$lambda$7(RemoveRatingKeepsDataTest.kt:47)
+at com.example.ao3_wrapper.RemoveRatingKeepsDataTest$$ExternalSyntheticLambda4.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+... 66 more
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.TagChipsTest" tests="2" failures="0" errors="0" skipped="0" time="22.362" timestamp="2027-01-01T07:31:45" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="removingOneOfTwoTags" classname="com.example.ao3_wrapper.TagChipsTest" time="6.861" />
+    <testcase name="blankAndRepeatedTagsAreNotStored" classname="com.example.ao3_wrapper.TagChipsTest" time="15.501" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.TypedNoteSavedTest" tests="1" failures="0" errors="0" skipped="0" time="4.81" timestamp="2027-01-01T07:31:45" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="panelOfARatedWorkKeepsTypedText" classname="com.example.ao3_wrapper.TypedNoteSavedTest" time="4.81" />
+  </testsuite>
+</testsuites>

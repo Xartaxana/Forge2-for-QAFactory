@@ -1,0 +1,66 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="5" failures="5" errors="0" skipped="0" time="18.741" timestamp="2027-01-01T07:37:22" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.RatingOverlayPersistenceTest" tests="2" failures="2" errors="0" skipped="0" time="11.41" timestamp="2027-01-01T07:37:22" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="deselectingARatingKeepsNoteAndTags" classname="com.example.ao3_wrapper.RatingOverlayPersistenceTest" time="6.451">
+      <failure>java.lang.AssertionError: rating, note, tags expected:&lt;(null, keep me, [alpha])&gt; but was:&lt;(null, keep me, null)&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingOverlayPersistenceTest.assertStored(RatingOverlayPersistenceTest.kt:186)
+at com.example.ao3_wrapper.RatingOverlayPersistenceTest.deselectingARatingKeepsNoteAndTags(RatingOverlayPersistenceTest.kt:119)
+</failure>
+    </testcase>
+    <testcase name="clearNoteDeletesTheNoteOfAnUnratedWork" classname="com.example.ao3_wrapper.RatingOverlayPersistenceTest" time="4.959">
+      <failure>java.lang.AssertionError: note after Clear note expected:&lt;null&gt; but was:&lt;first note&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingOverlayPersistenceTest.assertStored(RatingOverlayPersistenceTest.kt:186)
+at com.example.ao3_wrapper.RatingOverlayPersistenceTest.clearNoteDeletesTheNoteOfAnUnratedWork(RatingOverlayPersistenceTest.kt:94)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingScriptEscapingTest" tests="1" failures="1" errors="0" skipped="0" time="1.263" timestamp="2027-01-01T07:37:22" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="noteAndTagThatLookLikeCodeStayText" classname="com.example.ao3_wrapper.RatingScriptEscapingTest" time="1.263">
+      <failure>org.junit.ComparisonFailure: note as the page holds it expected:&lt;...pwned=2;//
+&lt;/script&gt;[\]   `${window.pwned=3...&gt; but was:&lt;...pwned=2;//
+&lt;/script&gt;[]   `${window.pwned=3...&gt;
+at org.junit.Assert.assertEquals(Assert.java:117)
+at com.example.ao3_wrapper.RatingScriptEscapingTest.noteAndTagThatLookLikeCodeStayText(RatingScriptEscapingTest.kt:68)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.WorkPanelSaveTest" tests="2" failures="2" errors="0" skipped="0" time="4.578" timestamp="2027-01-01T07:37:22" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="closingThePanelSavesTheEditedNoteOfARatedWork" classname="com.example.ao3_wrapper.WorkPanelSaveTest" time="2.738">
+      <failure>java.lang.AssertionError: last save expected:&lt;Save(workId=9001, rating=SAVE, comment=keepme_EDIT)&gt; but was:&lt;Save(workId=9001, rating=SAVE, comment=null)&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.WorkPanelSaveTest.closingThePanelSavesTheEditedNoteOfARatedWork(WorkPanelSaveTest.kt:49)
+</failure>
+    </testcase>
+    <testcase name="switchingTabsWithNothingEditedSavesNothing" classname="com.example.ao3_wrapper.WorkPanelSaveTest" time="1.84">
+      <failure>java.lang.AssertionError: saves expected:&lt;[]&gt; but was:&lt;[Save(workId=9001, rating=PENDING, comment=null)]&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.WorkPanelSaveTest.switchingTabsWithNothingEditedSavesNothing(WorkPanelSaveTest.kt:41)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

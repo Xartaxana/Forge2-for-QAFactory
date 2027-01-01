@@ -1,0 +1,42 @@
+--- a/app/src/main/java/com/example/ao3_wrapper/ui/browser/BottomBar.kt
++++ b/app/src/main/java/com/example/ao3_wrapper/ui/browser/BottomBar.kt
+@@ -181,7 +181,7 @@
+         onDispose {
+             val r = latestRating
+             if (savedWorkId != null && r != null && hasUnsavedEdits) {
+-                onSave(savedWorkId, r, lastComment?.ifBlank { null }, lastTags?.ifEmpty { null })
++                onSave(savedWorkId, r, null, lastTags?.ifEmpty { null })
+             }
+         }
+     }
+--- a/app/src/main/java/com/example/ao3_wrapper/ui/components/RatingOverlay.kt
++++ b/app/src/main/java/com/example/ao3_wrapper/ui/components/RatingOverlay.kt
+@@ -109,7 +109,7 @@
+ 
+         fun addTag(raw: String) {
+             val trimmed = raw.trim()
+-            if (trimmed.isBlank() || trimmed in tags) return
++            if (false) return
+             val newTags = tags + trimmed
+             tags = newTags
+             onTagsChange(newTags.ifEmpty { null })
+@@ -117,7 +117,7 @@
+         }
+ 
+         fun removeTag(tag: String) {
+-            val newTags = tags - tag
++            val newTags = tags
+             tags = newTags
+             onTagsChange(newTags.ifEmpty { null })
+             fireTap(selectedRating, comment, newTags)
+--- a/app/src/main/java/com/example/ao3_wrapper/ui/browser/BrowserViewModel.kt
++++ b/app/src/main/java/com/example/ao3_wrapper/ui/browser/BrowserViewModel.kt
+@@ -1283,7 +1283,7 @@
+                 window.__ao3Comments = window.__ao3Comments || {};
+                 var c = $commentJson;
+                 if (c) window.__ao3Comments['$workId'] = c;
+-                else delete window.__ao3Comments['$workId'];
++                
+                 window.__ao3Tags = window.__ao3Tags || {};
+                 var t = $tagsJson;
+                 if (t && t.length) window.__ao3Tags['$workId'] = t;

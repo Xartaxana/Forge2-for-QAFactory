@@ -23,6 +23,9 @@ type FreeStage struct {
 	TestPage string
 	// ViewPage is the first row only: the craft page a plan holds when the plan answers `tests_product` and `person_sees` true (W-637LOQ).
 	ViewPage string
+	// TypePages is the first row only, absent for none: the craft pages of the non-functional types; one that an action of the plan
+	// names is handed to the executor whole, named in `executor_pages` or not (W-1028MOB).
+	TypePages []string
 	// Page is the craft page the stage's brief hands whole ("" none); Onboarding marks the stage that gets to know the project
 	// (its brief hands every row of every scope); QuestionsMax caps the questions of the whole onboarding, over every request and stage (0: no cap; the onboarding row only). N3 of the project-knowledge spec.
 	Page         string
@@ -69,6 +72,7 @@ type freeRow struct {
 	GroupsMax  *int     `json:"groups_max"`
 	TestPage   *string  `json:"test_page"`
 	ViewPage   *string  `json:"view_page"`
+	TypePages  []string `json:"type_pages"`
 	Page       *string  `json:"page"`
 	Onboarding bool     `json:"onboarding"`
 	Questions  *int     `json:"questions_max"`
@@ -284,6 +288,9 @@ func tiedPageRowProblem(row freeRow, first bool) string {
 	if why := pageKeyProblem("test_page", row.TestPage, first, "the craft page a plan holds when the plan answers `tests_product` true"); why != "" {
 		return why
 	}
+	if !first && row.TypePages != nil {
+		return "type_pages belongs to the first row only"
+	}
 	return pageKeyProblem("view_page", row.ViewPage, first, "the craft page a plan holds when the plan answers `tests_product` and `person_sees` true")
 }
 
@@ -358,7 +365,7 @@ func FreeStagesIn(pkg string) (out []FreeStage, err error) {
 // stageOf is the FreeStage a checked row reads as; split out of FreeStages for go-cognitive (a pure split).
 func stageOf(row freeRow, flow string) FreeStage {
 	stage := FreeStage{ID: row.ID, Label: row.Label, RunsOn: row.RunsOn, Exit: row.Exit, Onboarding: row.Onboarding, OnboardingVersion: onboardingVersion(row),
-		Flow: flow, FlowKeys: row.FlowKeys, GroupsMax: len(row.Checkers)}
+		Flow: flow, FlowKeys: row.FlowKeys, GroupsMax: len(row.Checkers), TypePages: row.TypePages}
 	if row.GroupsMax != nil {
 		stage.GroupsMax = *row.GroupsMax
 	}

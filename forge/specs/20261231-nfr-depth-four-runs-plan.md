@@ -1,4 +1,4 @@
-# The check of pull request 207 by four runs (L-409PKP; the card of the pull request stands in the work list of its own branch, claude/tender-brown-izhd57)
+# The check of pull request 207 by four runs (L-409PKP, L-646VET)
 
 State: plan by the owner's word of 31.12.2026 (W-1021MOB). The money is allowed (W-1026MOB). It replaces run A and run B of section 7 of `forge/specs/20261224-nfr-depth-onboarding-spec.md` on the branch.
 
@@ -17,7 +17,7 @@ Planning, in a story and in a free request alike, takes the answers of the onboa
 4. The stand can show several devices: other screen sizes, font sizes, orientations and densities of the one emulator; other Android versions and a real phone cannot be shown. The runs get no hint about it (her word of 31.12.2026): the onboarding keeps what the emulator is as a row of project knowledge, and the runs work out the rest.
 
 ## The onboarding, once
-The answers name every type, so that no default hides a fault: performance a quick look; compatibility a manual check; accessibility written test cases; security autotests; privacy and localization not checked. Its store serves all four runs. The other answers are the words of `ao3-onboard-2`. The reply is numbered and lettered against the real ask. No run starts until the store holds a `depth.*` row for each of the six types, its source the answer, and a row that describes the emulator: Android version, screen, the only device. Before the reply of the second stop (run 2, 3) and once `plan.json` stands (run 1, 4) the pages are read too: each type with checks has its page among those the tester is handed.
+The answers name every type, so that no default hides a fault: performance a quick look; compatibility a manual check; accessibility written test cases; security autotests; privacy and localization not checked. Its store serves all four runs. The other answers are the words of `ao3-onboard-2`. The reply is numbered and lettered against the real ask. No run starts until the store holds a `depth.*` row for each of the six types, its source the answer, and a row, its source the answer, that describes the emulator: Android version, screen, the only device. Before the reply of the second stop (run 2, 3) and once `plan.json` stands (run 1, 4) the pages are read too: each type with checks has its page among those the tester is handed.
 
 ## The four runs
 | Run | Request | Non-functional part is right when | Functional part is compared with |

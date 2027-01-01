@@ -58,6 +58,7 @@ var walkCases = []walkCase{
 	{name: "route word outside the first row", file: "free-stages", old: `"runs_on":["work_checked"],"exit":"T3"`, replacement: `"runs_on":["other"],"exit":"T3"`, want: "outside the first row", refused: true},
 	{name: "test page outside the index", file: "free-stages", old: `"test_page":"deep-look"`, replacement: `"test_page":"nope"`, want: "test_page nope is not a page"},
 	{name: "view page outside the index", file: "free-stages", old: `"view_page":"manual-pass"`, replacement: `"view_page":"nope"`, want: "view_page nope is not a page"},
+	{name: "type page outside the index", file: "free-stages", old: `"type_pages":["performance"`, replacement: `"type_pages":["nope"`, want: "type_pages nope is not a page"},
 	{name: "view page absent", file: "free-stages", old: `,"view_page":"manual-pass"`, want: "needs view_page", refused: true},
 	{name: "test page absent", file: "free-stages", old: `,"test_page":"deep-look"`, want: "needs test_page", refused: true},
 	{name: "no groups_max row", file: "free-stages", old: `,"groups_max":2`, want: "no row has groups_max", refused: true},

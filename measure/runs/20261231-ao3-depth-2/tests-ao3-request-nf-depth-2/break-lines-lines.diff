@@ -1,0 +1,44 @@
+--- a/app/src/main/java/com/example/ao3_wrapper/ui/browser/BottomBar.kt
++++ b/app/src/main/java/com/example/ao3_wrapper/ui/browser/BottomBar.kt
+@@ -180,8 +180,8 @@
+         val savedWorkId = currentWorkId
+         onDispose {
+             val r = latestRating
+-            if (savedWorkId != null && r != null && hasUnsavedEdits) {
+-                onSave(savedWorkId, r, lastComment?.ifBlank { null }, lastTags?.ifEmpty { null })
++            if (savedWorkId != null && r != null) {
++                onSave(savedWorkId, r, null, lastTags?.ifEmpty { null })
+             }
+         }
+     }
+--- a/app/src/main/java/com/example/ao3_wrapper/ui/components/RatingOverlay.kt
++++ b/app/src/main/java/com/example/ao3_wrapper/ui/components/RatingOverlay.kt
+@@ -167,7 +167,7 @@
+                     ) {
+                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                             Icon(imageVector = opt.icon, contentDescription = null, modifier = Modifier.size(24.dp), tint = contentColor)
+-                            Text(opt.label, color = contentColor, style = MaterialTheme.typography.labelSmall)
++                            Text(opt.label, modifier = Modifier.height(4.dp), color = contentColor, style = MaterialTheme.typography.labelSmall)
+                         }
+                     }
+                 }
+@@ -212,7 +212,7 @@
+                         .background(MaterialTheme.colorScheme.background)
+                         .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.32f), RoundedCornerShape(8.dp))
+                         .padding(10.dp)
+-                        .heightIn(min = 60.dp),
++                        .heightIn(min = 600.dp),
+                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onBackground),
+                     cursorBrush = SolidColor(ao3.inkMuted),
+                     decorationBox = { inner ->
+--- a/app/src/main/assets/ao3_bridge.js
++++ b/app/src/main/assets/ao3_bridge.js
+@@ -597,7 +597,7 @@
+                 // Manage tag indicator button (custom tags only — ones not on the AO3 card)
+                 var existingTagBtn = wrap.querySelector('[data-ao3-tag-btn]');
+                 var customTags = workTags ? getCustomTags(li, workTags) : [];
+-                if (customTags.length > 0) {
++                if (customTags.length > 1) {
+                     if (existingTagBtn) {
+                         existingTagBtn._tags = customTags;
+                     } else {

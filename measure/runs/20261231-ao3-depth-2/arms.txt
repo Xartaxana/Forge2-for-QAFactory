@@ -1,0 +1,8 @@
+# which outcome is which run: not for a judge until the rows are written
+stories outcome-a = ao3-story-depth-2
+stories outcome-b = ao3-story-2
+requests outcome-a = ao3-request-1
+requests outcome-b = ao3-request-depth-2
+types outcome-x = ao3-request-depth-2
+types outcome-y = ao3-request-nf-depth-2
+types outcome-z = ao3-story-depth-2

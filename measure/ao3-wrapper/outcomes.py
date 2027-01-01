@@ -26,7 +26,7 @@ HEAD = r"(?:(?<![A-Za-z])|(?<=\\[nrt]))"  # where a record number may begin: not
 ID = r"(?:(?:%s)-\d+(?:\.\d+)?|R\d+)" % "|".join(IDS)
 item = lambda m: "item%d-%s" % ((IDS + ["R"]).index((m[1] or m[2]).upper()) + 1, m[3]) if m.re.groups == 3 else "item1-" + m[2]
 NAME = (re.compile(r"(?i)%s(?:(%s|(?-i:R))-?|(%s)-)(\d+)(?=[\w.%%+/-]*\.[a-z])" % (HEAD, "|".join(IDS[:9]), "|".join(IDS[9:]))), item)
-RUNS = r"ao3-(?:free|request|story)-\d+"
+RUNS = r"ao3-(?:free|request|story|onboard)(?:-nf)?(?:-depth)?-\d+"
 WORD = (re.compile(r"(?<!\w\.)(?i:\bfactory(\.exe)?\b)(?!\s*=\s*\{)"), "tool")
 SUBS = [(re.compile(r"(?i)[a-z]--QAFactory-ao3-runs-%s-(?:free-factory|free)" % RUNS), "run-folder"),
         (re.compile(r"(?i)(?:C:|/c)[/\\]+QAFactory[/\\]+ao3-runs[/\\]+%s[/\\]+(?:free\+factory|free)" % RUNS), "<run>"),
@@ -37,7 +37,7 @@ SUBS = [(re.compile(r"(?i)[a-z]--QAFactory-ao3-runs-%s-(?:free-factory|free)" % 
         (re.compile(r"\(\s*%s(?:\s*[,;]\s*%s)*\s*\)" % (ID, ID)), ""), (re.compile(HEAD + ID + r"\b"), ""),
         (re.compile("(?i)" + HEAD + r"(chk)-?(\d+)"), item)]
 # what may not stand in a copy; wider than SUBS, so `factory_log` in a name or a text is named rather than passed
-LEFT = (re.compile(r"(?i:(?<![a-z])(?<!\w\.)factory(?![a-z])(?!\s*=\s*\{)|light.?factory|qa-(?:story|factory)|ao3-(?:free|request|story)-\d|ao3-runs|\brecord\.yaml\b|story-record/)"),
+LEFT = (re.compile(r"(?i:(?<![a-z])(?<!\w\.)factory(?![a-z])(?!\s*=\s*\{)|light.?factory|qa-(?:story|factory)|ao3-(?:free|request|story|onboard)(?:-nf)?(?:-depth)?-\d|ao3-runs|\brecord\.yaml\b|story-record/)"),
         re.compile(r"%s(?:(?:%s)-\d|(?i:%s)-?\d|R\d+(?![A-Za-z0-9]))" % (HEAD, "|".join(IDS), "|".join(IDS[:9]))))
 # a place under the factory's folder as a text names it, with whatever path stands before it
 NAMED = re.compile(r"(?:[^\s'\"`()\[\]<>|,;]*[/\\])?\.light-factory(?:[/\\]+[^\s'\"`()\[\]<>|,;:#/\\]+)+")

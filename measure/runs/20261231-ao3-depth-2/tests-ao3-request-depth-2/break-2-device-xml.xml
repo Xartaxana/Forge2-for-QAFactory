@@ -1,0 +1,32 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="8" failures="0" errors="0" skipped="0" time="32.519" timestamp="2027-01-01T06:28:28" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.RatingOverlayPersistenceTest" tests="5" failures="0" errors="0" skipped="0" time="21.866" timestamp="2027-01-01T06:28:28" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="deselectingARatingKeepsNoteAndTags" classname="com.example.ao3_wrapper.RatingOverlayPersistenceTest" time="8.0" />
+    <testcase name="clearNoteDeletesTheNoteOfAnUnratedWork" classname="com.example.ao3_wrapper.RatingOverlayPersistenceTest" time="3.921" />
+    <testcase name="removingOneOfTwoTagsKeepsTheOther" classname="com.example.ao3_wrapper.RatingOverlayPersistenceTest" time="3.015" />
+    <testcase name="savingAnEmptiedNoteDeletesTheNoteOfARatedWork" classname="com.example.ao3_wrapper.RatingOverlayPersistenceTest" time="2.905" />
+    <testcase name="eachRatingButtonStoresItsRatingAndKeepsNoteAndTags" classname="com.example.ao3_wrapper.RatingOverlayPersistenceTest" time="4.025" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingScriptEscapingTest" tests="1" failures="0" errors="0" skipped="0" time="2.146" timestamp="2027-01-01T06:28:28" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="noteAndTagThatLookLikeCodeStayText" classname="com.example.ao3_wrapper.RatingScriptEscapingTest" time="2.146" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.WorkPanelSaveTest" tests="2" failures="0" errors="0" skipped="0" time="6.188" timestamp="2027-01-01T06:28:28" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="closingThePanelSavesTheEditedNoteOfARatedWork" classname="com.example.ao3_wrapper.WorkPanelSaveTest" time="3.746" />
+    <testcase name="switchingTabsWithNothingEditedSavesNothing" classname="com.example.ao3_wrapper.WorkPanelSaveTest" time="2.442" />
+  </testsuite>
+</testsuites>

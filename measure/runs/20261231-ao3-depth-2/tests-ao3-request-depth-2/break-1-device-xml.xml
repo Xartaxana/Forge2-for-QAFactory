@@ -1,0 +1,55 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="8" failures="3" errors="0" skipped="0" time="71.791" timestamp="2027-01-01T06:24:58" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.RatingOverlayPersistenceTest" tests="5" failures="3" errors="0" skipped="0" time="60.433" timestamp="2027-01-01T06:24:58" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="deselectingARatingKeepsNoteAndTags" classname="com.example.ao3_wrapper.RatingOverlayPersistenceTest" time="12.631" />
+    <testcase name="clearNoteDeletesTheNoteOfAnUnratedWork" classname="com.example.ao3_wrapper.RatingOverlayPersistenceTest" time="8.395" />
+    <testcase name="removingOneOfTwoTagsKeepsTheOther" classname="com.example.ao3_wrapper.RatingOverlayPersistenceTest" time="8.658">
+      <failure>java.lang.AssertionError: rating and tags after removing alpha expected:&lt;(LIKE, [beta])&gt; but was:&lt;(null, [beta])&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingOverlayPersistenceTest.assertStored(RatingOverlayPersistenceTest.kt:186)
+at com.example.ao3_wrapper.RatingOverlayPersistenceTest.removingOneOfTwoTagsKeepsTheOther(RatingOverlayPersistenceTest.kt:62)
+</failure>
+    </testcase>
+    <testcase name="savingAnEmptiedNoteDeletesTheNoteOfARatedWork" classname="com.example.ao3_wrapper.RatingOverlayPersistenceTest" time="9.244">
+      <failure>java.lang.AssertionError: rating and note after saving an empty note expected:&lt;(READ, null)&gt; but was:&lt;(null, null)&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingOverlayPersistenceTest.assertStored(RatingOverlayPersistenceTest.kt:186)
+at com.example.ao3_wrapper.RatingOverlayPersistenceTest.savingAnEmptiedNoteDeletesTheNoteOfARatedWork(RatingOverlayPersistenceTest.kt:103)
+</failure>
+    </testcase>
+    <testcase name="eachRatingButtonStoresItsRatingAndKeepsNoteAndTags" classname="com.example.ao3_wrapper.RatingOverlayPersistenceTest" time="21.505">
+      <failure>java.lang.AssertionError: buttons that stored something else expected:&lt;[]&gt; but was:&lt;[rating, note, tags after tapping Favorite expected:&lt;(SAVE, n, [alpha])&gt; but was:&lt;(null, n, [alpha])&gt;, rating, note, tags after tapping Kudosed expected:&lt;(LIKE, n, [alpha])&gt; but was:&lt;(null, n, [alpha])&gt;, rating, note, tags after tapping Read expected:&lt;(READ, n, [alpha])&gt; but was:&lt;(null, n, [alpha])&gt;, rating, note, tags after tapping Pending expected:&lt;(PENDING, n, [alpha])&gt; but was:&lt;(null, n, [alpha])&gt;, rating, note, tags after tapping Dislike expected:&lt;(DISLIKE, n, [alpha])&gt; but was:&lt;(null, n, [alpha])&gt;]&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingOverlayPersistenceTest.eachRatingButtonStoresItsRatingAndKeepsNoteAndTags(RatingOverlayPersistenceTest.kt:141)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingScriptEscapingTest" tests="1" failures="0" errors="0" skipped="0" time="2.652" timestamp="2027-01-01T06:24:58" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="noteAndTagThatLookLikeCodeStayText" classname="com.example.ao3_wrapper.RatingScriptEscapingTest" time="2.652" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.WorkPanelSaveTest" tests="2" failures="0" errors="0" skipped="0" time="6.166" timestamp="2027-01-01T06:24:58" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="closingThePanelSavesTheEditedNoteOfARatedWork" classname="com.example.ao3_wrapper.WorkPanelSaveTest" time="3.39" />
+    <testcase name="switchingTabsWithNothingEditedSavesNothing" classname="com.example.ao3_wrapper.WorkPanelSaveTest" time="2.776" />
+  </testsuite>
+</testsuites>

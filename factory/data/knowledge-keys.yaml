@@ -3,6 +3,7 @@
 {"key":"stand","absent_means":"no environment, show the attempt","source_must_be":"any","since":1,"observed_fields":["address","liveness","build_identity","build_identity_timeout_s","variants.*.address","variants.*.build_identity","name","sharing","reset","variants.*.sharing","variants.*.reset"]},
 {"key":"secret_patterns","absent_means":"shipped patterns only","source_must_be":"person","since":1},
 {"key":"areas","absent_means":"one area: every row is common","source_must_be":"person","since":1},
+{"key":"depth","absent_means":"what the project itself does to check the type or writes about checking it, else a quick look","source_must_be":"person","since":1,"observed_fields":["*"]},
 {"key":"stops","absent_means":"the story stops for the person after the sources and after the check plan","source_must_be":"person","since":1,"observed_fields":["story_sources","story_plan_check"],"only_value":"lifted"}
 ],
 "guidance":["Project knowledge: verify observations against authorized sources. Record reusable discoveries with their source and scope. Ask the person before changing protected settings.","A fact of one stand or area only: give it the scope stand:<name> or area:<name>, a name the project knowledge already has, or project when it has none; a fact for this request only is not stored."]}
