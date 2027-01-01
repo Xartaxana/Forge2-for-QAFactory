@@ -281,23 +281,32 @@ func askSixResults(in askIn) []string {
 			lost = append(lost, bug.ID+" ("+bug.Text("file")+")")
 		}
 	}
-	// the other way round, by count: three defects over two rows of one shared file leave one with no row
+	extra := in.strays(list(doc["defects"]))
+	out := append(askDelivery(in), line("", gone, " holds no file here: write it, or revise the row: path null, and in why where it is kept or why there is none")...)
+	out = append(out, line("", lost, " is not in defects: add it to `defects` of save.json, or name it in the id of the defect that says it too")...)
+	return append(out, line("", extra, " is in defects of save.json and has no row of its own in bugs: add it with factory record add (bugs: title, file, rests_on, severity, proof; and a reds row when an expected result failed for it), or take it out of defects when a row there already says it; where its id names a row of bugs with another file, find the row that tells this defect (factory record load --section bugs) and give the defect that row's id and file")...)
+}
+
+// strays is the defects with no row of their own, by count: three defects over two rows of one shared file leave one with
+// none; and each whose `id` names rows of bugs, none of them with its file.
+func (in askIn) strays(defects []any) (extra []string) {
+	root := in.r.s.Project
 	have := slices.DeleteFunc(slices.Clone(in.d.Live("bugs")), func(bug story.Item) bool { return bug.None != "" })
-	var extra []string
-	for _, defect := range list(doc["defects"]) {
+	for _, defect := range defects {
 		p, _, ok := paths.Place(root, str(obj(defect)["file"]))
 		if !ok || str(obj(defect)["file"]) == "" {
 			continue // the form of save.json is its own gate's
 		}
-		if i := slices.IndexFunc(have, func(bug story.Item) bool { at, _, _ := paths.Place(root, bug.Text("file")); return paths.Same(p, at) }); i >= 0 {
+		ids := in.bugsNamed(str(obj(defect)["id"]))
+		here := func(bug story.Item) bool { at, _, _ := paths.Place(root, bug.Text("file")); return paths.Same(p, at) }
+		itsOwn := func(bug story.Item) bool { return slices.Contains(ids, bug.ID) && here(bug) }
+		if i := slices.IndexFunc(have, here); i >= 0 && (len(ids) == 0 || slices.ContainsFunc(in.d.Live("bugs"), itsOwn)) {
 			have = slices.Delete(have, i, i+1)
 		} else {
 			extra = append(extra, pyq(str(obj(defect)["title"]))+" ("+str(obj(defect)["file"])+")")
 		}
 	}
-	out := append(askDelivery(in), line("", gone, " holds no file here: write it, or revise the row: path null, and in why where it is kept or why there is none")...)
-	out = append(out, line("", lost, " is not in defects: add it to `defects` of save.json, or name it in the id of the defect that says it too")...)
-	return append(out, line("", extra, " is in defects of save.json and has no row of its own in bugs: add it with factory record add (bugs: title, file, rests_on, severity, proof; and a reds row when an expected result failed for it), or take it out of defects when a row there already says it; where its id names a row of bugs with another file, give it that file")...)
+	return extra
 }
 
 // listed: some defect names the bug in `id`, whatever its file, for an id may name two; or one of the bug's file says it, and
