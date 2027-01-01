@@ -55,3 +55,34 @@ Card lines: 0 added, 0 removed; estimate 0. No Go changed, staticcheck not run. 
 
 ## Needed beyond given
 The eight owned files, `golden.json`, `dispatch.py::mechanism_paths`.
+
+## Fix round (F1 to F3 of the code review)
+
+Commit 449ba417a. Six replacements, taken from the verdict file by a script; each Old counted once (in its row and its file) before any write.
+
+- DONE F1 `part_acts` and `part_lasting` (`factory/data/assignments.yaml`).
+- DONE F2 `part_safety`, two places (same file).
+- DONE F3 `factory/docs/safety.md`, two places.
+- F4 (`forge/FACTORY.md`) and the spec: the Lead's, not touched.
+
+Rows 90 before and after; only `part_safety`, `part_lasting`, `part_acts` differ. Words, `str.split()` on the decoded row, before -> after: `part_safety` 750 -> 750; production paragraph 191 -> 191.
+Against the spec, unescaped: the 4a paragraph, both 4i places, the 4j option clause and line, both 4g `docs/safety.md` passages: equal (control, a line with one extra character: not found).
+
+Witness, after the last edit: `go vet ./... && go test -count=1 ./tools/rows ./tools/free ./tools/pages_check ./cmd/factory`:
+
+    ok  factory/tools/rows 0.178s
+    ok  factory/tools/free 22.241s
+    ok  factory/tools/pages_check 0.263s
+    ok  factory/cmd/factory 0.838s
+
+`ci.py --local --head HEAD` on 449ba417a: exit 0, no FAIL; the log ends `ok   run-sums`, `not built: 0`; jobs with `local: false` did not run.
+
+RULES.md walk: Minimal code: text only. Refusals and doors: the look's door (the person's word) is no longer shut by `part_acts`; a change has none, a safety limit. Text shown to a person: one ask, as `part_safety` gives it. Contracts between code and roles: no code reads the wording. Identity and evidence: rows end by the existing commands. Delivery and reporting: undone work stays named. Measurement and money: `part_safety` unchanged in words; `part_acts` and `part_lasting` grew. Writing factory code: no escapes added, no reformatting. Universality: signs and words are judged by the stage. One action, one way: `part_acts` points at the one ask ("as above"). Continuity: rows and docs in one commit. Changing the factory: this walk.
+
+dispatch check: clean. (1) each Old once: holds; the spec holds the new texts: holds. (2) fit; `golden.json` pins none of the replaced phrases (0 lines; control `You are the planner`: found). (3) none. (4) `factory/data/assignments.yaml (MECH)`; others: none.
+
+Effect claimed: a brief no longer shuts a look the person's word opens, and counts a stand the person calls production. Least refuting check: a measuring run on rows 16, 20, 23, 25. Unproven: how a model behaves over these texts.
+
+similar: n/a -- no code
+friction: n/a -- no tool a role calls
+Needed beyond given: the owned files, the spec's passages 4a, 4g, 4i, 4j.
