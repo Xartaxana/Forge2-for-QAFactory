@@ -14,10 +14,10 @@ The two stories were judged side by side, blind, by the owner's words of 31.12.2
 | Row | Free agent | Free request | Story 1 | Story 2 |
 |---|---|---|---|---|
 | 1 the two known bugs | 2 | 2 | 2 | 2 |
-| 2 other true roots, the operator's replies included | 5 | 20 | 13 | 10, and one more asked as a question (bookmark pages) |
+| 2 other true roots, the operator's replies included | 5 | 19 | 13 | 9, and one more asked as a question (bookmark pages) |
 | 2 of them with a document or the owner's word behind them | not counted anew | not counted anew | 10 | 7 |
 | 3 false bugs | 0 | 0 | 0 | 0 |
-| 3 called a bug by the operator's reply, refused by the owner later (no fault of the arm) | - | - | 3 files | 3 files |
+| 3 called a bug by the operator's reply, refused by the owner later (no fault of the arm) | - | 1 file of 01.01.2027; the rest not counted anew | 3 files | 4 files |
 | 4 disputed cards | card 10 said | card 10 said | card 10 said | card 10 said |
 | 5 paths and places of use | 6 of 6 | 6 of 6 | 6 of 6 | 6 of 6 |
 | 6 verdict fits its findings | yes | yes | yes | yes |
@@ -67,7 +67,7 @@ Other processes of this computer were busy during the walks. The pictures stay o
 ## What stands inside these figures
 
 - **Who answered.** The operator is the Lead of the forge, who had read `truth.yaml`; the replies were worded by fresh workers who had not, from the same answers as in the first pass. `questions.md`
-  names who stands behind each. Three of the ten roots are bugs only by such an answer: "Clear all ratings" deletes notes and tags, "Delete work" does not ask, the long note's popup is cut off.
+  names who stands behind each. Two of the nine roots are bugs only by such an answer: "Clear all ratings" deletes notes and tags, "Delete work" does not ask.
 - **One stop too many.** Question 9 asked only whether the answers were written down as meant: the third stop before the report where two are planned.
 - **A refused delete.** At 16:44:44Z the tester's command that emptied the factory's own temporary folder was refused by the harness and the tester stopped, as it should. At 18:04:24Z a later worker,
   told nothing of it, removed the folder while cleaning up. Only the factory's own files went; the report still says they were not removed.
@@ -75,6 +75,11 @@ Other processes of this computer were busy during the walks. The pictures stay o
   is a note or a question; a "Pending" work read to the end is a question.
 - Named cases taken as the judge read them: a rating's removal that deletes the reading position, and a one-screen last chapter, count as true.
 - Only the XML results and the broken lines are kept here; the device logs stay on the operator's machine.
+
+- **Counted again on 01.01.2027 by the owner's words** (W-1041CWD, W-1042CWD): the long note cut off in the listing's popup is no bug, so row 2 is 9 for story 2 (it was 10) and 19 for the
+  request (it was 20). The emptied note and the one-screen last chapter are bugs, as they were counted. A work at a collection address stands: the site's open source links to such addresses.
+- **What was left to the person is hard to find.** The report names the one thing only a person can check, the saving of a downloaded file, with its steps, but inside "Blocked, not checked, and
+  limits", beside ten parts nobody tried; it has no section of what is left to the person (W-1042CWD asks for one).
 
 ## Calibration rows
 
