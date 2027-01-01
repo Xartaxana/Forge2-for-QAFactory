@@ -44,7 +44,7 @@ env:                              # RUN-INSTRUCTIONS section 3; past run, 24.11.
 model: claude-sonnet-5-6             # the exact id the harness reports; the past run's alias cannot pass the model check
 profile: claude-code
 factory_mode: live                   # a stop waits for the operator
-factory: C:/QAFactory/ao3-runs/packages/depth-2/bin/windows-amd64/factory.exe   # built last (runbook.md, "The package"); absent until then: prepare refuses
+factory: C:/QAFactory/ao3-runs/packages/depth-3/bin/windows-amd64/factory.exe   # built last (runbook.md, "The package"); absent until then: prepare refuses
 knowledge_store: onboard/knowledge-depth-2.yaml   # made by the onboarding run; absent until then: prepare refuses
 command: qa-story
 harness: [claude, -p, --output-format, stream-json, --verbose, --setting-sources, "project,local", --strict-mcp-config,
