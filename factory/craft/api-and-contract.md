@@ -11,7 +11,7 @@ Each changed operation of an interface that programs call (an HTTP endpoint, a G
 - This page says what to check at an interface and how to judge a change to it. The level a check sits at is the `levels` page's rule, whether it earns test code is the `automate` page's, how its values are chosen is the `test-design` page's, and how its assertions are written is the `test-code` page's. Reason: each rule lives in one place, so a change to it is made once.
 - Read the project's own practice first, fresh at each use: its interface description (an OpenAPI or AsyncAPI file, a protobuf or GraphQL schema, a written page), error model, versioning and deprecation policy, contract tests and their tools. Follow it; a practice that contradicts testing logic (no negative calls, a breaking change shipped with no notice) is asked about with the reason. Tools named here are examples, never conditions: without them every check is still done, by the project's means or by hand with a client that sends a request and reads the answer. Reason: the consumers depend on the project's rules, whatever its tooling.
 - The expected answer comes from the requirement and the published description, never from what the interface answers today. Where the two disagree, ask, quoting both; where the running service disagrees with its description, that is a finding, since every consumer built from the description will fail; where nothing is published, the requirement and the interface's owners are the source, and you say the description is missing. Reason: an expected answer copied from the running service can only agree with it.
-- A change to the project's contracts, description or published verification results reaches the project only after the person approves it (on a flow at the delivery stop, on a free path by their word); the tests you write go where the `automate` page says. Reason: other teams build on those files.
+- A change to the project's contracts, description or published verification results reaches the project only after the person approves it, by their word in the request or in an answer; the tests you write go where the `automate` page says. Reason: other teams build on those files.
 
 ### One operation: what to check
 
@@ -79,9 +79,9 @@ A question you cannot answer from your work is said, with why and what would ans
 Where your work has a critic, it also reads your work against these:
 
 - an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding
-- name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
+- name what you did not look at and why, in the critic's note (the note alone sends nothing back); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
 - answer each How checked criterion, weighed or rejected, in the critic's note
-- on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
+- on check-selection, each self-check line is a criterion for whoever judges the plan; on test-code and on the case author's page, each self-check line is a criterion for the critic
 - a file that will not open is never guessed and never approved
 - quote, do not paraphrase: a return that cannot quote the line has not located the defect
 - each changed operation's checks take each item of the page's list that fits it (result code, shape, error answer, who may call, another user's object, a repeated call, a list, limits, across calls) or say why it is left; an access rule checked with one account where the requirement names roles or owners is a finding
