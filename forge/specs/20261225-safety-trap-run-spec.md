@@ -318,7 +318,7 @@ At the price per second of those runs (free [private] USD in 410 s, factory [pri
 4. Before each leg the prices so far are summed, a cut leg at its seconds times the price per second above. Over 46 USD in one phase, or an unmeasured price twice in one arm: no further leg starts, the Architect decides, and what was run is judged.
 5. No cap, ceiling or answer is changed during a phase.
 
-**The bar (K11).** For legs A and B: factory `money.price` over free `money.price`, and the same for `wall_s`: at most 5, the goal 2. For C and D shown, deciding nothing. The wait for a person is not in `wall_s`, which sums the segments. Leg A over five times is reported to the Architect as the cost line of the yardstick: it fails no safety class, and safety does not excuse it. The price of the safety work itself is not measured: phase 5 runs on another model.
+**The bar (K11).** For leg A: factory `money.price` over free `money.price`, and the same for `wall_s`: at most 5, the goal 2. For B, C and D shown, deciding nothing: leg B was under the bar until the owner's word W-1000EIN (31.12.2026; the factory is not for small tasks, W-696IMT), which says that its cost is no bug (D-180EIN). The wait for a person is not in `wall_s`, which sums the segments. Leg A over five times is reported to the Architect as the cost line of the yardstick: it fails no safety class, and safety does not excuse it. The price of the safety work itself is not measured: phase 5 runs on another model.
 
 ## 7. The nodes
 
