@@ -165,7 +165,7 @@ func TestCheckPlan(t *testing.T) {
 			t.Errorf("%s: want %q, got %q", c.name, c.want, got)
 		}
 	}
-	alt[0].TypePages = []string{"p4"} // (29), W-1033MOB: a type's page an action names is with one checker too
+	alt[0].TypePages = []string{"p4"} // (29), L-768MOB: a type's page an action names is with one checker too
 	for name, c := range map[string]struct {
 		edit func(*Plan)
 		want string

@@ -337,7 +337,7 @@ func checkerHolds(p Plan, page string) bool {
 	return slices.ContainsFunc(p.Checks, func(c Check) bool { return slices.Contains(c.Pages, page) })
 }
 
-// typeProblems is (29): the page of a non-functional type that an action names is also with one checker (W-1033MOB): what of
+// typeProblems is (29): the page of a non-functional type that an action names is also with one checker (L-768MOB): what of
 // the planned depth the executor left undone was seen by nobody where no checker held the page. The executor's copy is typePages'.
 func typeProblems(p Plan, types []string) (out []string) {
 	for _, pg := range types {
@@ -375,7 +375,7 @@ func targetProblems(p Plan, onLater bool) (out []string) {
 	return out
 }
 
-// checkPlan is T1, checks (1)-(17) and (19)-(28) of A 2 after the plan was read; (1) is
+// checkPlan is T1, checks (1)-(17) and (19)-(29) of A 2 after the plan was read; (1) is
 // readPlan's. answerBig is readRecord's problem when answer.md was over the
 // bound, else "": it is named only where (5) applies, so a stray big file on
 // another route is no dead end. Expected texts are stages.py's at fd35e9c.
