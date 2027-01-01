@@ -53,7 +53,7 @@ The stop's print orders the agent that leads the request not to paste that list 
 You answer a stop in one of two ways.
 
 - **You agree and add nothing:** `factory free said --task <id> --question <n> --option go_on`, then `next`.
-- **Anything else:** your words, with `--file <file>` in place of `--option go_on`, then `next`. They go back to the step that stopped, it takes them in, and you are shown what changed, and the work goes on.
+- **Anything else:** your words, with `--file <file>` in place of `--option go_on`, then `next`. They go back to the step that stopped, it takes them in, and you are shown what changed, and the work goes on. The step is told not to ask you a question of its own about whether it wrote your answers down as you meant.
 
 Your agreement holds for the whole list of that stop. When, before the work goes past the stop, a row of it or of a list you agreed to before gets other words or is ended, or a new row appears in those parts, other than your own answer taken in as a source, the program shows the new rows, each with the row it stands in place of, and the ended ones, and goes on without waiting; what you say while a step works is passed to it at once where your harness allows, and otherwise before that step is closed. A row that only names another source is not shown again; one that became an assumption, or is one no more, is. A later step can still change such a row, for example a requirement, and that opens no stop. An older stop that was asked again is no longer answered: the refusal names the new number. Words said after `go_on`, before the work goes past the stop, take the agreement back. Words said after it has gone past open no stop again: the step at work takes them in, and every later brief carries them. A requirement you add while the report is written gets one look by the report's author, and the list of open questions then offers to have it tested in full. An older requirement it goes against, or one you take back, is named as such and does not weigh in the verdict.
 
@@ -88,7 +88,7 @@ The check plan records a place for each of the six, or why there is none. Its br
 
 Where you, or what the project knows of your word, want screens, answers and logs in another place than the request's folder, the plan records one more row, `evidence`, with a folder for these alone, never one that holds product code; the tester adds it when the plan has none. New and changed files there are not asked about; a deleted one is. With no such wish the evidence stays in the request's folder.
 
-The report's author gets from the program the number of requirements added after the first list you agreed to, or were shown once corrected, with the question it is counted from. The words of the report are not read by the program.
+The report's author gets from the program the number of requirements added after the first list you agreed to, or were shown once corrected, with the question it is counted from. The words of the report are not read by the program. Where tests belong to the work, the report is told to name each main place that no test sees, with the reason recorded for it, or that there is none.
 
 The project's own practice changes form and words. Writing into your repository still needs your permission, as in a free request.
 
