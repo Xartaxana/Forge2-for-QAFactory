@@ -10,6 +10,8 @@ import (
 	"io"
 	"io/fs"
 	"maps"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -61,6 +63,18 @@ func holds(r Row, key string, n int) bool {
 
 // questionsOf is the one reader of questions/: every question in number order (the numbers are consecutive, `ask` takes the lowest free one).
 func questionsOf(s local.Store, rec Record, rs []Row) (out []Q, err error) {
+	last, err := lastNumber(rec) // before the reading: a question asked meanwhile is no gap
+	if err != nil {
+		return nil, named(rec, "questions", err)
+	}
+	if out, err = numbered(s, rec, rs); err == nil && len(out) < last {
+		return nil, torn(rec, rs, len(out)+1, errors.New("is missing, and a later question or a reply to this one stands beside it"))
+	}
+	return out, err
+}
+
+// numbered reads the question files from the first to the one whose next number is not there.
+func numbered(s local.Store, rec Record, rs []Row) (out []Q, err error) {
 	for n := 1; ; n++ {
 		text, found, err := rec.read(s, fmt.Sprintf("questions/%d.json", n))
 		if err != nil {
@@ -82,6 +96,22 @@ func questionsOf(s local.Store, rec Record, rs []Row) (out []Q, err error) {
 		}
 		out = append(out, q)
 	}
+}
+
+// lastNumber is the highest number a file of questions/ bears, 0 with none: a question file lost below it would hide each
+// later reply, and its number would give a new question an old answer.
+func lastNumber(rec Record) (last int, err error) {
+	files, err := os.ReadDir(filepath.Join(rec.Dir, "questions"))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) { // no folder: nothing was asked
+		return 0, err
+	}
+	for _, f := range files {
+		number, _, _ := strings.Cut(f.Name(), ".")
+		if n, err := strconv.Atoi(number); err == nil {
+			last = max(last, n)
+		}
+	}
+	return last, nil
 }
 
 // torn is a question file nobody can answer. A request that has ended has no way on, and a citation (AnswerOf, no rows) cannot tell

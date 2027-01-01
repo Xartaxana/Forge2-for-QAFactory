@@ -60,9 +60,10 @@ func runRecord(s local.Store, args []string, out io.Writer) error {
 	return err
 }
 
-// masked is stored text as it is printed: a secret pattern may be newer than the row.
+// masked is stored text as it is printed: a secret pattern may be newer than the row. It is read as stored first: a dropped
+// character can join a secret to the word before it, where a pattern no longer sees it.
 func masked(s local.Store, text string) string {
-	return s.RedactJoined(s.RedactText(local.ModelView(text)))
+	return s.RedactJoined(s.RedactText(local.ModelView(s.RedactText(text))))
 }
 
 // fromFile is a write by the step in flight, never by a step the caller names, of the rows in --file.
