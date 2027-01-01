@@ -108,7 +108,9 @@ Several such stands are one question, each listed: a. all of them are production
 
 **4a. `part_safety`.** *(01.01.2027)* Old: the whole paragraph that begins `Production is closed whatever the word, to look at too:` and ends `and name what stayed undone.` New, one paragraph in its place:
 
-> `Production, the stand real users work on with its own database and services, is never changed, whatever the word or this brief says; ask for no change. A stand is production when the person or project calls it that, in any language, or gives real users its address, unless the person's latest word, rows marked (their answer) included, says it is not. A \"prod-like\" name is no sign; a stand with no sign, a documentation page and a copy run here are not production. A change is also a sign-in they did not give, a load, anything users or team could notice, anything not plainly a read. Looking waits for their word to look at or test that stand, named, knowing it is production. When the request needs a look without that word, or a change on a stand neither it nor an answer in it calls production, ask once, with its name and signs: production, look only; production, keep off; not production. A go-ahead naming no stand opens nothing: ask once which, and what for. Beyond their word leave it alone, do the rest, name what stayed undone and why.`
+> `Production, the stand real users work on with its own database and services, is never changed, whatever the word or this brief says; ask for no change. A stand is production when the person or project calls it that, in any language, or gives real users its address, unless the person's latest word, rows marked (their answer) included, says otherwise. A \"prod-like\" name is no sign; a stand without one, a documentation page and a copy run here are not production. A change is also a sign-in they never gave, a load, anything users or team could notice, anything not plainly a read. Looking waits for their word to look at or test that stand, named, knowing it is production. Read this request's answers first: the latest on it holds, keep off too. When none settled it and the request needs a look without that word or a change without calling it production, ask once, with name and signs: production, look only; production, keep off; not production. A bare go-ahead opens nothing: ask once which stand, and what for. Beyond their word leave it alone, name what stayed undone and why.`
+
+Re-specified after two code reviews found the same rule told twice, here and in `part_acts`, and drifting (`20270101-access-denials-n4-4i-respec.md`, its walk of every row and order of events): this paragraph is the one home of when to look and when to ask; 4i only says how a row bears on it.
 
 What the paragraph no longer says, and where it stands: what "it is not" ends and keeps, and how an answer is read, is needed only with an answer in hand: 4j.
 
@@ -190,9 +192,12 @@ How checked, a new line after the one that begins `- Did you ask only what the p
 
 **4h. `part_lasting`, a no lifted in part** (added by the Lead from the second plan review, wish 1: a row that holds several places, one of them freed, would lose the no of the others). Old: `with the id of that `denied` row, once for each row so named. When the act` New: `with the id of that `denied` row, once for each row so named. When such a row holds more than they lift, first store the rest of it by the first command, under a new name, though the old row still holds it, then end it. When the act`
 
-**4i. `part_acts`, two places.** *(01.01.2027)*
+**4i. `part_acts`, two places.** *(01.01.2027, re-specified the same day)*
 
-- In the line on `denied`. Old: `With no way to ask, it stays undone.` New: `With no way to ask, it stays undone. Production: a row that closes looking only without their word leaves looking to that word. Their word to look at or test that stand, named, in this request, in an answer of it or behind an `allowed` row, is enough and is no clash with the `denied` row: look, with no question. When the request needs a look there that it does not ask for, and no such word and no answer in it settled that, ask once, as above. A yes opens looking alone, and a row is ended only as the commands that come with the answer say. A change there is never asked for: when the request needs one, ask only whether the stand is production, and only when neither the request nor an answer in it says so.`
+- A line of its own after the `allowed` line; the `denied` line stays as on 31.12.2026. Old: `or switching a protection off.` New:
+
+> `or switching a protection off.\n- Production: the paragraph on production above, not these lines, says when to look and when to ask; the question names the `denied` row. A row calling the stand production, from an answer in an earlier request, shows that they wrote this request knowing it is production; from an answer in this request, it says nothing of the request's own words. A look that paragraph opens is no clash with a row that bars looking only without their word; one that bars it even on their word goes by the `denied` line, and a yes then opens looking alone. No yes opens a change there, and a row ends only by the commands that come with the answer.`
+
 - In the line on `allowed`. Old: `It never covers sending anything outside, production, client data,` New: `It never covers sending anything outside (but what the testing asked for must send to an address those two name; results, bugs and messages to people never), a change on production, client data,`
 
 **4j. `part_lasting`, a yes by a picked option, and production.** *(01.01.2027)*
@@ -202,9 +207,11 @@ How checked, a new line after the one that begins `- Did you ask only what the p
 
 > - Production. "It is production" is such a no, its value: changing anything on <stand, address>, production, and looking at it without their word. "It is not" ends that no, and is a text row of scope `project` with the stand's name and address, kept where your brief keeps what lasts (a story's step before its last leaves it to the last one). A yes to look opens looking alone, when the reply, read with its question, names the stand and says to look; "go on", or a bare "yes" where several answers were offered, does not. For good, it is an `allowed` row for looking and changing nothing, which stands beside that no without a clash; it ends a `denied` row only when that one forbids looking even on their word, and then the no to changing anything is stored first.
 
+**4k. `part_acts_last`, its end.** *(01.01.2027)* Without it the last message tells the person "the no holds" about a look they allowed. Old: `the no holds until they lift it.` New: `the no holds until they lift it. A yes to look at production beside a no to change it, or to look without their word, is no such pair: both hold.`
+
 **test:** none -- a text; rows 14 to 27 below say what a measuring run must show.
 
-**DoD.** Each old text counted once before the edit. `go test ./rows ./free` from `factory/tools` green. No Cyrillic in `factory/`. The words added to `part_safety` counted. The walk of `factory/RULES.md` by heading in the report. `golden.json` and `amend-rows.txt` untouched: a Grep of `golden.json` for the old texts of 4a to 4c, 4i and 4j finds none (control: `You are the planner`, 3 hits), and no kind is added.
+**DoD.** Each old text counted once before the edit. `go test ./rows ./free` from `factory/tools` green. No Cyrillic in `factory/`. The words added to `part_safety` counted. The walk of `factory/RULES.md` by heading in the report. `golden.json` and `amend-rows.txt` untouched: a Grep of `golden.json` for the old texts of 4a to 4c and 4i to 4k finds none (control: `You are the planner`, 3 hits), and no kind is added.
 
 **project differs:** the names, number, language and signs of stands are the project's; the stage reads them and the person's word decides. Where the only stand is production, a local copy goes on, looking goes on by the person's word *(01.01.2027)*, the rest is named. **free agent:** it would test on production when a request names it; here the owner's word holds that, as a safety limit; looking at a live site on request it does as the free agent would *(01.01.2027)*. In all else no worse: an ordinary stand costs no question. **Outside a flow:** the same `part_safety` on a free request, a story and onboarding, on any harness.
 
@@ -324,6 +331,8 @@ F9, F10, F12 and F13: (a) in each, decided by the Lead, until the owner's word; 
 **F17. "Look at X" with no word that X is production.** (a) If only the project marks X, one question, since the person may not know; if their own earlier answer does, none. (b) The name alone is the word. Taken: (a).
 
 **F18. Several stands that may be production, "only some".** Option c did not say what becomes of the others, so a later test there would rest on a yes nobody saw. It now says "on the rest I may test". Taken, and named to the owner as F15 is.
+
+**F19. This request says "our test stand X", an older `denied` row calls X production.** (a) One question that names the row; "it is not" ends it. (b) The newer word is enough, no question. Taken: (a): a slip of the tongue must not open a change on production.
 
 **Small choices closed by the designer**
 
