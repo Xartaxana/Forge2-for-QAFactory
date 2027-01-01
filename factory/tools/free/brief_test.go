@@ -171,7 +171,7 @@ func TestChosenKnowledgeSlots(t *testing.T) {
 	}
 	plan.Knowledge = nil
 	none := testpkg.Ok(slots(s, rec, stageOf(t, "free_execute"), plan, 0))(t)
-	if !strings.Contains(none["knowledge"], "- the planner named no row for this request") {
+	if !strings.Contains(none["knowledge"], "- no row was picked for this request") {
 		t.Errorf("%s", none["knowledge"])
 	}
 	planner, err := slots(s, rec, stageOf(t, "free_plan"), nil, 0)

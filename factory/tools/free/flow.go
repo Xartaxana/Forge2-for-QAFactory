@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"factory/tools/knowledge"
 	"factory/tools/local"
 	story "factory/tools/record" // the tests of this package have a `record` of their own
 	"factory/tools/rows"
@@ -82,6 +83,11 @@ func (r *runner) storyPlan(flow string) error {
 	}
 	r.added = slices.DeleteFunc(d.Live("added_pages"), func(row story.Item) bool { return !slices.Contains(r.index, row.Text("page")) })
 	r.noPlan, r.plan = true, &Plan{Route: flow, TestsProduct: true, Targets: storyTargets(d), TargetsSet: true}
+	// no planner of a flow names a scope before its first step, so every step is handed the rows of each stand and area, each with
+	// its scope in front; an unreadable store is told in the brief's own knowledge slot
+	if scopes, err := knowledge.Scopes(r.s); err == nil {
+		r.plan.Scope = scopes
+	}
 	for _, st := range r.table {
 		if st.Checkers == nil {
 			r.plan.ExecutorPages = withPages(r.plan.ExecutorPages, r.parts(st, 0))
