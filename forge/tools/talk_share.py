@@ -350,10 +350,12 @@ def cloud_texts(*roots):
 def cloud_mark(own):
     """((session id, uuid) or None, the line that says which form the host's session id has)."""
     got = os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID", "")
-    if re.fullmatch(r"session_[A-Za-z0-9]+", got):
+    # cse_X is session_X: the host's list of a task's runs gives one session as id cse_X at the address session_X (L-760EIN)
+    sid = re.fullmatch(r"(session|cse)_([A-Za-z0-9]+)", got)
+    if sid:
         mine = os.environ.get("CLAUDE_CODE_SESSION_ID") or (next(iter(own)) if len(own) == 1 else None)
         if mine in own:
-            return (got, mine), "cloud session id: the form session_"
+            return ("session_" + sid[2], mine), "cloud session id: the form %s_" % sid[1]
         why = "%d transcripts hold messages, which one is this session's is not known" % len(own)
     else:
         why = "the session id has the form cse_" if got.startswith("cse_") else "no session_ id (absent, or another form)"
