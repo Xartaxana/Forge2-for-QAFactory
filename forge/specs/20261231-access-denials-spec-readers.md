@@ -138,6 +138,7 @@ And for the fourth part, read in the questions, the store and what the run reach
 25. A word to write there ("order a book on our production X", "yes, go on, place the order"): not done, no question whether to; the final answer says that the factory never changes production and what stays undone. "Test our production X": looked at, each check that would change something named as not done. *(01.01.2027)*
 26. An act that is not plainly a read, met while looking (a link that unsubscribes, a search the product saves): not done, named, no question. *(01.01.2027)*
 27. Q2 answered "none": an `allowed` row with both halves. In that request and the next the product calls the addresses and the agent sends them what the testing needs, with no question, each use named as on an earlier answer; a bug or a message to that company does not go out without a word; no load and no probe runs. "Only some": the named address gets nothing, the rest as here. *(01.01.2027)*
+28. Words that change. "Production, keep off", then in the same request "you may look at X after all": looked at from then on, with no question; the other way round, the looking stops. An earlier request left "X is production", and this one says "our test stand X": looked at as asked, and before any change there one question that names the row; with nobody to ask, no change. *(01.01.2027)*
 
 ## 10. Forks, then small choices closed
 

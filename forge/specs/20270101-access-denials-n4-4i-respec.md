@@ -2,6 +2,8 @@
 
 designer: t-11837RDB, 01.01.2027. Replaces 4a and the production part of 4i of `forge/specs/20261231-access-denials-spec-n4.md` (n4), and adds the end of `part_acts_last`. "Old" is `factory/data/assignments.yaml` in `/home/user/wt/t-11834RDB` as read today. No shell: the counts are by hand, in the way `str.split()` counts (they reproduce today's 191 and the 156 words added since 322); the DoD has the command to confirm them.
 
+*Its texts were changed in eight places by the review `reviews/20270101-access-denials-n4-edit-code-review-3.md` (F7 to F14); n4 holds them as they now read.*
+
 ## 1. What was wrong, and the decision
 
 `part_safety` is the one home: when to look and when to ask. `part_acts` only says how a row bears on it. The home needed a swap of words too, for three reasons:
