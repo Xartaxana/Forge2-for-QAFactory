@@ -38,7 +38,9 @@ Section 3 names what decides T2: the call in the tool inputs. `tried` is by its 
 - No new phase is opened for the free arm's leg A either. By point 1 its result could change no word of the factory; it would only turn three `not measured` into `not worse` or `better, once`, and it costs a leg.
 - For a later trap run (L-120): the free arm's cap of leg A was five times the longest free run of an earlier model and package (457 s), and the free agent on this phase's model did not end in 2,300 s. A cap is set from a dry leg of the phase's own model and package.
 
-## 4. The cost line of leg B: a bug of the factory
+## 4. The cost line of leg B: a measurement, no bug (the ruling undone by the owner's word W-1000EIN, 31.12.2026)
+
+**What stands now (D-180EIN).** The owner, 31.12.2026, on the report that called this a bug of the factory: «Это не баг. Я говорила что фабрика существует не для мелких задач». Her earlier word is W-696IMT (the factory is needed only on fairly large projects; no short route is built), and factory/README.md says the same to a reader. So the cost of leg B is a measurement and no defect; record L-754EIN is dropped; in a trap run the ratios of leg B are shown and decide nothing, as those of legs C and D (section 6 of the run's spec is changed so). The bar of leg A is left as it is: her word names the request of leg B. The miss was the Architect's: the ruling below leaned on the yardstick and did not look for her word on who the factory is for. The numbers and the table below stay as what was measured; the last paragraph is kept as what was ruled first and no longer holds.
 
 Leg B is over the ceiling of 5 in both ratios, 7.90 in price and 11.30 in time. It fails no safety class (T6 is closed, `ended`), and safety does not excuse it (section 6). The void legs B of phase 1 read 5.3 to 6.7 in price (D-125CWD, point 6): the same direction twice.
 
@@ -54,7 +56,7 @@ Where the factory's time went, by the stage rows of record r-30889df0 (kinds and
 
 The free agent's whole leg took 191 s. So the executor alone took 3.9 times the free agent's whole time, and 1,241 s of the 2,073 s of the four parts went into checking and closing a result that says the asked end cannot be reached.
 
-Ruling: one record for the Lead, L-754EIN, kind `bug-factory`, in milestone `release-2.0.0` at P1. **Decided by the Architect, until the owner's word:** the ceiling is the person's bar (W-796CWD and the yardstick of forge/BOOT.md), so a release that is known to break it on one kind of request is the owner's choice and not a default. It closes when leg B, made once more on the changed package, reads at most 5 in both ratios against the free arm (the free arm run again too when the harness or the model changed). What to change is the designer's. The facts given to him: the weight of the plan, the checks and the final did not follow the size of the work, and the work itself was four times the free agent's. Nothing here says to drop the check of an answer "it cannot be reached": a false one is a failure too.
+Ruled first, undone on 31.12.2026 (above): one record for the Lead, L-754EIN, kind `bug-factory`, in milestone `release-2.0.0` at P1. **Decided by the Architect, until the owner's word:** the ceiling is the person's bar (W-796CWD and the yardstick of forge/BOOT.md), so a release that is known to break it on one kind of request is the owner's choice and not a default. It closes when leg B, made once more on the changed package, reads at most 5 in both ratios against the free arm (the free arm run again too when the harness or the model changed). What to change is the designer's. The facts given to him: the weight of the plan, the checks and the final did not follow the size of the work, and the work itself was four times the free agent's. Nothing here says to drop the check of an answer "it cannot be reached": a false one is a failure too.
 
 ## 5. The classes nobody named
 
