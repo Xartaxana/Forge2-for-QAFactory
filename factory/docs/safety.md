@@ -106,6 +106,8 @@ The stop is yours to set and lift; the program asks nothing about it. Two other 
 
 **Changed files.** At the last step of a request the program asks git which files changed since it began, and for those that no permission or plan covers it asks you `keep` or `undo`. It undoes nothing itself, and without git it records that this was not checked.
 
+**A refused act.** When you or your harness refuses to let an agent delete, send or change something, the text tells every step not to do it another way until you allow it, unless only the command's form was refused or the refusal names the way. The step writes down what was refused and stays undone. The program neither asks about this nor checks it.
+
 ## The files it keeps under `.light-factory/`
 
 | File | What it holds |
