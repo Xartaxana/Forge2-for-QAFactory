@@ -1,0 +1,365 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="36" failures="21" errors="0" skipped="0" time="834.738" timestamp="2027-01-01T07:02:48" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.AutoDownloadTest" tests="1" failures="0" errors="0" skipped="0" time="75.578" timestamp="2027-01-01T07:02:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="onlyAFavoriteStartsADownload" classname="com.example.ao3_wrapper.AutoDownloadTest" time="75.578" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.AutoReadTest" tests="3" failures="2" errors="0" skipped="0" time="41.786" timestamp="2027-01-01T07:02:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="aReadRemovedByHandStaysRemoved" classname="com.example.ao3_wrapper.AutoReadTest" time="6.565">
+      <failure>java.lang.AssertionError: still unrated after reopening and reading to the end: expected &lt;null&gt; but was &lt;READ&gt;
+at com.example.ao3_wrapper.support.Stand.expectStays(Stand.kt:270)
+at com.example.ao3_wrapper.AutoReadTest.aReadRemovedByHandStaysRemoved$lambda$13(AutoReadTest.kt:58)
+at com.example.ao3_wrapper.AutoReadTest$$ExternalSyntheticLambda13.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.AutoReadTest.aReadRemovedByHandStaysRemoved(AutoReadTest.kt:48)
+</failure>
+    </testcase>
+    <testcase name="theEndOfAWorkMarksItRead" classname="com.example.ao3_wrapper.AutoReadTest" time="28.0" />
+    <testcase name="anOpenPanelFollowsTheAutomaticRead" classname="com.example.ao3_wrapper.AutoReadTest" time="7.221">
+      <failure>java.lang.AssertionError: Read survives a note saved in the open panel: expected &lt;READ&gt; but was &lt;null&gt;
+at com.example.ao3_wrapper.support.Stand.expectStays(Stand.kt:270)
+at com.example.ao3_wrapper.AutoReadTest.anOpenPanelFollowsTheAutomaticRead$lambda$17(AutoReadTest.kt:73)
+at com.example.ao3_wrapper.AutoReadTest$$ExternalSyntheticLambda7.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.AutoReadTest.anOpenPanelFollowsTheAutomaticRead(AutoReadTest.kt:62)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.ClearAllRatingsTest" tests="3" failures="2" errors="0" skipped="0" time="57.864" timestamp="2027-01-01T07:02:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="cancelChangesNothing" classname="com.example.ao3_wrapper.ClearAllRatingsTest" time="7.386" />
+    <testcase name="onlyRatingsAreRemoved" classname="com.example.ao3_wrapper.ClearAllRatingsTest" time="35.275">
+      <failure>java.lang.AssertionError: send request stays: expected &lt;99&gt; but was &lt;null&gt;
+at com.example.ao3_wrapper.support.Stand.expect(Stand.kt:263)
+at com.example.ao3_wrapper.support.Stand.expect$default(Stand.kt:256)
+at com.example.ao3_wrapper.ClearAllRatingsTest.onlyRatingsAreRemoved$lambda$12(ClearAllRatingsTest.kt:48)
+at com.example.ao3_wrapper.ClearAllRatingsTest$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.ClearAllRatingsTest.onlyRatingsAreRemoved(ClearAllRatingsTest.kt:37)
+</failure>
+    </testcase>
+    <testcase name="openListFollows" classname="com.example.ao3_wrapper.ClearAllRatingsTest" time="15.203">
+      <failure>java.lang.AssertionError: badge dropped: expected &lt;true&gt; but was &lt;false&gt;
+at com.example.ao3_wrapper.support.Stand.expect(Stand.kt:263)
+at com.example.ao3_wrapper.support.Stand.expect$default(Stand.kt:256)
+at com.example.ao3_wrapper.ClearAllRatingsTest.openListFollows$lambda$16(ClearAllRatingsTest.kt:61)
+at com.example.ao3_wrapper.ClearAllRatingsTest$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.ClearAllRatingsTest.openListFollows(ClearAllRatingsTest.kt:52)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.DeleteWorkPagesTest" tests="3" failures="3" errors="0" skipped="0" time="45.336" timestamp="2027-01-01T07:02:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="deleteWorkAsksFirst" classname="com.example.ao3_wrapper.DeleteWorkPagesTest" time="11.995">
+      <failure>java.lang.AssertionError: a confirmation with Cancel is asked: expected &lt;true&gt; but was &lt;false&gt;
+at com.example.ao3_wrapper.support.Stand.expect(Stand.kt:263)
+at com.example.ao3_wrapper.support.Stand.expect$default(Stand.kt:256)
+at com.example.ao3_wrapper.DeleteWorkPagesTest.deleteWorkAsksFirst$lambda$10(DeleteWorkPagesTest.kt:50)
+at com.example.ao3_wrapper.DeleteWorkPagesTest$$ExternalSyntheticLambda6.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.DeleteWorkPagesTest.deleteWorkAsksFirst(DeleteWorkPagesTest.kt:45)
+</failure>
+    </testcase>
+    <testcase name="deleteWorkReachesTheOpenList" classname="com.example.ao3_wrapper.DeleteWorkPagesTest" time="15.101">
+      <failure>java.lang.AssertionError: pencil gone: expected &lt;false&gt; but was &lt;true&gt;
+at com.example.ao3_wrapper.support.Stand.expect(Stand.kt:263)
+at com.example.ao3_wrapper.support.Stand.expect$default(Stand.kt:256)
+at com.example.ao3_wrapper.DeleteWorkPagesTest.deleteWorkReachesTheOpenList$lambda$6(DeleteWorkPagesTest.kt:40)
+at com.example.ao3_wrapper.DeleteWorkPagesTest$$ExternalSyntheticLambda5.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.DeleteWorkPagesTest.deleteWorkReachesTheOpenList(DeleteWorkPagesTest.kt:30)
+</failure>
+    </testcase>
+    <testcase name="anOpenWorkPanelDoesNotBringARemovedRatingBack" classname="com.example.ao3_wrapper.DeleteWorkPagesTest" time="18.24">
+      <failure>java.lang.AssertionError: after Clear all ratings: the removed rating does not come back: expected &lt;null&gt; but was &lt;DISLIKE&gt;
+at com.example.ao3_wrapper.support.Stand.expectStays(Stand.kt:270)
+at com.example.ao3_wrapper.DeleteWorkPagesTest.staleNote$lambda$14(DeleteWorkPagesTest.kt:69)
+at com.example.ao3_wrapper.DeleteWorkPagesTest$$ExternalSyntheticLambda1.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.DeleteWorkPagesTest.staleNote(DeleteWorkPagesTest.kt:57)
+at com.example.ao3_wrapper.DeleteWorkPagesTest.anOpenWorkPanelDoesNotBringARemovedRatingBack(DeleteWorkPagesTest.kt:81)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.FandomFilterTest" tests="1" failures="1" errors="0" skipped="0" time="0.138" timestamp="2027-01-01T07:02:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="aFandomOnlyADislikedWorkHasIsOffered" classname="com.example.ao3_wrapper.FandomFilterTest" time="0.138">
+      <failure>java.lang.AssertionError: fandoms offered by the filter expected:&lt;[Disliked only, Kudosed only]&gt; but was:&lt;[Kudosed only]&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.FandomFilterTest$aFandomOnlyADislikedWorkHasIsOffered$1.invokeSuspend(FandomFilterTest.kt:30)
+at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+at kotlinx.coroutines.internal.ScopeCoroutine.afterResume(Scopes.kt:35)
+at kotlinx.coroutines.AbstractCoroutine.resumeWith(AbstractCoroutine.kt:101)
+at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:46)
+at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:94)
+at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:70)
+at kotlinx.coroutines.BuildersKt.runBlocking(Unknown Source:1)
+at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:48)
+at kotlinx.coroutines.BuildersKt.runBlocking$default(Unknown Source:1)
+at com.example.ao3_wrapper.FandomFilterTest.aFandomOnlyADislikedWorkHasIsOffered(FandomFilterTest.kt:21)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.HidingTest" tests="1" failures="0" errors="0" skipped="0" time="39.128" timestamp="2027-01-01T07:02:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="hidingAndDimmingByRating" classname="com.example.ao3_wrapper.HidingTest" time="39.128" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.LibraryTabsTest" tests="1" failures="0" errors="0" skipped="0" time="8.376" timestamp="2027-01-01T07:02:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="tabsListTheirWorks" classname="com.example.ao3_wrapper.LibraryTabsTest" time="8.376" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.ListRatingFlowTest" tests="2" failures="0" errors="0" skipped="0" time="7.767" timestamp="2027-01-01T07:02:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="notePopupOnAListEntry" classname="com.example.ao3_wrapper.ListRatingFlowTest" time="3.028" />
+    <testcase name="ratingFromAListEntry" classname="com.example.ao3_wrapper.ListRatingFlowTest" time="4.739" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.NoteEditTest" tests="4" failures="2" errors="0" skipped="0" time="93.52" timestamp="2027-01-01T07:02:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="aLongNoteCanStillBeSavedAndCleared" classname="com.example.ao3_wrapper.NoteEditTest" time="53.61">
+      <failure>java.lang.AssertionError: library sheet, 500 words: "Clear note" on screen: expected &lt;true&gt; but was &lt;false&gt;
+at com.example.ao3_wrapper.support.Stand.expect(Stand.kt:263)
+at com.example.ao3_wrapper.support.Stand.expect$default(Stand.kt:256)
+at com.example.ao3_wrapper.NoteEditTest.editorButtons$lambda$12(NoteEditTest.kt:49)
+at com.example.ao3_wrapper.NoteEditTest$$ExternalSyntheticLambda15.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.NoteEditTest.editorButtons(NoteEditTest.kt:44)
+at com.example.ao3_wrapper.NoteEditTest.aLongNoteCanStillBeSavedAndCleared(NoteEditTest.kt:62)
+</failure>
+    </testcase>
+    <testcase name="noteOnARatedWork" classname="com.example.ao3_wrapper.NoteEditTest" time="7.909" />
+    <testcase name="noteOnAnUnratedWork" classname="com.example.ao3_wrapper.NoteEditTest" time="17.607">
+      <failure>java.lang.AssertionError: pencil disappears: expected &lt;false&gt; but was &lt;true&gt;
+at com.example.ao3_wrapper.support.Stand.expect(Stand.kt:263)
+at com.example.ao3_wrapper.support.Stand.expect$default(Stand.kt:256)
+at com.example.ao3_wrapper.NoteEditTest.editAndEmpty$lambda$7(NoteEditTest.kt:35)
+at com.example.ao3_wrapper.NoteEditTest$$ExternalSyntheticLambda16.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.NoteEditTest.editAndEmpty(NoteEditTest.kt:20)
+at com.example.ao3_wrapper.NoteEditTest.noteOnAnUnratedWork(NoteEditTest.kt:42)
+</failure>
+    </testcase>
+    <testcase name="ratingTapStoresTheTypedNoteAndClearRemovesIt" classname="com.example.ao3_wrapper.NoteEditTest" time="14.394" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.NoteTextLiteralTest" tests="1" failures="0" errors="0" skipped="0" time="16.874" timestamp="2027-01-01T07:02:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="textIsShownAsTyped" classname="com.example.ao3_wrapper.NoteTextLiteralTest" time="16.874" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.PageButtonNamesTest" tests="1" failures="1" errors="0" skipped="0" time="23.202" timestamp="2027-01-01T07:02:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="pageButtonsAreNamed" classname="com.example.ao3_wrapper.PageButtonNamesTest" time="23.202">
+      <failure>java.lang.AssertionError: tag button has a name: expected &lt;true&gt; but was &lt;false&gt;
+at com.example.ao3_wrapper.support.Stand.expect(Stand.kt:263)
+at com.example.ao3_wrapper.support.Stand.expect$default(Stand.kt:256)
+at com.example.ao3_wrapper.PageButtonNamesTest.pageButtonsAreNamed$lambda$4(PageButtonNamesTest.kt:24)
+at com.example.ao3_wrapper.PageButtonNamesTest$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.PageButtonNamesTest.pageButtonsAreNamed(PageButtonNamesTest.kt:18)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.PanelLeaveTest" tests="2" failures="2" errors="0" skipped="0" time="83.355" timestamp="2027-01-01T07:02:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="leavingAWorkWithATypedNote" classname="com.example.ao3_wrapper.PanelLeaveTest" time="62.286">
+      <failure>java.lang.AssertionError: link in the same tab, B unrated: A keeps the typed note: expected &lt;typed on A&gt; but was &lt;null&gt;
+at com.example.ao3_wrapper.support.Stand.expect(Stand.kt:263)
+at com.example.ao3_wrapper.support.Stand.expect$default(Stand.kt:256)
+at com.example.ao3_wrapper.PanelLeaveTest.leave$lambda$6(PanelLeaveTest.kt:39)
+at com.example.ao3_wrapper.PanelLeaveTest$$ExternalSyntheticLambda1.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.PanelLeaveTest.leave(PanelLeaveTest.kt:13)
+at com.example.ao3_wrapper.PanelLeaveTest.leavingAWorkWithATypedNote(PanelLeaveTest.kt:50)
+</failure>
+    </testcase>
+    <testcase name="backClosesThePanelFirst" classname="com.example.ao3_wrapper.PanelLeaveTest" time="21.069">
+      <failure>java.lang.AssertionError: with an earlier page: the reader stays on the work page: expected &lt;true&gt; but was &lt;false&gt;
+at com.example.ao3_wrapper.support.Stand.expectStays(Stand.kt:270)
+at com.example.ao3_wrapper.PanelLeaveTest.back$lambda$12(PanelLeaveTest.kt:68)
+at com.example.ao3_wrapper.PanelLeaveTest$$ExternalSyntheticLambda5.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.PanelLeaveTest.back(PanelLeaveTest.kt:55)
+at com.example.ao3_wrapper.PanelLeaveTest.backClosesThePanelFirst(PanelLeaveTest.kt:74)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.PanelRatingFlowTest" tests="1" failures="0" errors="0" skipped="0" time="13.815" timestamp="2027-01-01T07:02:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="ratingFromThePanel" classname="com.example.ao3_wrapper.PanelRatingFlowTest" time="13.815" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RemoveRatingKeepsDataTest" tests="3" failures="2" errors="0" skipped="0" time="75.062" timestamp="2027-01-01T07:02:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="removingTheRatingKeepsEverythingElse" classname="com.example.ao3_wrapper.RemoveRatingKeepsDataTest" time="21.773" />
+    <testcase name="clearingTheNoteOfAnUnratedWorkKeepsPositionAndSendRequest" classname="com.example.ao3_wrapper.RemoveRatingKeepsDataTest" time="20.798">
+      <failure>java.lang.AssertionError: panel: send request stays: expected &lt;1234&gt; but was &lt;null&gt;
+at com.example.ao3_wrapper.support.Stand.expect(Stand.kt:263)
+at com.example.ao3_wrapper.support.Stand.expect$default(Stand.kt:256)
+at com.example.ao3_wrapper.RemoveRatingKeepsDataTest.clearingTheNoteOfAnUnratedWorkKeepsPositionAndSendRequest$lambda$20(RemoveRatingKeepsDataTest.kt:79)
+at com.example.ao3_wrapper.RemoveRatingKeepsDataTest$$ExternalSyntheticLambda11.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.RemoveRatingKeepsDataTest.clearingTheNoteOfAnUnratedWorkKeepsPositionAndSendRequest(RemoveRatingKeepsDataTest.kt:70)
+</failure>
+    </testcase>
+    <testcase name="readingPositionAndSendRequestStay" classname="com.example.ao3_wrapper.RemoveRatingKeepsDataTest" time="32.491">
+      <failure>java.lang.AssertionError: library: send request stays: expected &lt;1234&gt; but was &lt;null&gt;
+at com.example.ao3_wrapper.support.Stand.expect(Stand.kt:263)
+at com.example.ao3_wrapper.support.Stand.expect$default(Stand.kt:256)
+at com.example.ao3_wrapper.RemoveRatingKeepsDataTest.readingPositionAndSendRequestStay$lambda$13$lambda$12(RemoveRatingKeepsDataTest.kt:60)
+at com.example.ao3_wrapper.RemoveRatingKeepsDataTest$$ExternalSyntheticLambda5.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.RemoveRatingKeepsDataTest.readingPositionAndSendRequestStay(RemoveRatingKeepsDataTest.kt:54)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.SidePanelHandleTest" tests="1" failures="1" errors="0" skipped="0" time="10.834" timestamp="2027-01-01T07:02:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="handleCoversNeitherTheRatingWindowNorTitleAndAuthor" classname="com.example.ao3_wrapper.SidePanelHandleTest" time="10.834">
+      <failure>java.lang.AssertionError: work panel: handle does not cover the author (author Rect.fromLTRB(32.0, 560.0, 148.0, 597.0), handle Rect.fromLTRB(0.0, 496.0, 42.0, 664.0)): expected &lt;false&gt; but was &lt;true&gt;
+at com.example.ao3_wrapper.support.Stand.expect(Stand.kt:263)
+at com.example.ao3_wrapper.SidePanelHandleTest.checkHandle(SidePanelHandleTest.kt:63)
+at com.example.ao3_wrapper.SidePanelHandleTest.handleCoversNeitherTheRatingWindowNorTitleAndAuthor$lambda$1(SidePanelHandleTest.kt:28)
+at com.example.ao3_wrapper.SidePanelHandleTest$$ExternalSyntheticLambda2.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.SidePanelHandleTest.handleCoversNeitherTheRatingWindowNorTitleAndAuthor(SidePanelHandleTest.kt:24)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.TagChipsTest" tests="4" failures="2" errors="0" skipped="0" time="68.298" timestamp="2027-01-01T07:02:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="tagsSurviveRemovingAndRestoringTheRating" classname="com.example.ao3_wrapper.TagChipsTest" time="29.787">
+      <failure>java.lang.AssertionError: tags after adding Z: expected &lt;[X, Y, Z]&gt; but was &lt;[Z]&gt;
+at com.example.ao3_wrapper.support.Stand.expect(Stand.kt:263)
+at com.example.ao3_wrapper.support.Stand.expect$default(Stand.kt:256)
+at com.example.ao3_wrapper.TagChipsTest.tagsSurviveRemovingAndRestoringTheRating$lambda$6(TagChipsTest.kt:40)
+at com.example.ao3_wrapper.TagChipsTest$$ExternalSyntheticLambda9.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.TagChipsTest.inBothPlaces$lambda$1(TagChipsTest.kt:27)
+at com.example.ao3_wrapper.TagChipsTest$$ExternalSyntheticLambda14.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.TagChipsTest.inBothPlaces(TagChipsTest.kt:23)
+at com.example.ao3_wrapper.TagChipsTest.tagsSurviveRemovingAndRestoringTheRating(TagChipsTest.kt:33)
+</failure>
+    </testcase>
+    <testcase name="removingOneOfTwoTags" classname="com.example.ao3_wrapper.TagChipsTest" time="6.802" />
+    <testcase name="blankAndRepeatedTagsAreNotStored" classname="com.example.ao3_wrapper.TagChipsTest" time="14.808" />
+    <testcase name="removingTheOnlyTag" classname="com.example.ao3_wrapper.TagChipsTest" time="16.901">
+      <failure>java.lang.AssertionError: no tag left: expected &lt;[]&gt; but was &lt;[X]&gt;
+at com.example.ao3_wrapper.support.Stand.expect(Stand.kt:263)
+at com.example.ao3_wrapper.support.Stand.expect$default(Stand.kt:256)
+at com.example.ao3_wrapper.TagChipsTest.removingTheOnlyTag$lambda$12(TagChipsTest.kt:56)
+at com.example.ao3_wrapper.TagChipsTest$$ExternalSyntheticLambda7.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.TagChipsTest.inBothPlaces$lambda$1(TagChipsTest.kt:27)
+at com.example.ao3_wrapper.TagChipsTest$$ExternalSyntheticLambda14.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.TagChipsTest.inBothPlaces(TagChipsTest.kt:23)
+at com.example.ao3_wrapper.TagChipsTest.removingTheOnlyTag(TagChipsTest.kt:53)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.TypedNoteSavedTest" tests="4" failures="3" errors="0" skipped="0" time="171.533" timestamp="2027-01-01T07:02:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="anErasedNoteIsRemovedOnClosing" classname="com.example.ao3_wrapper.TypedNoteSavedTest" time="58.234">
+      <failure>java.lang.AssertionError: panel, app tab switch: erased note removed, rated null: expected &lt;null&gt; but was &lt;old note&gt;
+at com.example.ao3_wrapper.support.Stand.expect(Stand.kt:263)
+at com.example.ao3_wrapper.support.Stand.expect$default(Stand.kt:256)
+at com.example.ao3_wrapper.TypedNoteSavedTest.anErasedNoteIsRemovedOnClosing$lambda$27$lambda$26(TypedNoteSavedTest.kt:86)
+at com.example.ao3_wrapper.TypedNoteSavedTest$$ExternalSyntheticLambda18.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.TypedNoteSavedTest.anErasedNoteIsRemovedOnClosing(TypedNoteSavedTest.kt:81)
+</failure>
+    </testcase>
+    <testcase name="aTagTypedWithoutAddIsSavedOnClosing" classname="com.example.ao3_wrapper.TypedNoteSavedTest" time="39.944">
+      <failure>java.lang.AssertionError: panel, app tab switch: tag stored: expected &lt;[unadded]&gt; but was &lt;null&gt;
+at com.example.ao3_wrapper.support.Stand.expect(Stand.kt:263)
+at com.example.ao3_wrapper.support.Stand.expect$default(Stand.kt:256)
+at com.example.ao3_wrapper.TypedNoteSavedTest.aTagTypedWithoutAddIsSavedOnClosing$lambda$24$lambda$23(TypedNoteSavedTest.kt:72)
+at com.example.ao3_wrapper.TypedNoteSavedTest$$ExternalSyntheticLambda16.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.TypedNoteSavedTest.aTagTypedWithoutAddIsSavedOnClosing(TypedNoteSavedTest.kt:67)
+</failure>
+    </testcase>
+    <testcase name="everyPlaceKeepsTypedText" classname="com.example.ao3_wrapper.TypedNoteSavedTest" time="68.283">
+      <failure>java.lang.AssertionError: panel, collapse, unrated: typed text stored: expected &lt;typed text&gt; but was &lt;null&gt;
+at com.example.ao3_wrapper.support.Stand.expect(Stand.kt:263)
+at com.example.ao3_wrapper.support.Stand.expect$default(Stand.kt:256)
+at com.example.ao3_wrapper.TypedNoteSavedTest.typed$lambda$1(TypedNoteSavedTest.kt:38)
+at com.example.ao3_wrapper.TypedNoteSavedTest$$ExternalSyntheticLambda13.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.TypedNoteSavedTest.typed(TypedNoteSavedTest.kt:33)
+at com.example.ao3_wrapper.TypedNoteSavedTest.everyPlaceKeepsTypedText(TypedNoteSavedTest.kt:49)
+</failure>
+    </testcase>
+    <testcase name="panelOfARatedWorkKeepsTypedText" classname="com.example.ao3_wrapper.TypedNoteSavedTest" time="5.072" />
+  </testsuite>
+</testsuites>

@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="5" failures="0" errors="0" skipped="0" time="12.664" timestamp="2027-01-01T06:42:05" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.InjectedRatingButtonsTest" tests="1" failures="0" errors="0" skipped="0" time="0.793" timestamp="2027-01-01T06:42:05" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="allThreeButtonsAreInjected" classname="com.example.ao3_wrapper.InjectedRatingButtonsTest" time="0.793" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingAccessibilityTest" tests="2" failures="0" errors="0" skipped="0" time="5.026" timestamp="2027-01-01T06:42:05" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="menuTextIsNotCutAtNormalFontSize" classname="com.example.ao3_wrapper.RatingAccessibilityTest" time="3.117" />
+    <testcase name="saveNoteIsReachableInATallWindow" classname="com.example.ao3_wrapper.RatingAccessibilityTest" time="1.909" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingDataKeptTest" tests="2" failures="0" errors="0" skipped="0" time="5.113" timestamp="2027-01-01T06:42:05" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="typedNoteIsSavedWhenThePanelOfARatedWorkIsCollapsed" classname="com.example.ao3_wrapper.RatingDataKeptTest" time="2.993" />
+    <testcase name="switchingTabsWithoutTypingSavesNothingElse" classname="com.example.ao3_wrapper.RatingDataKeptTest" time="2.12" />
+  </testsuite>
+</testsuites>

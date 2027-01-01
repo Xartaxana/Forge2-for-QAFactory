@@ -1,0 +1,142 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="18" failures="10" errors="0" skipped="0" time="154.793" timestamp="2027-01-01T06:19:59" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.RatingOverlayPersistenceTest" tests="8" failures="3" errors="0" skipped="0" time="90.496" timestamp="2027-01-01T06:19:59" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="deselectingARatingKeepsNoteAndTags" classname="com.example.ao3_wrapper.RatingOverlayPersistenceTest" time="22.989" />
+    <testcase name="clearNoteDeletesTheNoteOfAnUnratedWork" classname="com.example.ao3_wrapper.RatingOverlayPersistenceTest" time="9.467" />
+    <testcase name="removingOneOfTwoTagsKeepsTheOther" classname="com.example.ao3_wrapper.RatingOverlayPersistenceTest" time="7.622" />
+    <testcase name="savingAnEmptiedNoteDeletesTheNoteOfARatedWork" classname="com.example.ao3_wrapper.RatingOverlayPersistenceTest" time="6.275" />
+    <testcase name="removingTheLastTagDeletesIt" classname="com.example.ao3_wrapper.RatingOverlayPersistenceTest" time="10.85">
+      <failure>java.lang.AssertionError: rating and tags after removing the only tag expected:&lt;(LIKE, [])&gt; but was:&lt;(LIKE, [alpha])&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingOverlayPersistenceTest.assertStored(RatingOverlayPersistenceTest.kt:186)
+at com.example.ao3_wrapper.RatingOverlayPersistenceTest.removingTheLastTagDeletesIt(RatingOverlayPersistenceTest.kt:71)
+</failure>
+    </testcase>
+    <testcase name="savingAnEmptiedNoteDeletesTheNoteOfAnUnratedWork" classname="com.example.ao3_wrapper.RatingOverlayPersistenceTest" time="12.22">
+      <failure>java.lang.AssertionError: note after saving an empty one expected:&lt;null&gt; but was:&lt;first note&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingOverlayPersistenceTest.assertStored(RatingOverlayPersistenceTest.kt:186)
+at com.example.ao3_wrapper.RatingOverlayPersistenceTest.savingAnEmptiedNoteDeletesTheNoteOfAnUnratedWork(RatingOverlayPersistenceTest.kt:112)
+</failure>
+    </testcase>
+    <testcase name="addingATagAfterDeselectAndReselectKeepsTheSavedTag" classname="com.example.ao3_wrapper.RatingOverlayPersistenceTest" time="12.883">
+      <failure>java.lang.AssertionError: tags: the saved one and the new one expected:&lt;[alpha, beta]&gt; but was:&lt;[beta]&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingOverlayPersistenceTest.assertStored(RatingOverlayPersistenceTest.kt:186)
+at com.example.ao3_wrapper.RatingOverlayPersistenceTest.addingATagAfterDeselectAndReselectKeepsTheSavedTag(RatingOverlayPersistenceTest.kt:86)
+</failure>
+    </testcase>
+    <testcase name="eachRatingButtonStoresItsRatingAndKeepsNoteAndTags" classname="com.example.ao3_wrapper.RatingOverlayPersistenceTest" time="8.19" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingOwnerRulesTest" tests="5" failures="5" errors="0" skipped="0" time="26.779" timestamp="2027-01-01T06:19:59" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="closingTheSheetSavesTheNoteTypedOnAnUnratedWork" classname="com.example.ao3_wrapper.RatingOwnerRulesTest" time="6.81">
+      <failure>java.lang.AssertionError: stored note expected:&lt;typed note&gt; but was:&lt;null&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingOwnerRulesTest.typedNoteSurvivesClosing(RatingOwnerRulesTest.kt:111)
+at com.example.ao3_wrapper.RatingOwnerRulesTest.closingTheSheetSavesTheNoteTypedOnAnUnratedWork(RatingOwnerRulesTest.kt:99)
+</failure>
+    </testcase>
+    <testcase name="clearAllRatingsRemovesOnlyTheRatings" classname="com.example.ao3_wrapper.RatingOwnerRulesTest" time="3.517">
+      <failure>java.lang.AssertionError: note kept expected:&lt;note&gt; but was:&lt;null&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingOwnerRulesTest$clearAllRatingsRemovesOnlyTheRatings$1.invokeSuspend(RatingOwnerRulesTest.kt:72)
+at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:94)
+at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:70)
+at kotlinx.coroutines.BuildersKt.runBlocking(Unknown Source:1)
+at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:48)
+at kotlinx.coroutines.BuildersKt.runBlocking$default(Unknown Source:1)
+at com.example.ao3_wrapper.RatingOwnerRulesTest.clearAllRatingsRemovesOnlyTheRatings(RatingOwnerRulesTest.kt:62)
+</failure>
+    </testcase>
+    <testcase name="closingTheSheetSavesTheNoteTypedOnARatedWork" classname="com.example.ao3_wrapper.RatingOwnerRulesTest" time="6.056">
+      <failure>java.lang.AssertionError: stored note expected:&lt;typed note&gt; but was:&lt;null&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingOwnerRulesTest.typedNoteSurvivesClosing(RatingOwnerRulesTest.kt:111)
+at com.example.ao3_wrapper.RatingOwnerRulesTest.closingTheSheetSavesTheNoteTypedOnARatedWork(RatingOwnerRulesTest.kt:102)
+</failure>
+    </testcase>
+    <testcase name="removingARatingKeepsTheReadingPosition" classname="com.example.ao3_wrapper.RatingOwnerRulesTest" time="3.561">
+      <failure>java.lang.AssertionError: reading position, percent expected:&lt;40&gt; but was:&lt;null&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingOwnerRulesTest$removingARatingKeepsTheReadingPosition$1.invokeSuspend(RatingOwnerRulesTest.kt:85)
+at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:94)
+at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:70)
+at kotlinx.coroutines.BuildersKt.runBlocking(Unknown Source:1)
+at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:48)
+at kotlinx.coroutines.BuildersKt.runBlocking$default(Unknown Source:1)
+at com.example.ao3_wrapper.RatingOwnerRulesTest.removingARatingKeepsTheReadingPosition(RatingOwnerRulesTest.kt:78)
+</failure>
+    </testcase>
+    <testcase name="tagsThatDifferOnlyInCaseAreStoredOnce" classname="com.example.ao3_wrapper.RatingOwnerRulesTest" time="6.835">
+      <failure>java.lang.AssertionError: number of stored tags expected:&lt;1&gt; but was:&lt;2&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingOwnerRulesTest.tagsThatDifferOnlyInCaseAreStoredOnce(RatingOwnerRulesTest.kt:95)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingScriptEscapingTest" tests="1" failures="0" errors="0" skipped="0" time="6.209" timestamp="2027-01-01T06:19:59" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="noteAndTagThatLookLikeCodeStayText" classname="com.example.ao3_wrapper.RatingScriptEscapingTest" time="6.209" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.WorkPanelSaveTest" tests="4" failures="2" errors="0" skipped="0" time="25.635" timestamp="2027-01-01T06:19:59" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="closingThePanelSavesTheEditedNoteOfARatedWork" classname="com.example.ao3_wrapper.WorkPanelSaveTest" time="5.731" />
+    <testcase name="switchingTabsKeepsTheWorksOwnRating" classname="com.example.ao3_wrapper.WorkPanelSaveTest" time="7.474">
+      <failure>java.lang.AssertionError: saves for work 9001 (rated Favorite) after switching to a work rated Pending expected:&lt;Save(workId=9001, rating=SAVE, comment=keepme_EDIT)&gt; but was:&lt;Save(workId=9001, rating=PENDING, comment=keepme_EDIT)&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.WorkPanelSaveTest.switchingTabsKeepsTheWorksOwnRating(WorkPanelSaveTest.kt:57)
+</failure>
+    </testcase>
+    <testcase name="closingThePanelSavesTheNoteTypedOnAnUnratedWork" classname="com.example.ao3_wrapper.WorkPanelSaveTest" time="7.699">
+      <failure>java.lang.AssertionError: last save expected:&lt;Save(workId=9001, rating=null, comment=typed note)&gt; but was:&lt;null&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.WorkPanelSaveTest.closingThePanelSavesTheNoteTypedOnAnUnratedWork(WorkPanelSaveTest.kt:74)
+</failure>
+    </testcase>
+    <testcase name="switchingTabsWithNothingEditedSavesNothing" classname="com.example.ao3_wrapper.WorkPanelSaveTest" time="4.731" />
+  </testsuite>
+</testsuites>

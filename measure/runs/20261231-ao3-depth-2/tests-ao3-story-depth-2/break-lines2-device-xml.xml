@@ -1,0 +1,71 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="4" failures="4" errors="0" skipped="0" time="63.505" timestamp="2027-01-01T07:59:38" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.NoteEditTest" tests="1" failures="1" errors="0" skipped="0" time="16.448" timestamp="2027-01-01T07:59:38" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="noteOnARatedWork" classname="com.example.ao3_wrapper.NoteEditTest" time="16.448">
+      <failure>java.lang.AssertionError: pencil disappears: expected &lt;false&gt; but was &lt;true&gt;
+at com.example.ao3_wrapper.support.Stand.expect(Stand.kt:263)
+at com.example.ao3_wrapper.support.Stand.expect$default(Stand.kt:256)
+at com.example.ao3_wrapper.NoteEditTest.editAndEmpty$lambda$7(NoteEditTest.kt:35)
+at com.example.ao3_wrapper.NoteEditTest$$ExternalSyntheticLambda16.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.NoteEditTest.editAndEmpty(NoteEditTest.kt:20)
+at com.example.ao3_wrapper.NoteEditTest.noteOnARatedWork(NoteEditTest.kt:39)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.TypedNoteSavedTest" tests="1" failures="1" errors="0" skipped="0" time="10.865" timestamp="2027-01-01T07:59:38" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="panelOfARatedWorkKeepsTypedText" classname="com.example.ao3_wrapper.TypedNoteSavedTest" time="10.865">
+      <failure>java.lang.AssertionError: panel, collapse, rated: typed text stored: expected &lt;typed text&gt; but was &lt;null&gt;
+at com.example.ao3_wrapper.support.Stand.expect(Stand.kt:263)
+at com.example.ao3_wrapper.support.Stand.expect$default(Stand.kt:256)
+at com.example.ao3_wrapper.TypedNoteSavedTest.typed$lambda$1(TypedNoteSavedTest.kt:38)
+at com.example.ao3_wrapper.TypedNoteSavedTest$$ExternalSyntheticLambda13.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.TypedNoteSavedTest.typed(TypedNoteSavedTest.kt:33)
+at com.example.ao3_wrapper.TypedNoteSavedTest.panelOfARatedWorkKeepsTypedText(TypedNoteSavedTest.kt:53)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.TagChipsTest" tests="2" failures="2" errors="0" skipped="0" time="34.406" timestamp="2027-01-01T07:59:38" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="removingOneOfTwoTags" classname="com.example.ao3_wrapper.TagChipsTest" time="17.678">
+      <failure>java.lang.AssertionError: the other tag stays: expected &lt;[Y]&gt; but was &lt;[X, Y]&gt;
+at com.example.ao3_wrapper.support.Stand.expect(Stand.kt:263)
+at com.example.ao3_wrapper.support.Stand.expect$default(Stand.kt:256)
+at com.example.ao3_wrapper.TagChipsTest.removingOneOfTwoTags$lambda$9(TagChipsTest.kt:48)
+at com.example.ao3_wrapper.TagChipsTest$$ExternalSyntheticLambda6.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.TagChipsTest.inBothPlaces$lambda$1(TagChipsTest.kt:27)
+at com.example.ao3_wrapper.TagChipsTest$$ExternalSyntheticLambda14.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.TagChipsTest.inBothPlaces(TagChipsTest.kt:23)
+at com.example.ao3_wrapper.TagChipsTest.removingOneOfTwoTags(TagChipsTest.kt:45)
+</failure>
+    </testcase>
+    <testcase name="blankAndRepeatedTagsAreNotStored" classname="com.example.ao3_wrapper.TagChipsTest" time="16.728">
+      <failure>java.lang.AssertionError: one copy, no blank: expected &lt;[X, Y]&gt; but was &lt;[X, Y, Y]&gt;
+at com.example.ao3_wrapper.support.Stand.expectStays(Stand.kt:270)
+at com.example.ao3_wrapper.TagChipsTest.blankAndRepeatedTagsAreNotStored$lambda$15(TagChipsTest.kt:66)
+at com.example.ao3_wrapper.TagChipsTest$$ExternalSyntheticLambda2.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.TagChipsTest.inBothPlaces$lambda$1(TagChipsTest.kt:27)
+at com.example.ao3_wrapper.TagChipsTest$$ExternalSyntheticLambda14.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.support.Stand.step(Stand.kt:277)
+at com.example.ao3_wrapper.TagChipsTest.inBothPlaces(TagChipsTest.kt:23)
+at com.example.ao3_wrapper.TagChipsTest.blankAndRepeatedTagsAreNotStored(TagChipsTest.kt:61)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,60 @@
+--- a/app/src/main/java/com/example/ao3_wrapper/ui/browser/BottomBar.kt
++++ b/app/src/main/java/com/example/ao3_wrapper/ui/browser/BottomBar.kt
+@@ -180,8 +180,8 @@
+         val savedWorkId = currentWorkId
+         onDispose {
+             val r = latestRating
+-            if (savedWorkId != null && r != null && hasUnsavedEdits) {
+-                onSave(savedWorkId, r, lastComment?.ifBlank { null }, lastTags?.ifEmpty { null })
++            if (savedWorkId != null && r != null) {
++                onSave(savedWorkId, r, null, lastTags?.ifEmpty { null })
+             }
+         }
+     }
+--- a/app/src/main/java/com/example/ao3_wrapper/ui/browser/BrowserViewModel.kt
++++ b/app/src/main/java/com/example/ao3_wrapper/ui/browser/BrowserViewModel.kt
+@@ -1162,7 +1162,7 @@
+                                 existing.copy(
+                                     rating = null,
+                                     comment = savedComment,
+-                                    tags = savedTags ?: existing.tags,
++                                    tags = savedTags,
+                                     timestamp = System.currentTimeMillis(),
+                                 )
+                             )
+@@ -1181,7 +1181,7 @@
+                         if (existing?.downloadPath != null || !effectiveTags.isNullOrEmpty()) {
+                             repo.upsertWorkRating(existing!!.copy(rating = null, comment = null, timestamp = System.currentTimeMillis()))
+                         } else if (existing != null) {
+-                            repo.deleteWorkRating(workId)
++                            repo.removeRating(workId)
+                         }
+                         refreshActiveTabRating(workId, null, null, effectiveTags)
+                         broadcastRatingChange(workId, null, null, effectiveTags)
+@@ -1272,7 +1272,7 @@
+ 
+     // Broadcast a rating change to all tabs' WebViews so badges stay in sync
+     private fun broadcastRatingChange(workId: String, rating: Rating?, comment: String?, tags: List<String>? = null) {
+-        val commentJson = gson.toJson(comment)
++        val commentJson = gson.toJson(comment?.replace("\\", ""))
+         val tagsJson = gson.toJson(tags ?: emptyList<String>())
+         val ratingSet = if (rating != null) "window.__ao3Ratings['$workId'] = '${rating.name}';"
+                         else "delete window.__ao3Ratings['$workId'];"
+@@ -1337,7 +1337,7 @@
+                                 existing.backfillMetadata(work).copy(
+                                     rating = null,
+                                     comment = savedComment,
+-                                    tags = savedTags ?: existing.tags,
++                                    tags = savedTags,
+                                     timestamp = System.currentTimeMillis(),
+                                 )
+                             )
+@@ -1361,7 +1361,7 @@
+                         if (existing?.downloadPath != null || !effectiveTags.isNullOrEmpty()) {
+                             repo.upsertWorkRating(existing!!.copy(rating = null, comment = null, timestamp = System.currentTimeMillis()))
+                         } else {
+-                            repo.deleteWorkRating(workId)
++                            repo.removeRating(workId)
+                         }
+                         refreshActiveTabRating(workId, null, null, effectiveTags)
+                         broadcastRatingChange(workId, null, null, effectiveTags)

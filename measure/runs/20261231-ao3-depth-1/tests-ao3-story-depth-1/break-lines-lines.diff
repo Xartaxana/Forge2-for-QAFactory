@@ -1,0 +1,62 @@
+--- a/app/src/main/java/com/example/ao3_wrapper/ui/browser/BottomBar.kt
++++ b/app/src/main/java/com/example/ao3_wrapper/ui/browser/BottomBar.kt
+@@ -181,7 +181,7 @@
+         onDispose {
+             val r = latestRating
+             if (savedWorkId != null && r != null && hasUnsavedEdits) {
+-                onSave(savedWorkId, r, lastComment?.ifBlank { null }, lastTags?.ifEmpty { null })
++                onSave(savedWorkId, r, null, lastTags?.ifEmpty { null })
+             }
+         }
+     }
+--- a/app/src/main/java/com/example/ao3_wrapper/ui/components/RatingOverlay.kt
++++ b/app/src/main/java/com/example/ao3_wrapper/ui/components/RatingOverlay.kt
+@@ -110,7 +110,7 @@
+         fun addTag(raw: String) {
+             val trimmed = raw.trim()
+             if (trimmed.isBlank() || trimmed in tags) return
+-            val newTags = tags + trimmed
++            val newTags = tags.takeLast(1) + trimmed
+             tags = newTags
+             onTagsChange(newTags.ifEmpty { null })
+             fireTap(selectedRating, comment, newTags)
+@@ -249,7 +249,7 @@
+                 }
+             }
+ 
+-            Spacer(Modifier.height(4.dp))
++            Spacer(Modifier.height(200.dp))
+ 
+             // Tags toggle — only available when a rating is selected
+             TextButton(
+--- a/app/src/main/java/com/example/ao3_wrapper/ui/browser/BrowserViewModel.kt
++++ b/app/src/main/java/com/example/ao3_wrapper/ui/browser/BrowserViewModel.kt
+@@ -1205,7 +1205,7 @@
+                 val effectiveTags = savedTags ?: existing.tags
+                 repo.upsertWorkRating(
+                     existing.copy(
+-                        rating = rating,
++                        rating = rating, readProgressPercent = null,
+                         comment = savedComment,
+                         tags = effectiveTags,
+                         timestamp = System.currentTimeMillis(),
+@@ -1383,7 +1383,7 @@
+             if (existing != null) {
+                 repo.upsertWorkRating(
+                     existing.backfillMetadata(work).copy(
+-                        rating = rating,
++                        rating = rating, readProgressPercent = null,
+                         comment = savedComment,
+                         tags = effectiveTags,
+                         timestamp = System.currentTimeMillis(),
+--- a/app/src/main/java/com/example/ao3_wrapper/data/repository/RatingRepository.kt
++++ b/app/src/main/java/com/example/ao3_wrapper/data/repository/RatingRepository.kt
+@@ -75,7 +75,7 @@
+         if (!existing.comment.isNullOrBlank() || !existing.tags.isNullOrEmpty() || existing.downloadPath != null) {
+             workDao.upsert(existing.copy(rating = null))
+         } else {
+-            deleteWorkRating(ao3Id)
++            workDao.upsert(existing.copy(rating = null))
+         }
+     }
+ 

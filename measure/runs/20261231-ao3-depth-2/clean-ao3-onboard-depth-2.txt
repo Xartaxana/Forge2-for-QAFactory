@@ -1,0 +1,7 @@
+emulator pid: 49412
+reset on emulator-5554: install Success
+DEVICE: emulator-5554
+boot_completed: 1
+installed: com.example.ao3_wrapper versionName=dev-27
+apk sha256: 2BE609CA4FE20C18BBCA8B58459876A3405D1554F21DE089991E1868CFFD8B4B
+real site: NOT reachable (ok; control ping of loopback passed)

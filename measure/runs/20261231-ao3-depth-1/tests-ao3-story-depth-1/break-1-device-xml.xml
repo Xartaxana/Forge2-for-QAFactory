@@ -1,0 +1,91 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="14" failures="3" errors="0" skipped="0" time="51.084" timestamp="2026-12-31T14:30:04" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.LibraryFiltersTest" tests="3" failures="3" errors="0" skipped="0" time="21.931" timestamp="2026-12-31T14:30:04" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="eachTabListsExactlyItsWorks" classname="com.example.ao3_wrapper.LibraryFiltersTest" time="7.644">
+      <failure>androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 5000 ms
+at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:809)
+at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:378)
+at com.example.ao3_wrapper.LibraryFiltersTest.seed(LibraryFiltersTest.kt:53)
+</failure>
+    </testcase>
+    <testcase name="sortsPutTheMissingValueLast" classname="com.example.ao3_wrapper.LibraryFiltersTest" time="6.736">
+      <failure>androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 5000 ms
+at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:809)
+at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:378)
+at com.example.ao3_wrapper.LibraryFiltersTest.seed(LibraryFiltersTest.kt:53)
+</failure>
+    </testcase>
+    <testcase name="eachFilterNarrowsTheTab" classname="com.example.ao3_wrapper.LibraryFiltersTest" time="7.551">
+      <failure>androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 5000 ms
+at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:809)
+at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:378)
+at com.example.ao3_wrapper.LibraryFiltersTest.seed(LibraryFiltersTest.kt:53)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.PanelNoteFlushTest$Collapse" tests="1" failures="0" errors="0" skipped="0" time="2.992" timestamp="2026-12-31T14:30:04" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="typedNoteIsSaved[rating READ]" classname="com.example.ao3_wrapper.PanelNoteFlushTest$Collapse" time="2.992" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.PanelNoteFlushTest$CollapseOther" tests="1" failures="0" errors="0" skipped="0" time="2.475" timestamp="2026-12-31T14:30:04" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="erasedNoteIsRemoved" classname="com.example.ao3_wrapper.PanelNoteFlushTest$CollapseOther" time="2.475" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingMenuTagsTest" tests="3" failures="0" errors="0" skipped="0" time="12.817" timestamp="2026-12-31T14:30:04" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="tagAddedAfterChangingTheRatingKeepsTheSavedOnes" classname="com.example.ao3_wrapper.RatingMenuTagsTest" time="5.82" />
+    <testcase name="unratedWorkShowsItsSavedTags" classname="com.example.ao3_wrapper.RatingMenuTagsTest" time="1.722" />
+    <testcase name="repeatedAndBlankTagsAreNotStored" classname="com.example.ao3_wrapper.RatingMenuTagsTest" time="5.275" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingOverlayDismissTest$OtherWaysOfSaving" tests="1" failures="0" errors="0" skipped="0" time="2.55" timestamp="2026-12-31T14:30:04" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="saveNoteButtonSaves" classname="com.example.ao3_wrapper.RatingOverlayDismissTest$OtherWaysOfSaving" time="2.55" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingOverlayKeyboardSpaceTest" tests="1" failures="0" errors="0" skipped="0" time="1.846" timestamp="2026-12-31T14:30:04" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="customTagFieldKeepsItsHeight[note open: false]" classname="com.example.ao3_wrapper.RatingOverlayKeyboardSpaceTest" time="1.846" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingSaveRemovalTest" tests="2" failures="0" errors="0" skipped="0" time="4.952" timestamp="2026-12-31T14:30:04" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="erasingTheNoteKeepsTheReadingPosition[rating READ]" classname="com.example.ao3_wrapper.RatingSaveRemovalTest" time="2.322" />
+    <testcase name="erasedNoteSavedIsGone[rating READ]" classname="com.example.ao3_wrapper.RatingSaveRemovalTest" time="2.63" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RemoveRatingTest" tests="2" failures="0" errors="0" skipped="0" time="0.085" timestamp="2026-12-31T14:30:04" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="workWithNothingElseLosesItsRecord" classname="com.example.ao3_wrapper.RemoveRatingTest" time="0.03" />
+    <testcase name="noteAndTagsStay" classname="com.example.ao3_wrapper.RemoveRatingTest" time="0.055" />
+  </testsuite>
+</testsuites>

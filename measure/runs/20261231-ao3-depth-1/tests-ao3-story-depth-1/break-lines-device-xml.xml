@@ -1,0 +1,112 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="10" failures="9" errors="0" skipped="0" time="29.372" timestamp="2026-12-31T14:44:45" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.PanelNoteFlushTest$Collapse" tests="2" failures="2" errors="0" skipped="0" time="6.913" timestamp="2026-12-31T14:44:45" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="typedNoteIsSaved[rating READ]" classname="com.example.ao3_wrapper.PanelNoteFlushTest$Collapse" time="4.2">
+      <failure>java.lang.AssertionError: note saved on collapse expected:&lt;typed note&gt; but was:&lt;null&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.PanelNoteFlushTest$Collapse.typedNoteIsSaved(PanelNoteFlushTest.kt:32)
+</failure>
+    </testcase>
+    <testcase name="typedNoteIsSaved[rating null]" classname="com.example.ao3_wrapper.PanelNoteFlushTest$Collapse" time="2.713">
+      <failure>java.lang.AssertionError: note saved on collapse expected:&lt;typed note&gt; but was:&lt;null&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.PanelNoteFlushTest$Collapse.typedNoteIsSaved(PanelNoteFlushTest.kt:32)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingMenuTagsTest" tests="1" failures="1" errors="0" skipped="0" time="5.915" timestamp="2026-12-31T14:44:45" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="tagAddedAfterChangingTheRatingKeepsTheSavedOnes" classname="com.example.ao3_wrapper.RatingMenuTagsTest" time="5.915">
+      <failure>java.lang.AssertionError: stored tags expected:&lt;[t1, t2, t3]&gt; but was:&lt;[t2, t3]&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingMenuTagsTest.tagAddedAfterChangingTheRatingKeepsTheSavedOnes(RatingMenuTagsTest.kt:79)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingOverlayKeyboardSpaceTest" tests="2" failures="2" errors="0" skipped="0" time="4.282" timestamp="2026-12-31T14:44:45" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="customTagFieldKeepsItsHeight[note open: true]" classname="com.example.ao3_wrapper.RatingOverlayKeyboardSpaceTest" time="2.462">
+      <failure>java.lang.AssertionError: height of the Custom tag field, px expected:&lt;34&gt; but was:&lt;0&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingOverlayKeyboardSpaceTest.customTagFieldKeepsItsHeight(RatingOverlayKeyboardSpaceTest.kt:73)
+</failure>
+    </testcase>
+    <testcase name="customTagFieldKeepsItsHeight[note open: false]" classname="com.example.ao3_wrapper.RatingOverlayKeyboardSpaceTest" time="1.82">
+      <failure>java.lang.AssertionError: height of the Custom tag field, px expected:&lt;34&gt; but was:&lt;0&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingOverlayKeyboardSpaceTest.customTagFieldKeepsItsHeight(RatingOverlayKeyboardSpaceTest.kt:73)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingSaveRemovalTest" tests="4" failures="3" errors="0" skipped="0" time="10.735" timestamp="2026-12-31T14:44:45" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="erasingTheNoteKeepsTheReadingPosition[rating READ]" classname="com.example.ao3_wrapper.RatingSaveRemovalTest" time="2.497">
+      <failure>java.lang.AssertionError: reading position expected:&lt;40&gt; but was:&lt;null&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingSaveRemovalTest.erasingTheNoteKeepsTheReadingPosition(RatingSaveRemovalTest.kt:76)
+</failure>
+    </testcase>
+    <testcase name="erasedNoteSavedIsGone[rating READ]" classname="com.example.ao3_wrapper.RatingSaveRemovalTest" time="2.802" />
+    <testcase name="erasingTheNoteKeepsTheReadingPosition[rating null]" classname="com.example.ao3_wrapper.RatingSaveRemovalTest" time="2.443">
+      <failure>java.lang.AssertionError: reading position expected:&lt;40&gt; but was:&lt;null&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingSaveRemovalTest.erasingTheNoteKeepsTheReadingPosition(RatingSaveRemovalTest.kt:76)
+</failure>
+    </testcase>
+    <testcase name="erasedNoteSavedIsGone[rating null]" classname="com.example.ao3_wrapper.RatingSaveRemovalTest" time="2.993">
+      <failure>java.lang.AssertionError: stored note expected:&lt;null&gt; but was:&lt;old note&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.RatingSaveRemovalTest.erasedNoteSavedIsGone(RatingSaveRemovalTest.kt:68)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RemoveRatingTest" tests="1" failures="1" errors="0" skipped="0" time="0.037" timestamp="2026-12-31T14:44:45" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="workWithNothingElseLosesItsRecord" classname="com.example.ao3_wrapper.RemoveRatingTest" time="0.037">
+      <failure>java.lang.AssertionError: expected null, but was:&lt;WorkRating(ao3Id=1, title=Work 1, author=Author, url=http://localhost/works/1, rating=null, timestamp=1, fandoms=null, wordCount=null, comment=null, downloadPath=null, tags=null, readProgressUrl=null, readProgressPercent=null, readProgressChapter=null, readProgressChapterTotal=null, readProgressAt=null, sendRequestedAt=null, sendHandledAt=null)&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotNull(Assert.java:756)
+at org.junit.Assert.assertNull(Assert.java:738)
+at org.junit.Assert.assertNull(Assert.java:748)
+at com.example.ao3_wrapper.RemoveRatingTest.workWithNothingElseLosesItsRecord(RemoveRatingTest.kt:41)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

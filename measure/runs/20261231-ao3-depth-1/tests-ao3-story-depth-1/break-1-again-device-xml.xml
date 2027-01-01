@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="3" failures="3" errors="0" skipped="0" time="23.92" timestamp="2026-12-31T14:41:28" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.LibraryFiltersTest" tests="3" failures="3" errors="0" skipped="0" time="22.498" timestamp="2026-12-31T14:41:28" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="eachTabListsExactlyItsWorks" classname="com.example.ao3_wrapper.LibraryFiltersTest" time="7.914">
+      <failure>androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 5000 ms
+at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:809)
+at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:378)
+at com.example.ao3_wrapper.LibraryFiltersTest.seed(LibraryFiltersTest.kt:53)
+</failure>
+    </testcase>
+    <testcase name="sortsPutTheMissingValueLast" classname="com.example.ao3_wrapper.LibraryFiltersTest" time="7.011">
+      <failure>androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 5000 ms
+at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:809)
+at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:378)
+at com.example.ao3_wrapper.LibraryFiltersTest.seed(LibraryFiltersTest.kt:53)
+</failure>
+    </testcase>
+    <testcase name="eachFilterNarrowsTheTab" classname="com.example.ao3_wrapper.LibraryFiltersTest" time="7.573">
+      <failure>androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 5000 ms
+at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:809)
+at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:378)
+at com.example.ao3_wrapper.LibraryFiltersTest.seed(LibraryFiltersTest.kt:53)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

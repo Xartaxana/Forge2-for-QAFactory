@@ -1,0 +1,81 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="14" failures="1" errors="0" skipped="0" time="41.252" timestamp="2026-12-31T14:37:11" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.LibraryFiltersTest" tests="3" failures="1" errors="0" skipped="0" time="11.862" timestamp="2026-12-31T14:37:11" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="eachTabListsExactlyItsWorks" classname="com.example.ao3_wrapper.LibraryFiltersTest" time="5.9">
+      <failure>java.lang.AssertionError: expected:&lt;{FAVORITE=[Alpha, Bravo, Charlie], KUDOSED=[Kudo], READ=[Seen], PENDING=[Later], DISLIKED=[Hated], FILES=[Bravo]}&gt; but was:&lt;{FAVORITE=[Alpha, Bravo, Charlie], KUDOSED=[Seen], READ=[Seen], PENDING=[Later], DISLIKED=[Hated], FILES=[Bravo]}&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at org.junit.Assert.assertEquals(Assert.java:146)
+at com.example.ao3_wrapper.LibraryFiltersTest.eachTabListsExactlyItsWorks(LibraryFiltersTest.kt:85)
+</failure>
+    </testcase>
+    <testcase name="sortsPutTheMissingValueLast" classname="com.example.ao3_wrapper.LibraryFiltersTest" time="2.896" />
+    <testcase name="eachFilterNarrowsTheTab" classname="com.example.ao3_wrapper.LibraryFiltersTest" time="3.066" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.PanelNoteFlushTest$Collapse" tests="1" failures="0" errors="0" skipped="0" time="2.831" timestamp="2026-12-31T14:37:11" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="typedNoteIsSaved[rating READ]" classname="com.example.ao3_wrapper.PanelNoteFlushTest$Collapse" time="2.831" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.PanelNoteFlushTest$CollapseOther" tests="1" failures="0" errors="0" skipped="0" time="2.399" timestamp="2026-12-31T14:37:11" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="erasedNoteIsRemoved" classname="com.example.ao3_wrapper.PanelNoteFlushTest$CollapseOther" time="2.399" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingMenuTagsTest" tests="3" failures="0" errors="0" skipped="0" time="12.069" timestamp="2026-12-31T14:37:11" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="tagAddedAfterChangingTheRatingKeepsTheSavedOnes" classname="com.example.ao3_wrapper.RatingMenuTagsTest" time="5.025" />
+    <testcase name="unratedWorkShowsItsSavedTags" classname="com.example.ao3_wrapper.RatingMenuTagsTest" time="1.867" />
+    <testcase name="repeatedAndBlankTagsAreNotStored" classname="com.example.ao3_wrapper.RatingMenuTagsTest" time="5.177" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingOverlayDismissTest$OtherWaysOfSaving" tests="1" failures="0" errors="0" skipped="0" time="2.99" timestamp="2026-12-31T14:37:11" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="saveNoteButtonSaves" classname="com.example.ao3_wrapper.RatingOverlayDismissTest$OtherWaysOfSaving" time="2.99" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingOverlayKeyboardSpaceTest" tests="1" failures="0" errors="0" skipped="0" time="2.111" timestamp="2026-12-31T14:37:11" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="customTagFieldKeepsItsHeight[note open: false]" classname="com.example.ao3_wrapper.RatingOverlayKeyboardSpaceTest" time="2.111" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingSaveRemovalTest" tests="2" failures="0" errors="0" skipped="0" time="5.363" timestamp="2026-12-31T14:37:11" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="erasingTheNoteKeepsTheReadingPosition[rating READ]" classname="com.example.ao3_wrapper.RatingSaveRemovalTest" time="2.27" />
+    <testcase name="erasedNoteSavedIsGone[rating READ]" classname="com.example.ao3_wrapper.RatingSaveRemovalTest" time="3.093" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RemoveRatingTest" tests="2" failures="0" errors="0" skipped="0" time="0.084" timestamp="2026-12-31T14:37:11" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="workWithNothingElseLosesItsRecord" classname="com.example.ao3_wrapper.RemoveRatingTest" time="0.029" />
+    <testcase name="noteAndTagsStay" classname="com.example.ao3_wrapper.RemoveRatingTest" time="0.055" />
+  </testsuite>
+</testsuites>
