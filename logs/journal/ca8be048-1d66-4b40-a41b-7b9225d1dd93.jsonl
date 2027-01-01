@@ -1488,3 +1488,8 @@
 {"ts": "2027-01-01T11:17:19Z", "task": "t-11840CWD", "event": "return", "by": "lead", "note": "critic: fit_with_fixes, 1 finding (answers given together with a stop), ten earlier fixed"}
 {"ts": "2027-01-01T11:18:22Z", "task": "t-11840CWD", "event": "accept", "by": "lead", "note": "critic: N1 fixed by its ready text in the command text and START.md; fixes checked by Lead: forge/specs/reviews/20270101-release-2-0-0-fixes-re-review.md, border 0"}
 {"ts": "2027-01-01T11:34:22Z", "task": "", "event": "session_end", "by": "lead", "note": "unseen: nothing. Release 2.0.0 is published (D-187CWD); retro logs/retro/ca8be048-1d66-4b40-a41b-7b9225d1dd93.md"}
+{"ts": "2027-01-01T13:42:26Z", "task": "", "event": "ask_owner", "by": "lead", "note": "q:ao3-minor-bugs-accepted"}
+{"ts": "2027-01-01T13:42:26Z", "task": "", "event": "ask_owner", "by": "lead", "note": "q:ao3-short-work-read"}
+{"ts": "2027-01-01T13:43:42Z", "task": "", "event": "ask_owner", "by": "hook", "note": "q:становится-ли-read-работа-которая-целиком written by the hook, tool mcp__ccd_turn__wrap_up"}
+{"ts": "2027-01-01T13:57:22Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
+{"ts": "2027-01-01T14:13:57Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
