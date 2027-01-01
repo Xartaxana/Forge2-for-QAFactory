@@ -252,12 +252,12 @@
     {
       "kind": "part_knowledge_none",
       "stage": null,
-      "text": "- the planner named no row for this request"
+      "text": "- no row was picked for this request"
     },
     {
       "kind": "part_pointer",
       "stage": null,
-      "text": "\n\nThese are the rows the planner named for this request. All project knowledge (%(rows)d rows) is in `%(task)s/knowledge.md`: read it when something you need is missing here."
+      "text": "\n\nThese are the rows picked for this request. Every row of scope `project` (%(rows)d rows) is in `%(task)s/knowledge.md`: read it when something you need is missing here. A row of one stand or area is not in that file."
     },
     {
       "kind": "part_open_request",

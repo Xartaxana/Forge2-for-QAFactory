@@ -873,6 +873,20 @@ func unknownScope(s local.Store, d document, w string) string {
 	return fmt.Sprintf("%s is not known (known: %s)", Quoted(s, w), known)
 }
 
+// Scopes are the stands and areas that hold a live row, sorted: what a request that names no scope of its own is handed.
+func Scopes(s local.Store) ([]string, error) {
+	d, err := read(s)
+	if err != nil {
+		return nil, err
+	}
+	set := map[string]bool{}
+	for _, e := range live(d) {
+		set[where(e)] = true
+	}
+	delete(set, ScopeProject)
+	return slices.Sorted(maps.Keys(set)), nil
+}
+
 // ScopeKnown is the check of the plan's `scope` at T1: the planner writes no row before that gate, so its door is the plan.
 func ScopeKnown(s local.Store, w string) error {
 	d, err := read(s)
