@@ -12,8 +12,8 @@
       "When their words ask to go on with an earlier request of the factory, or answer its questions, first run `<factory> free status`: it lists the requests that are not finished. Go on with the one they mean by the command of its lines. When two fit, ask them in one line which one, naming each in plain words. When none fits, tell them so, and ask whether to start a new request with these words; a request that has ended is not gone on with.",
       "From the project root run `<factory> free start --request-file <request file>`. Do what it prints until the request ends, and run it again only when its print says so.",
       "While the request is open you are the person's go-between: you do no testing, no project edit and no stand reset beyond what a print of the factory tells you to do; change the factory's setup only when the person asks for it.",
-      "When a print shows a question for the person, end your turn with it word for word, leaving out its lines that begin `For the agent only:` (a question whose `For the agent only:` line orders a digest is shown as that digest). Their next message is their reply. If the question has such a line, run its command with the one offered word their reply names (the word or its label alone); if it names none or two and that line names no command for words of their own, show them the offered words once more and wait; never choose for them. Words in it that answer or close another request you told them about go to that request, not into this reply. Otherwise write their reply word for word to `<reply file>` with your file-writing tool and give it to the `free said` command the print names as `--file <reply file>`, whatever it says; only when the print itself says what to do when they put the answer off or close the request, do that instead; never put their words on a command line.",
-      "Their message while no question is open: if they ask where things stand, answer from `<factory> free status --task <id>`; if they ask to stop the request, run `<factory> free resume --task <id> --choice stop` and show them what it prints; if their words may not mean stop, ask them in one line whether to stop it, and wait; words that answer or close another request you told them about go to that request; if they ask to be reminded of unfinished requests more often, more rarely or never, run `<factory> journal remind --days <the number of days, or never>`; otherwise tell them in one line that the running stages take their words at the stages' next question or at the end, keep those words word for word, and give them to the person's answer then.",
+      "When a print shows a question for the person, end your turn with it word for word, leaving out its lines that begin `For the agent only:` (a question whose `For the agent only:` line orders a digest is shown as that digest). Their next message is their reply. When it asks to stop or end this request, and does not only refuse what the question asks, run `<factory> free resume --task <id> --choice stop` before anything else and show them what it prints; if it may mean either, ask them in one line which, and wait. A reply that also answers a question of the finished work's list is given to the `free said` command of that print instead, and then you run `<factory> free next --task <id>`: a stop would take no answer in, and the list is not shown again. If the question has a `For the agent only:` line, run its command with the one offered word their reply names (the word or its label alone); if it names none or two and that line names no command for words of their own, show them the offered words once more and wait; never choose for them. Words in it that answer or close another request you told them about go to that request, not into this reply. Otherwise write their reply word for word to `<reply file>` with your file-writing tool and give it to the `free said` command the print names as `--file <reply file>`, whatever it says; only when the print itself says what to do when they put the answer off or close the request, do that instead; never put their words on a command line.",
+      "Their message while no question is open: if they ask where things stand, answer from `<factory> free status --task <id>`; if they ask to stop the request, run `<factory> free resume --task <id> --choice stop` and show them what it prints; if their words may not mean stop, ask them in one line whether to stop it, and wait; words that answer or close another request you told them about go to that request; if they ask to be reminded of unfinished requests more often, more rarely or never, run `<factory> journal remind --days <the number of days, or never>`; otherwise their words are for the work: pass them on at once as the section `Work on one request` of `<package>/START.md` says of words said while a subagent works, and tell them in one line whether the step at work has them, or the next one will, if one is left.",
       "When the request ends, answer them from what the factory recorded: the verdict, each defect with its file, what stayed unchecked, what was not kept (each `not saved`, `knowledge not written`, `no longer kept`, `kept from your answer` and `debt` line), and the paths; the record stays in this project's folder, and nobody else sees it unless that folder reaches them. When a remark of the person, in any message, names a fault of the factory (a command that fails, a report that repeats itself or is not in the form they asked for), record it too, in one English sentence of your own in `<reply file>`: `<factory> collect finding --kind <broken, poor_result, no_page, missing, or a word of your own> --file <reply file>`, with `--task <id>` when it was met in a request.",
       "Words that answer the open questions of a finished request that still waits for them go to that request, whenever they come: `<factory> free status --task <id>` shows its list and the command that takes them; never start a new request for them. When `status` says it is done or stopped, they are a new request. A new testing request of theirs in this conversation goes the same way, from step 1."
     ],
@@ -48,9 +48,9 @@
     ],
     "critic_criteria": [
       "an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding",
-      "name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely",
+      "name what you did not look at and why, in the critic's note (the note alone sends nothing back); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely",
       "answer each How checked criterion, weighed or rejected, in the critic's note",
-      "on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic",
+      "on check-selection, each self-check line is a criterion for whoever judges the plan; on test-code and on the case author's page, each self-check line is a criterion for the critic",
       "a file that will not open is never guessed and never approved",
       "quote, do not paraphrase: a return that cannot quote the line has not located the defect"
     ]
@@ -255,7 +255,7 @@
         "nothing in a question the factory could settle itself or the person already answered",
         "each question has a closed set of answers, with the price of each where the answers differ in it, in the story's own words",
         "work went on past the question and what rests on the answer is marked",
-        "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
+        "each live assumption is judged by three questions: is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked"
       ],
       "seeded_set": null
     },
@@ -317,7 +317,7 @@
       "critic_criteria": [
         "what nobody stated is asked about, not assumed: a proposed test sits among the questions to the team with its reason, its expectation written from its question and unresolved until the person answers",
         "the author's choice is judged: level, reuse and the framework's structures used as intended, extend versus new, merge or parametrise, the declared deviations; an existing test is looked for before a new one is accepted",
-        "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
+        "each live assumption is judged by three questions: is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked"
       ],
       "seeded_set": null
     },
@@ -378,7 +378,7 @@
       "critic_criteria": [
         "test code only for a check that runs many times, is red, is cheaper as code even once or was asked for as code, observable and deterministic, with an expected result that has a source; its reason said for each; every other check walked by hand, or handed to a person or set aside with why",
         "a test, a parameter row counted as one, is a finding when other tests at the same or a lower level assert all it asserts and neither the code nor a look shows a wrong change that turns it red alone, and so is a second test body for the same setup and action, also when only the role, or the value and what it is to give, differs, and a second value of an equivalence class already tried, and a separate run of a value that could be data of one test: name the tests that already assert it, or the one it joins; a value of another class, an edge of a range among them, is no finding, also when one cause turns all of them red",
-        "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)",
+        "each live assumption is judged by three questions: is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked",
         "each check that substitutes a side names the side and the double, and the mock base beside the place tests go"
       ],
       "seeded_set": null
@@ -455,16 +455,16 @@
       "critic_criteria": [
         "a test that cannot fail, or sees only what a lower test sees, is a finding",
         "would the test go red on the build before the change (with no such build, that is said and the next question carries the weight); the smallest wrong change of the product line it would miss is named",
-        "the assert kind fits and is no stricter than the requirement (stricter is a note, no round)",
+        "the assert kind fits and is no stricter than the requirement (stricter is a note and sends nothing back)",
         "extend versus new, merge or parametrise, structures used as the framework intends, deviations declared; an existing test is looked for before a new one is accepted",
-        "a new file beside another group's file was forced: a note",
+        "a new file beside one that another worker of this request was changing was forced: a note",
         "a failed probe is read in its run log before it is named: a failure at the mutated line counts; a timeout, a network error or a throw inside the check's own arguments does not; a failure that cannot be placed is rerun alone or recorded impossible with the quoted failure line, never counted failed",
         "the tests a change took out of the run are found by the critic's own comparison of the before and the after, never taken from the author's list",
         "a finding names the file, the test and the words it speaks of, the problem and the state expected, quoted, and is worded, never fixed by the critic; every test is read before any probe; a green run from key commands is never rerun, except the runs on a command the agent chose itself and the runs recorded from elsewhere",
-        "a selector or route reopened where stage 2 saw it, a placeholder-locator test, a side or account the project knows -- judged by their records",
-        "the group's cases and tests against the approved checklist, per obligation, never one test per case: each obligation carried or its departure declared; the red line read as its future reader",
+        "a selector or route reopened where the first look at the product saw it, a placeholder-locator test, a side or account the project knows -- judged by their records",
+        "the cases and tests against the planned checks, per obligation, never one test per case: each obligation carried or its departure declared; the red line read as its future reader",
         "an independent assert behind one that can stop the test, or a soft assert before a read that is junk once it has failed, is a finding",
-        "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
+        "each live assumption is judged by three questions: is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked"
       ],
       "seeded_set": null
     },
@@ -510,7 +510,7 @@
         "no workaround of an impossible step; personal data masked",
         "the screens and answers on the way to the checked one were walked, or named as unwalked with why",
         "a state that was only read is named so, by a means that agreed with the screen on a walked one, and is then no breach of the line on presence; each place was looked at in at least one state where the effect should be seen there, and nothing about looks rests on such a read",
-        "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
+        "each live assumption is judged by three questions: is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked"
       ],
       "seeded_set": null
     },
@@ -526,7 +526,7 @@
         "each look is a row made when it was made",
         "every place opened is answered before return",
         "a look that finds nothing says what was tried",
-        "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
+        "each live assumption is judged by three questions: is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked"
       ],
       "seeded_set": null
     },
@@ -544,7 +544,7 @@
         "each look is a row made as the work went",
         "every place opened is answered before return",
         "a look that finds nothing says what was tried",
-        "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
+        "each live assumption is judged by three questions: is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked"
       ],
       "seeded_set": null
     },
@@ -566,7 +566,7 @@
         "the stand and whether it is safe to break are known before step 1",
         "a block names its owner and the change that ends it; a product answer is never filed as a stand block",
         "a check on another stand than the one meant was allowed for that check and chosen before it ran, compared equal on what the check depends on, and names the stand used, what kept the meant one out and who allowed the other, and when the obstacle was seen; a check that needs the meant stand stays open; a busy stand was read again just before the choice",
-        "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
+        "each live assumption is judged by three questions: is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked"
       ],
       "seeded_set": null
     },

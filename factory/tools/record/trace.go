@@ -476,7 +476,8 @@ func (c chain) cased(check string) string {
 }
 
 // evidence is what shows the outcome of an expected result, so that a person can open it: the tests of a result that ran with
-// their asserts, else its files, the first three; before them why no test proves it. A result not run is shown by nothing.
+// their asserts, else why no test proves it; then its files, the first three, since a linked test may not be what that run
+// was. A result not run is shown by nothing.
 func (c chain) evidence(expected, mode string) string {
 	rows := c.outcomes[expected]
 	if len(rows) == 0 || rows[0].Text("result") == "not run" {
@@ -496,9 +497,8 @@ func (c chain) evidence(expected, mode string) string {
 		}
 	}
 	if ran && len(tests) > 0 {
-		return strings.Join(append(tests, whys...), "; ")
-	}
-	if len(whys) == 0 && ByHand(mode) {
+		whys = append(tests, whys...)
+	} else if len(whys) == 0 && ByHand(mode) {
 		whys = []string{"by hand"}
 	}
 	files = once(files)

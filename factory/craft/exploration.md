@@ -11,7 +11,7 @@ A short look at the product beyond what the requirements list: where things lie,
 - The oracle is the requirement or another named source (the product elsewhere, an earlier version, its docs, a standard), quoted; never what the changed screen does now. Reading the application's code to choose where to look is fine; an expectation is never taken from it.
 - Write what you saw, never what you expect. When the requirements and the other named sources are silent on what you see, or it looks suspicious, ask through the `questions-to-person` page: it is no bug yet, and no test rests on it before the answer.
 - Where the project keeps a list of risk areas or its own exploration practice, read it fresh and follow it.
-- A place you cannot settle now stays open and is answered before you return: seen fine (its reason names what you saw, an evidence id or words), asked, not done (the stand cannot show it; the reason names the attempt), or handed to the analyst with what you tried, where your stage may hand.
+- A place you cannot settle now stays open and is answered before you return: seen fine (its reason names what you saw, an evidence id or words), asked, not done (the stand cannot show it; the reason names the attempt), or handed on with what you tried, where your stage may hand.
 - A breach is a requirement's text against what the stand, the code or a document shows. A suspicion stays a look row, a question or a hand-over; you confirm a breach only by holding the requirement id, evidence taken with the project's capture command (or a quote read from the product's repository), and the repro steps or "not repeatable: <why>". Then write the bug with the reason no test can show it, and answer the place as a bug. Where your stage writes no bugs, ask or hand it.
 - A look that finds nothing is a result, never an empty return: say what was tried (each look made, and what you could not reach). "Looked, all fine" alone is not a result.
 - With no stand the look is still owed: code and documents stay readable. A look that needs the stand is a not-done row, "stand unavailable", with the attempt.
@@ -29,15 +29,15 @@ A question you cannot answer from your work is said, with why and what would ans
 Where your work has a critic, it also reads your work against these:
 
 - an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding
-- name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
+- name what you did not look at and why, in the critic's note (the note alone sends nothing back); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
 - answer each How checked criterion, weighed or rejected, in the critic's note
-- on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
+- on check-selection, each self-check line is a criterion for whoever judges the plan; on test-code and on the case author's page, each self-check line is a criterion for the critic
 - a file that will not open is never guessed and never approved
 - quote, do not paraphrase: a return that cannot quote the line has not located the defect
 - each look is a row made when it was made
 - every place opened is answered before return
 - a look that finds nothing says what was tried
-- each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)
+- each live assumption is judged by three questions: is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked
 
 ## Examples
 A weak look row and its good form (a made-up gym-class booking app; the browser is only the example's tool):
@@ -48,4 +48,4 @@ A nothing-found with what was tried:
 - Weak: "nothing beyond."
 - Good: "nothing beyond. Tried: the class list with no classes, with a class already past, the sign-out link on each page. Not reached: payment, no test card on this stand."
 
-A hand-over: "Booking twice from two tabs shows a confirmation both times; I could not tell which one is kept. Tried: both tabs, a reload; no admin view to read the result. Handed to the analyst."
+A hand-over: "Booking twice from two tabs shows a confirmation both times; I could not tell which one is kept. Tried: both tabs, a reload; no admin view to read the result. Handed on: which of the two is kept."
