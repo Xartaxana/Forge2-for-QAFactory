@@ -195,3 +195,11 @@ Row F33, what is so now:
 - `forge/project/refs.json` keeps one amount: it quotes a work-list text that stays as history.
 
 Found on the way, outside the rows: the CI job `install-smoke-windows` was red twice on a rename of a fresh folder (WinError 5), green on a rerun: a record of the work list.
+
+### Rulings on the Lead's closing notes to the Architect (the Architect, 30.12.2026, night)
+
+The Lead's final report of the sweep (all 35 rows done; pull requests 426 to 446, 448 and 449 read as merged by `gh pr view`) left four notes.
+- Long commands in the foreground: record L-759EIN, a hint before such a call, never a refusal; the count and its carrier stand in the record.
+- The `ask_owner` line a hook writes is signed by lead in the Architect's session: record L-758EIN.
+- The closing of L-667CWD and of L-725SKE stands only in the local main of the owner's computer: it travels with the next records branch, as every local record does; nothing to rule.
+- What a ratio beside the price stop lets a reader infer (row F33). A run page of `measure/runs/20261228-story-thin-5/README.md` says that one story reached the price stop and gives its ratios; the size of the stop is the owner's rule W-889CWD. From the three a reader gets a lower bound of that run's cost. Left as it is, decided by the Architect, until the owner's word: that the stop fired is the run's own result (it is why that story's request is not closed), the size of the stop is a rule and stands in the registry, which stays as history (W-999EIN), and no sum of a run is written anywhere. The other way, if the owner says so: the run pages name the stop without its size and say only that the story was stopped before its end. Told to the owner in the same turn.
