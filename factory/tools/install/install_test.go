@@ -432,7 +432,10 @@ func TestUpdateOverARunningCopy(t *testing.T) {
 	testpkg.Must(t, held.Start())
 	_, err := execute(t, release(t, "second"), project)
 	_, again := execute(t, source, project, "--after-cut")
-	_, _ = held.Process.Kill(), held.Wait()
+	testpkg.Must(t, held.Process.Kill())
+	if held.Wait() == nil {
+		t.Error("the held program ended by itself")
+	}
 	refused(t, err, "the new copy is installed")
 	refused(t, again, "nothing was installed by this run")
 }
