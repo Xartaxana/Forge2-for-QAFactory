@@ -270,9 +270,9 @@ func TestLeftoversAreDebtsAndDroppedRows(t *testing.T) {
 }
 
 // Expected from: part B N4a tests "ruling 4" (parallel_max: 2, two groups -> checker 2 after checker 1's gate row, its
-// brief names an existing checks/1.md), "minutes slot -> 30; one-page group -> page 1 of 1" and "project in a subfolder
+// brief names an existing checks/1.md), "one-page group -> page 1 of 1" and "project in a subfolder
 // app/ of its repo -> stage cwd app/, %(task)s = .light-factory/free/<id>, T2 passes on evidence the stub wrote there".
-func TestGroupsMinutesAndSubfolder(t *testing.T) {
+func TestGroupsAndSubfolder(t *testing.T) {
 	t.Parallel()
 	s, _ := host(t, "happy")
 	readme(t, s)

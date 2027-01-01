@@ -46,9 +46,11 @@ start reads, the close-out verifies. The outcome is a short report against point
   so the last session is in the archive. `holds the lock`: wait and repeat. No archive folder: it refuses, skip.
 - Run `python -B forge/tools/spend_share.py` in the background too and wait for its last line, 30 minutes at most, then the report says it had not ended and the close goes on: it sends the token counts when
   `~/.forge/spend/setting.json` names a repository, else does nothing. Exit not 0: its last line goes into the report in
-  the chat, never into a tracked file (it can name that repository), and the close goes on.
+  the chat, with `<private repository>` in place of the address, never into a tracked file, and the close goes on.
   On a cloud host with that setting, first open the repository it names to the session with the `add_repo` tool, access
-  push, no clone; refused: the command is run all the same and its line is reported.
+  push, no clone; refused: the command is run all the same and its line is reported. The owner's setting names the
+  repository for this use, so naming it in that call is allowed whatever the brief says of addresses; its address still
+  goes into no file, commit, pull request or message, the report in the chat included.
 - A cloud card this session proposed and nobody started: withdraw it, set its records `--state open` and land that; a card the owner is to start stays
   with its takes, and the closing message to the owner names it. (partner: forge/CLOUD.md, Before the start)
 

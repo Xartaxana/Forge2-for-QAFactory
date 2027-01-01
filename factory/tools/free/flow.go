@@ -7,7 +7,6 @@ package free
 import (
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 
 	"factory/tools/knowledge"
@@ -185,7 +184,7 @@ func (r *runner) flowSlots(st rows.FreeStage, k int) (map[string]string, error) 
 		return nil, err
 	}
 	f.out = map[string]string{"request": request, "task": r.rec.Rel, "task_id": r.rec.ID, "language": f.part("part_language", "", nil), "knowledge": know,
-		"minutes": strconv.Itoa(rows.STAGE_MINUTES), "core": core, "form": schema.Form(st.ID), "said": said, "targets": targetLines(r.plan.Targets)}
+		"core": core, "form": schema.Form(st.ID), "said": said, "targets": targetLines(r.plan.Targets)}
 	f.shared(row.Text)
 	return onlyNamed(row.Text, f.out), f.err
 }
