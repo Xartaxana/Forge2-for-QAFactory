@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="9" failures="0" errors="0" skipped="0" time="38.425" timestamp="2026-12-31T18:34:25" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.AutoDownloadTest" tests="1" failures="0" errors="0" skipped="0" time="22.177" timestamp="2026-12-31T18:34:25" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="autoDownload_startsFromEveryRatingPath" classname="com.example.ao3_wrapper.AutoDownloadTest" time="22.177" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.ListingBridgeTest" tests="3" failures="0" errors="0" skipped="0" time="12.022" timestamp="2026-12-31T18:34:25" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="listingFilters_hideExactlyTheHiddenRatings" classname="com.example.ao3_wrapper.ListingBridgeTest" time="4.761" />
+    <testcase name="workEnd_marksReadOnlyOnLastChapter" classname="com.example.ao3_wrapper.ListingBridgeTest" time="4.776" />
+    <testcase name="listingPage_bridgeButtonsAndBadges" classname="com.example.ao3_wrapper.ListingBridgeTest" time="2.485" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.PanelRatingTest" tests="1" failures="0" errors="0" skipped="0" time="0.541" timestamp="2026-12-31T18:34:25" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="panelRating_firstSaveAndChange" classname="com.example.ao3_wrapper.PanelRatingTest" time="0.541" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingRulesTest" tests="4" failures="0" errors="0" skipped="0" time="2.046" timestamp="2026-12-31T18:34:25" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="onWorkFinished_keepsNoteTagsAndChosenRating" classname="com.example.ao3_wrapper.RatingRulesTest" time="1.156" />
+    <testcase name="noteSave_roundTripAndClear" classname="com.example.ao3_wrapper.RatingRulesTest" time="0.468" />
+    <testcase name="deselect_removesRowOnlyWhenNothingRemains" classname="com.example.ao3_wrapper.RatingRulesTest" time="0.235" />
+    <testcase name="listingRating_savesMetadataAndReplaces" classname="com.example.ao3_wrapper.RatingRulesTest" time="0.187" />
+  </testsuite>
+</testsuites>
