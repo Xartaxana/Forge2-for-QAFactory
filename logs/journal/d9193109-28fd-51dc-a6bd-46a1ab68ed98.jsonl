@@ -1,0 +1,12 @@
+{"ts": "2026-12-31T01:08:59Z", "task": "", "event": "session_model", "by": "budget", "note": "role:main model:claude-opus-5-6"}
+{"ts": "2026-12-31T01:08:59Z", "task": "", "event": "session_model", "by": "budget", "note": "role:main model:claude-opus-5-6"}
+{"ts": "2026-12-31T01:09:08Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (b): the main checkout stays on main; work in your linked worktree: git worktree add <dir> -b w/<task>; caller: main"}
+{"ts": "2026-12-31T01:12:49Z", "task": "", "event": "dispatch_skipped", "by": "lead", "note": "builder: seven ruled sentences and nine of their class; the words are the judgment itself, a critic reads them"}
+{"ts": "2026-12-31T01:12:50Z", "task": "t-11794DSS", "event": "prepare", "by": "dispatch", "note": "prepared: critic t-11794DSS", "issued": true, "role": "critic", "dod": "one verdict line for each of the seven rulings and each class sentence, for a story's reader and for a free request; `go -C factory test ./tools/pages_check` passes", "work": "none -- L-753QAK is closed on the branch of pull request 457; second session of the same work"}
+{"ts": "2026-12-31T01:13:10Z", "task": "t-11794DSS", "event": "dispatch", "by": "hook", "note": "role:critic handle:a92ad7364879f12e5 reviewed:a444e6458"}
+{"ts": "2026-12-31T01:13:14Z", "task": "t-11794DSS", "event": "session_model", "by": "budget", "note": "role:critic model:claude-opus-5-6"}
+{"ts": "2026-12-31T01:13:14Z", "task": "t-11794DSS", "event": "session_model", "by": "budget", "note": "role:critic model:claude-opus-5-6"}
+{"ts": "2026-12-31T01:16:55Z", "task": "t-11794DSS", "event": "return", "by": "lead", "note": "critic: fit_with_fixes, F1 to F9, none blocks"}
+{"ts": "2026-12-31T01:16:56Z", "task": "t-11794DSS", "event": "accept", "by": "lead", "note": "verdict taken; two load-bearing quotes checked in assignments.yaml; fixes checked by Lead: forge/specs/reviews/20261231-craft-pages-seven-rulings-review.md, border 0"}
+{"ts": "2026-12-31T01:17:57Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
+{"ts": "2026-12-31T01:19:47Z", "task": "", "event": "session_end", "by": "lead", "note": "unseen: nothing; retro logs/retro/d9193109-28fd-51dc-a6bd-46a1ab68ed98.md; pull request 462 supersedes 457, not to be merged before the owner's word"}
