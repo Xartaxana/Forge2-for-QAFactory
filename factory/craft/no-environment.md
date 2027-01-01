@@ -74,7 +74,7 @@ With no running product, you first try to get one, then run what can run here, r
 
 ### What waits for the person's word
 
-- These wait for the person's word, for the stand they name: bringing up a paid or shared environment; pointing a build or test at a shared service (production is closed, to read too); installing tools or images; adding a test dependency or linter to the project; a preview that costs money or publishes code, or a push to start one; using real credentials or fetching project secrets into a file. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
+- These wait for the person's word, for the stand they name: bringing up a paid or shared environment; looking at production in place of the missing one, changing nothing there; pointing a build or test at a shared service (at production never); installing tools or images; adding a test dependency or linter to the project; a preview that costs money or publishes code, or a push to start one; using real credentials or fetching project secrets into a file. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
 
 ### What the result says
 
