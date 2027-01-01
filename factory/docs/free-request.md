@@ -162,7 +162,7 @@ A ceiling limits how far a request goes before it asks you again. The defaults:
 
 <!-- /generated -->
 
-Time you spend answering is not counted, and one pause between two records counts for at most 4 hours. Near the maximum (from 80%) a line says so. At the maximum the request stops before the next brief is written. `go_on` starts the count again. Apart from these ceilings no step is told a time limit; one your request sets holds.
+Time you spend answering is not counted, and one pause between two records counts for at most 4 hours. Near the maximum (from 80%) a line says so. At the maximum the request stops before the next brief is written. `go_on` starts the count again. No step is told a time limit; one your request sets reaches every step with your words, and the program does not enforce it.
 
 To change a number:
 

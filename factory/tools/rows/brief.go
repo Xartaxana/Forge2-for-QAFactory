@@ -11,8 +11,9 @@ import (
 )
 
 // MAX_PAGES is the craft pages advised per checker of a free request (the
-// owner's word W-594LOQ). No brief states minutes: a stated 30 left targets
-// unwalked (the owner's word of 31.12.2026).
+// owner's word W-594LOQ). No brief states minutes: a stated 30 made steps stop
+// early (W-1015CWD for the story's testing and its two checkers, L-768MOB for
+// the rest).
 const MAX_PAGES = 3
 
 var slotRef = regexp.MustCompile(`%\((\w+)\)[sd]`)

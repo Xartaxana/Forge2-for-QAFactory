@@ -3,7 +3,7 @@
 State: plan of 01.01.2027 by the Lead, built in the same change. estimate: 0 new lines of Go (lines go away).
 
 ## What is wrong, measured
-In all three ordinary requests on the Android project the executor stopped after 16, 16 and 18 minutes (`stages.jsonl`, start and end of the first `free_execute`) and gave the stated limit as its reason in `not_done` of `work.json`:
+In all three ordinary requests on the Android project the executor stopped after 16, 16 and 18 minutes (`stages.jsonl`, start and end of the first `free_execute`) and gave the stated limit (two runs) or only time (the third) as its reason in `not_done` of `work.json`:
 
 | Run | Its words | What it left |
 |---|---|---|
@@ -30,5 +30,6 @@ In `factory/data/assignments.yaml` the sentence that names the minutes becomes, 
 otherwise: when the executor still stops early, its `not_done` names another reason, and the next run shows it.
 project differs: a project or a person that wants a limit writes it in the request.
 free agent: has no stated limit either, so this takes away a way in which the factory was worse.
+harness: the sentence stands in the brief, the same on every harness, one no package file names included; no host form names a time. A harness that itself cuts a long step leaves an interrupted request, which goes on as `factory/START.md` says.
 Price: an executor that does more costs more; the request stood at 2.33 times the free agent's price on this project, and the checkers did much of what it left (estimate, not verified: part of it moves, part is added). The next run of a request measures it.
 Proof: a live run of a request; until then coded, not verified.
