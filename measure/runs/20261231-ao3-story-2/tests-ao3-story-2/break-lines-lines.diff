@@ -1,0 +1,42 @@
+--- a/app/src/main/java/com/example/ao3_wrapper/ui/browser/BrowserViewModel.kt
++++ b/app/src/main/java/com/example/ao3_wrapper/ui/browser/BrowserViewModel.kt
+@@ -1265,7 +1265,7 @@
+                 evalJs(workTab.id, "var b=document.getElementById('kudo_submit');if(b)b.click();")
+             }
+         }
+-        if (newRating == Rating.SAVE && oldRating != Rating.SAVE && autoDownloadSaved) {
++        if (newRating == Rating.SAVE && oldRating == null && autoDownloadSaved) {
+             downloadWork(workId)
+         }
+     }
+--- a/app/src/main/assets/ao3_bridge.js
++++ b/app/src/main/assets/ao3_bridge.js
+@@ -597,7 +597,7 @@
+                 // Manage tag indicator button (custom tags only — ones not on the AO3 card)
+                 var existingTagBtn = wrap.querySelector('[data-ao3-tag-btn]');
+                 var customTags = workTags ? getCustomTags(li, workTags) : [];
+-                if (customTags.length > 0) {
++                if (customTags.length > 1) {
+                     if (existingTagBtn) {
+                         existingTagBtn._tags = customTags;
+                     } else {
+@@ -1440,7 +1440,7 @@
+         function isLastPage() {
+             if (!window.location.pathname.match(/\/chapters\//)) return true;
+             return !Array.from(document.querySelectorAll('li a')).some(function (a) {
+-                return a.textContent.trim() === 'Next Chapter →';
++                return a.textContent.trim() === 'Next Chapter';
+             });
+         }
+ 
+--- a/app/src/main/java/com/example/ao3_wrapper/data/repository/RatingRepository.kt
++++ b/app/src/main/java/com/example/ao3_wrapper/data/repository/RatingRepository.kt
+@@ -72,7 +72,7 @@
+     // they are independent metadata, like the comment, and not tied to the rating.
+     suspend fun removeRating(ao3Id: String) {
+         val existing = workDao.getById(ao3Id) ?: return
+-        if (!existing.comment.isNullOrBlank() || !existing.tags.isNullOrEmpty() || existing.downloadPath != null) {
++        if (!existing.comment.isNullOrBlank() || !existing.tags.isNullOrEmpty()) {
+             workDao.upsert(existing.copy(rating = null))
+         } else {
+             deleteWorkRating(ao3Id)
