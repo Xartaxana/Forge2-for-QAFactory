@@ -128,6 +128,7 @@ When a request starts and the project has rows of scope `project`, the program c
 | onboarding | the live rows of every scope, whole |
 | planning | the `project` rows from your answers, then an index of one short line per `project` row and a row count per other scope |
 | doing the work, checking, the final answer | the rows the plan names, if their scope is `project` or one the plan names; the rows of the scopes it names; and the `project` rows from your answers; the final answer also gets the index |
+| each step of [the story](story.md) | every row of each stand and area, and the `project` rows from your answers |
 
 Rows under `denied` and `allowed` stand in every brief besides, whole, from every scope. If the knowledge file cannot be read, the brief says that what you forbade is not known. These rows do not wait for the end of a request, and the program refuses them in a stage's file: the text has the agent keep a no, or a yes for good, when you give it, and end the row when you lift the no or take the yes back, so your word stays if the request is stopped. To lift a no, say so in a request: the agent asks you once, naming the no, and your answer ends the row. Where a no and a yes stand on one act, the no holds, and the text has the agent name both to you. `factory free status` and the last print name each row your answers in that request stored or ended.
 
