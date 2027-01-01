@@ -29,3 +29,10 @@
 {"ts": "2027-01-01T10:58:27Z", "task": "t-11836RDB", "event": "return", "by": "lead", "note": "critic re-review: blocker, F5 blocking, F6 not"}
 {"ts": "2027-01-01T10:58:28Z", "task": "t-11836RDB", "event": "accept", "by": "lead", "note": "critic verdict accepted: F5 and F6 stand; the passage is re-specified, not patched"}
 {"ts": "2027-01-01T10:58:29Z", "task": "t-11837RDB", "event": "prepare", "by": "dispatch", "note": "prepared: designer t-11837RDB", "issued": true, "role": "designer", "dod": "`grep -c '^| ' forge/specs/20270101-access-denials-n4-4i-respec.md`", "work": "L-370JGZ"}
+{"ts": "2027-01-01T10:58:44Z", "task": "t-11834RDB", "event": "reject", "by": "lead", "note": "escalating: failure_class: spec; second of its kind: part_acts restates the production rule and drifts from part_safety (F5); re-spec of 4i by a designer", "attempt": 2, "cause": "spec"}
+{"ts": "2027-01-01T10:58:44Z", "task": "t-11834RDB", "event": "escalated", "by": "lead", "note": "designer: two spec rejects; the production part of part_acts is designed anew, t-11837RDB"}
+{"ts": "2027-01-01T10:58:45Z", "task": "t-11837RDB", "event": "dispatch", "by": "hook", "note": "role:designer handle:a36b5864c336aa730"}
+{"ts": "2027-01-01T10:58:50Z", "task": "t-11837RDB", "event": "session_model", "by": "budget", "note": "role:designer model:claude-opus-5-6"}
+{"ts": "2027-01-01T11:02:46Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 303509 of 300000"}
+{"ts": "2027-01-01T11:03:56Z", "task": "t-11837RDB", "event": "return", "by": "lead", "note": "designer: re-spec of 4a, 4i and part_acts_last in, one home in part_safety; fork F19 returned"}
+{"ts": "2027-01-01T11:03:56Z", "task": "t-11837RDB", "event": "accept", "by": "lead", "note": "every row and order of events walked; F19 taken as (a), the safest; its texts are copied, one critic reads them as a plan and as built before the code task is accepted"}
