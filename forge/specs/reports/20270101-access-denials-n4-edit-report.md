@@ -171,3 +171,7 @@ dispatch check: clean. (1) each Old once: holds; `golden.json` pins none of the 
 similar: n/a -- no code
 friction: n/a -- no tool a role calls
 Needed beyond given: the owned files, `golden.json`.
+
+## Round 5, by the Lead: F15 and F16 of the last review
+
+Two swaps in `part_acts`, in the critic's words, applied by script, each Old counted once: 555 words to 564. No other row moved; nonblank code lines 0/0. factory/RULES.md: the walk of round 4 holds, the same row and the same kind of text.
