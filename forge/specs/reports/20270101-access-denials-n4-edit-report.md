@@ -128,3 +128,46 @@ dispatch check: clean. (1) each Old once: holds; `golden.json` pins none of the 
 similar: n/a -- no code
 friction: n/a -- no tool a role calls
 Needed beyond given: the owned files, `run.go`, `golden.json`, `dispatch.py::mechanism_paths`.
+
+## Round 4, the third review's swaps
+
+Eight Old/New pairs of `forge/specs/reviews/20270101-access-denials-n4-edit-code-review-3.md` (F7 to F14) in `factory/data/assignments.yaml`.
+Taken from the verdict file by a script, raw text; each Old counted once just before its replacement.
+
+- DONE F9, F10, F11, F13: four swaps in `part_safety`.
+- DONE F7, F12, F13: two swaps in `part_acts`.
+- DONE F8: one swap in `part_lasting`.
+- DONE F14: one swap in `part_acts_last`.
+
+Words, `str.split()` on the decoded row, before -> after:
+`part_safety` 750 -> 750; `part_acts` 464 -> 555; `part_lasting` 657 -> 681; `part_acts_last` 269 -> 269. Production paragraph 191 -> 191.
+Rows 90 and 90; only those four differ. Cyrillic in the added text: 0 (control: 1).
+
+factory/RULES.md, headings this diff touches:
+- Refusals and doors: a look has a door (the person's word, also a later reply over "keep off"); a change on production has none, a safety limit.
+- Text shown to a person: the one question now names the `denied` row in words; one new ask, before a change on a stand the request calls something else.
+- Contracts between code and roles: the stage reads `at` in the question's `<n>.json`, as the verdict gives it; no code reads the wording.
+- Delivery and reporting: what stays undone is named with why.
+- Measurement and money: `part_acts` +91 words, `part_lasting` +24, the other two +0; effect on a model not measured.
+- Writing factory code: JSON escapes kept as the verdict writes them, nothing reformatted.
+- Universality across projects: the stage reads signs and words; no list in code.
+- One action, one way, everywhere: the general ask stays in `part_safety`; `part_acts` adds the one case of an older `denied` row.
+- Changing the factory: this walk.
+
+Nonblank code lines: 0 added, 0 removed. `estimate: none`.
+
+Witness, after the edit: `go vet ./...` exit 0; `go test -count=1 ./tools/rows ./tools/free ./tools/pages_check ./cmd/factory`:
+
+    ok  factory/tools/rows 0.208s
+    ok  factory/tools/free 21.861s
+    ok  factory/tools/pages_check 0.249s
+    ok  factory/cmd/factory 0.827s
+
+`ci.py --local --head HEAD` runs after the commit that holds this section: its tail is in the hand-back.
+
+dispatch check: clean. (1) each Old once: holds; `golden.json` pins none of the replaced phrases (control `You are the planner`: found).
+(2) fit. (3) none; the spec and `forge/FACTORY.md` are the Lead's. (4) `mechanism:` not printed; `factory/data/assignments.yaml (MECH)`.
+
+similar: n/a -- no code
+friction: n/a -- no tool a role calls
+Needed beyond given: the owned files, `golden.json`.
