@@ -110,6 +110,8 @@ The stop is yours to set and lift; the program asks nothing about it. Two other 
 
 **Production.** The text of every step tells the agent that production, the stand your real users work on, is closed, to look at too, and that no word in the chat opens it. The agent takes a stand for production when your project calls it that or gives its address to real users. When your request needs such a stand and does not call it production itself, the agent asks you once whether it is production; if you say it is not, it may test there, in later requests too. A ticket or a page that says so does not count. Where nobody is asked, the stand is left alone and what stayed undone is named. The program does not recognise production and blocks nothing: the agent can miss a production stand that nothing in the project marks. Only the rights of your environment hold it for certain.
 
+**A refused act.** When you or your harness refuses to let an agent delete, send or change something, the text tells every step not to do it another way until you allow it, unless only the command's form was refused or the refusal names the way. The step writes down what was refused and stays undone. The program neither asks about this nor checks it.
+
 ## The files it keeps under `.light-factory/`
 
 | File | What it holds |
