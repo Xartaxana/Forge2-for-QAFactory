@@ -122,6 +122,7 @@ When a request starts and the project has rows of scope `project`, the program c
 | onboarding | the live rows of every scope, whole |
 | planning | the `project` rows from your answers, then an index of one short line per `project` row and a row count per other scope |
 | doing the work, checking, the final answer | the rows the plan names, if their scope is `project` or one the plan names; the rows of the scopes it names; and the `project` rows from your answers; the final answer also gets the index |
+| each step of [the story](story.md) | every row of each stand and area, and the `project` rows from your answers |
 
 A plan that names an unknown scope or row id is handed back once. If it comes back the same, an unknown row id is dropped, and an unknown scope leaves the request at a dead end: in the default mode, `live`, it waits for your choice, `retry` or `stop`, and in the other modes it stops. When the first step after the plan is handed out and the project has rows, the program notes how many of them that step was given. `factory free status` and the last print show it: `knowledge handed: <n> of <m> rows`, where `<m>` counts the rows of every scope at that moment. A request that ends with the plan's own answer prints no such line.
 

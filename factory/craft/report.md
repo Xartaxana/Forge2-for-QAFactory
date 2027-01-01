@@ -28,7 +28,7 @@ Craft page for the stage that writes the final report the person reads.
 - A limit is a statement: "not run on this stand, and why" says more than silence. Applicable clean results still support coverage. Leave refuted hypotheses out of the final report; show an unresolved observation, limitation or question under the open items.
 - Every claim, positive or negative, has a witness: a path to recorded evidence plus the minimal facts needed to trust it without re-reading everything (for a run: the path to its summary, its exit code, the one-line totals), never pasted output. A conclusion with no recorded trace is an opinion.
 - Keep three things apart: proven (a test green and shown to catch a failure), reviewed only (a test read but not shown to work, or, where the work has a critic, not verified by the critic), not proven (not run, not run to the end, or no oracle). Where the work has a critic, a green test the critic could not verify is left with the person, never counted as proven.
-- Beside the count of green tests stands one line, counted from kept outputs: `Seen to fail on a broken product: <n> of <m> green tests written or changed here`, or `not known`.
+- Beside the count of green tests stands one line, counted from kept outputs: `Seen to fail on a fault of the product, or on a wrong answer put in its place: <n> of <m> green tests written or changed here`, or `not known`.
 - Where tests belong to the work and nobody said otherwise, each main place whose ordinary path no test sees at the place itself is named with the tests, with the reason the work recorded, or that none was recorded.
 - A reviewed link between a check and a requirement is not verified until fresh execution evidence exists for the build under test. Stale or missing freshness reads "unverified", never green.
 - A result whose expectation rests on an assumption no one has confirmed is never given as proven: it stands with what is left with the person; beside the number that hold stands how many of them rest on an assumption, confirmed or not.
@@ -137,7 +137,7 @@ The report of a testing request in its default form. The form the request or the
 | e2e | 2 | 6 | 7 | 1 | 0 |
 | api | 3 | 11 | 13 | 1 | 0 |
 
-Seen to fail on a broken product: 2 of 4 green tests written or changed here
+Seen to fail on a fault of the product, or on a wrong answer put in its place: 2 of 4 green tests written or changed here
 
 Failed: "cancel removes the booking from the list" (new, e2e) -- BUG-1.
 Failed: "a guest cannot open the list" (existing, api) -- the fault filed earlier as APP-17: the same redirect, seen without this change too. The project marks this test as a known fault, so its runner prints it green while the fault stands.
