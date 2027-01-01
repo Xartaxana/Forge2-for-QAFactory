@@ -1,0 +1,252 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="24" failures="15" errors="0" skipped="0" time="226.103" timestamp="2026-12-31T18:24:48" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.AutoDownloadTest" tests="1" failures="0" errors="0" skipped="0" time="29.293" timestamp="2026-12-31T18:24:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="autoDownload_startsFromEveryRatingPath" classname="com.example.ao3_wrapper.AutoDownloadTest" time="29.293" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.LibraryFandomsTest" tests="1" failures="1" errors="0" skipped="0" time="0.671" timestamp="2026-12-31T18:24:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="libraryFandoms_includeDislikedWorks" classname="com.example.ao3_wrapper.LibraryFandomsTest" time="0.671">
+      <failure>java.lang.AssertionError: fandoms offered by the filter expected:&lt;[Disliked Fandom, Liked Fandom]&gt; but was:&lt;[Liked Fandom]&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.LibraryFandomsTest.libraryFandoms_includeDislikedWorks(LibraryFandomsTest.kt:31)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.LibraryScreenTest" tests="2" failures="2" errors="0" skipped="0" time="33.148" timestamp="2026-12-31T18:24:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="cardWithoutWordCount_showsNoWordCount" classname="com.example.ao3_wrapper.LibraryScreenTest" time="22.478">
+      <failure>java.lang.AssertionError: the card names no number of words expected:&lt;false&gt; but was:&lt;true&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at com.example.ao3_wrapper.LibraryScreenTest.cardWithoutWordCount_showsNoWordCount(LibraryScreenTest.kt:113)
+</failure>
+    </testcase>
+    <testcase name="deleteWork_asksBeforeRemoving" classname="com.example.ao3_wrapper.LibraryScreenTest" time="10.67">
+      <failure>java.lang.AssertionError: after one tap, before any confirmation, the note is still stored
+Expected: "keep me"
+but: was null
+at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:20)
+at org.junit.Assert.assertThat(Assert.java:964)
+at org.junit.rules.ErrorCollector$1.call(ErrorCollector.java:77)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at org.junit.rules.ErrorCollector.checkThat(ErrorCollector.java:75)
+at com.example.ao3_wrapper.LibraryScreenTest.deleteWork_asksBeforeRemoving(LibraryScreenTest.kt:91)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.ListingBridgeTest" tests="6" failures="3" errors="0" skipped="0" time="42.799" timestamp="2026-12-31T18:24:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="listingPage_longNoteCanBeReadWhole" classname="com.example.ao3_wrapper.ListingBridgeTest" time="5.648">
+      <failure>java.lang.AssertionError: 60-line note: the whole of it can be read
+Expected: "true"
+but: was "false"
+at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:20)
+at org.junit.Assert.assertThat(Assert.java:964)
+at org.junit.rules.ErrorCollector$1.call(ErrorCollector.java:77)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at org.junit.rules.ErrorCollector.checkThat(ErrorCollector.java:75)
+at com.example.ao3_wrapper.ListingBridgeTest.expect(ListingBridgeTest.kt:24)
+at com.example.ao3_wrapper.ListingBridgeTest.listingPage_longNoteCanBeReadWhole(ListingBridgeTest.kt:142)
+</failure>
+    </testcase>
+    <testcase name="listingPage_cardsParsedAfterInjectionGetButtons" classname="com.example.ao3_wrapper.ListingBridgeTest" time="11.024">
+      <failure>java.lang.AssertionError: every card has a Rate button
+Expected: "1,2,3,4"
+but: was "1,2"
+at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:20)
+at org.junit.Assert.assertThat(Assert.java:964)
+at org.junit.rules.ErrorCollector$1.call(ErrorCollector.java:77)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at org.junit.rules.ErrorCollector.checkThat(ErrorCollector.java:75)
+at com.example.ao3_wrapper.ListingBridgeTest.expect(ListingBridgeTest.kt:24)
+at com.example.ao3_wrapper.ListingBridgeTest.listingPage_cardsParsedAfterInjectionGetButtons(ListingBridgeTest.kt:64)
+</failure>
+    </testcase>
+    <testcase name="listingFilters_hideExactlyTheHiddenRatings" classname="com.example.ao3_wrapper.ListingBridgeTest" time="6.095" />
+    <testcase name="workEnd_marksReadOnlyOnLastChapter" classname="com.example.ao3_wrapper.ListingBridgeTest" time="7.249" />
+    <testcase name="workEnd_marksReadOnCollectionAddress" classname="com.example.ao3_wrapper.ListingBridgeTest" time="9.473">
+      <failure>java.lang.AssertionError: work of a collection read to the end
+Expected: &lt;[onWorkFinished|13]&gt;
+but: was &lt;[]&gt;
+at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:20)
+at org.junit.Assert.assertThat(Assert.java:964)
+at org.junit.rules.ErrorCollector$1.call(ErrorCollector.java:77)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at org.junit.rules.ErrorCollector.checkThat(ErrorCollector.java:75)
+at com.example.ao3_wrapper.ListingBridgeTest.expect(ListingBridgeTest.kt:24)
+at com.example.ao3_wrapper.ListingBridgeTest.workEnd_marksReadOnCollectionAddress(ListingBridgeTest.kt:128)
+</failure>
+    </testcase>
+    <testcase name="listingPage_bridgeButtonsAndBadges" classname="com.example.ao3_wrapper.ListingBridgeTest" time="3.31" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.PanelRatingTest" tests="1" failures="0" errors="0" skipped="0" time="0.697" timestamp="2026-12-31T18:24:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="panelRating_firstSaveAndChange" classname="com.example.ao3_wrapper.PanelRatingTest" time="0.697" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingRulesTest" tests="6" failures="2" errors="0" skipped="0" time="3.974" timestamp="2026-12-31T18:24:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="onWorkFinished_keepsNoteTagsAndChosenRating" classname="com.example.ao3_wrapper.RatingRulesTest" time="1.202" />
+    <testcase name="noteSave_roundTripAndClear" classname="com.example.ao3_wrapper.RatingRulesTest" time="0.723" />
+    <testcase name="deselect_removesRowOnlyWhenNothingRemains" classname="com.example.ao3_wrapper.RatingRulesTest" time="0.238" />
+    <testcase name="listingRating_savesMetadataAndReplaces" classname="com.example.ao3_wrapper.RatingRulesTest" time="0.31" />
+    <testcase name="workEnd_removedAutoReadStaysRemoved" classname="com.example.ao3_wrapper.RatingRulesTest" time="1.288">
+      <failure>java.lang.AssertionError: removed Read stays removed, work with a note
+Expected: null
+but: was &lt;READ&gt;
+at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:20)
+at org.junit.Assert.assertThat(Assert.java:964)
+at org.junit.rules.ErrorCollector$1.call(ErrorCollector.java:77)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at org.junit.rules.ErrorCollector.checkThat(ErrorCollector.java:75)
+at com.example.ao3_wrapper.RatingRulesTest.expect(RatingRulesTest.kt:25)
+at com.example.ao3_wrapper.RatingRulesTest.workEnd_removedAutoReadStaysRemoved(RatingRulesTest.kt:125)
+</failure>
+    </testcase>
+    <testcase name="clearAllRatings_keepsNotesTagsAndDownloads" classname="com.example.ao3_wrapper.RatingRulesTest" time="0.213">
+      <failure>java.lang.AssertionError: the downloaded file's link
+Expected: "/local/970003.epub"
+but: was null
+at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:20)
+at org.junit.Assert.assertThat(Assert.java:964)
+at org.junit.rules.ErrorCollector$1.call(ErrorCollector.java:77)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at org.junit.rules.ErrorCollector.checkThat(ErrorCollector.java:75)
+at com.example.ao3_wrapper.RatingRulesTest.expect(RatingRulesTest.kt:25)
+at com.example.ao3_wrapper.RatingRulesTest.clearAllRatings_keepsNotesTagsAndDownloads(RatingRulesTest.kt:171)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingSheetTest" tests="5" failures="5" errors="0" skipped="0" time="60.449" timestamp="2026-12-31T18:24:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="noteSave_emptiedFieldRemovesNote" classname="com.example.ao3_wrapper.RatingSheetTest" time="11.588">
+      <failure>java.lang.AssertionError: unrated: emptying the field and saving removes the note
+Expected: null
+but: was "old note 980004"
+at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:20)
+at org.junit.Assert.assertThat(Assert.java:964)
+at org.junit.rules.ErrorCollector$1.call(ErrorCollector.java:77)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at org.junit.rules.ErrorCollector.checkThat(ErrorCollector.java:75)
+at com.example.ao3_wrapper.RatingSheetTest.expect(RatingSheetTest.kt:62)
+at com.example.ao3_wrapper.RatingSheetTest.noteSave_emptiedFieldRemovesNote(RatingSheetTest.kt:127)
+</failure>
+    </testcase>
+    <testcase name="longNote_controlsStayReachable" classname="com.example.ao3_wrapper.RatingSheetTest" time="2.901">
+      <failure>java.lang.AssertionError: 60-line note: 'Clear note' cannot be reached
+at com.example.ao3_wrapper.RatingSheetTest.longNote_controlsStayReachable$lambda$22(RatingSheetTest.kt:184)
+at com.example.ao3_wrapper.RatingSheetTest$$ExternalSyntheticLambda16.call(D8$$SyntheticClass:0)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at com.example.ao3_wrapper.RatingSheetTest.longNote_controlsStayReachable(RatingSheetTest.kt:178)
+... 68 trimmed
+Caused by: java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains 'Clear note' (ignoreCase: false) is not displayed!
+at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+at com.example.ao3_wrapper.RatingSheetTest.longNote_controlsStayReachable$lambda$22(RatingSheetTest.kt:182)
+... 72 more
+</failure>
+    </testcase>
+    <testcase name="ratingSave_removingLastTagRemovesIt" classname="com.example.ao3_wrapper.RatingSheetTest" time="8.154">
+      <failure>java.lang.AssertionError: the reopened sheet offers 'Add tags'
+Expected: &lt;true&gt;
+but: was &lt;false&gt;
+at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:20)
+at org.junit.Assert.assertThat(Assert.java:964)
+at org.junit.rules.ErrorCollector$1.call(ErrorCollector.java:77)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at org.junit.rules.ErrorCollector.checkThat(ErrorCollector.java:75)
+at com.example.ao3_wrapper.RatingSheetTest.expect(RatingSheetTest.kt:62)
+at com.example.ao3_wrapper.RatingSheetTest.ratingSave_removingLastTagRemovesIt(RatingSheetTest.kt:95)
+</failure>
+    </testcase>
+    <testcase name="ratingMenu_deselectThenReselect_keepsTags" classname="com.example.ao3_wrapper.RatingSheetTest" time="5.053">
+      <failure>java.lang.AssertionError: adding a tag keeps the earlier ones
+Expected: &lt;[t1, t2, t3]&gt;
+but: was &lt;[t3]&gt;
+at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:20)
+at org.junit.Assert.assertThat(Assert.java:964)
+at org.junit.rules.ErrorCollector$1.call(ErrorCollector.java:77)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at org.junit.rules.ErrorCollector.checkThat(ErrorCollector.java:75)
+at com.example.ao3_wrapper.RatingSheetTest.expect(RatingSheetTest.kt:62)
+at com.example.ao3_wrapper.RatingSheetTest.ratingMenu_deselectThenReselect_keepsTags(RatingSheetTest.kt:115)
+</failure>
+    </testcase>
+    <testcase name="ratingOverlay_dismissKeepsTypedNote" classname="com.example.ao3_wrapper.RatingSheetTest" time="32.753">
+      <failure>java.lang.AssertionError: an erased note is gone
+Expected: null
+but: was "to erase"
+at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:20)
+at org.junit.Assert.assertThat(Assert.java:964)
+at org.junit.rules.ErrorCollector$1.call(ErrorCollector.java:77)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at org.junit.rules.ErrorCollector.checkThat(ErrorCollector.java:75)
+at com.example.ao3_wrapper.RatingSheetTest.expect(RatingSheetTest.kt:62)
+at com.example.ao3_wrapper.RatingSheetTest.ratingOverlay_dismissKeepsTypedNote(RatingSheetTest.kt:166)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.WorkPanelTest" tests="2" failures="2" errors="0" skipped="0" time="51.726" timestamp="2026-12-31T18:24:48" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="ratingPanel_reflectsOutsideChange" classname="com.example.ao3_wrapper.WorkPanelTest" time="11.014">
+      <failure>java.lang.AssertionError: a later panel save does not bring the deleted work back
+Expected: null
+but: was "deleted note"
+at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:20)
+at org.junit.Assert.assertThat(Assert.java:964)
+at org.junit.rules.ErrorCollector$1.call(ErrorCollector.java:77)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at org.junit.rules.ErrorCollector.checkThat(ErrorCollector.java:75)
+at com.example.ao3_wrapper.WorkPanelTest.expect(WorkPanelTest.kt:75)
+at com.example.ao3_wrapper.WorkPanelTest.ratingPanel_reflectsOutsideChange(WorkPanelTest.kt:229)
+</failure>
+    </testcase>
+    <testcase name="panelNote_leftWithTypedText" classname="com.example.ao3_wrapper.WorkPanelTest" time="40.712">
+      <failure>java.lang.AssertionError: unrated work, left for another tab: an erased note is gone
+Expected: null
+but: was "to erase left"
+at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:20)
+at org.junit.Assert.assertThat(Assert.java:964)
+at org.junit.rules.ErrorCollector$1.call(ErrorCollector.java:77)
+at org.junit.rules.ErrorCollector.checkSucceeds(ErrorCollector.java:90)
+at org.junit.rules.ErrorCollector.checkThat(ErrorCollector.java:75)
+at com.example.ao3_wrapper.WorkPanelTest.expect(WorkPanelTest.kt:75)
+at com.example.ao3_wrapper.WorkPanelTest.panelNote_leftWithTypedText(WorkPanelTest.kt:184)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
