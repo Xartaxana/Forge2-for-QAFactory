@@ -89,26 +89,37 @@ func Lines(s local.Store, name string, take func(line []byte) bool) (skipped int
 	return skipped, nil
 }
 
-// Allowed says whether her answers let rel change: of the standing rows that match it the last decides, so a later deny of a
-// part closes that part of a wider allow, and a later wider allow opens it again.
-func Allowed(standing []Row, rel string) bool {
+// Allowed says whether her answers let rel change; Denied whether they close it. Of the standing rows that match it the last
+// decides, so a later deny of a part closes that part of a wider allow, and a later wider allow opens it again.
+func Allowed(standing []Row, rel string) bool { return decides(standing, rel) == "allow" }
+
+// Denied: see Allowed.
+func Denied(standing []Row, rel string) bool { return decides(standing, rel) == "deny" }
+
+func decides(standing []Row, rel string) string {
 	for _, r := range slices.Backward(standing) {
 		if Match(r.Glob, rel) {
-			return r.Option == "allow"
+			return r.Option
 		}
 	}
-	return false
+	return ""
 }
 
 // Standing is what decides on branch now: per glob, the last row of that branch or of Any, both options kept, so her later
-// deny closes a place opened everywhere. An unknown branch: no row stands (fail closed).
+// deny closes a place opened everywhere. An unknown branch: no allow stands and every deny does that no later allow of its
+// branch lifted (fail closed both ways).
 func Standing(rows []Row, branch string) []Row {
 	var last []Row
 	for _, r := range rows {
-		if branch == Unknown || r.Branch != branch && r.Branch != Any {
+		if branch != Unknown && r.Branch != branch && r.Branch != Any {
 			continue
 		}
-		last = append(slices.DeleteFunc(last, func(o Row) bool { return o.Glob == r.Glob }), r)
+		last = append(slices.DeleteFunc(last, func(o Row) bool {
+			return o.Glob == r.Glob && (branch != Unknown || r.Branch == Any || r.Branch == o.Branch)
+		}), r)
+	}
+	if branch == Unknown {
+		last = slices.DeleteFunc(last, func(o Row) bool { return o.Option != "deny" })
 	}
 	return last
 }

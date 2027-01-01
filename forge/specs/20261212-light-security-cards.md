@@ -44,6 +44,8 @@ variety: 1–3 performer finds commands and judges unfamiliar evidence. 4 exampl
 
 ### A39 One access choice and lasting project denials (SEC-2, L-370JGZ)
 
+**Replaced on 31.12.2026 by `forge/specs/20261231-access-denials-spec.md`.** The text below was written on 12.12.2026 for a hook and a launched road that are gone (D-87IMT, W-699IMT); it shows the intent and is not built from.
+
 - deps: A38.
 - amends: C4-12 LOOK/ASK/AGAIN, C4-3 Live decisions, C3-6, A10 and OB.1. No project run in LOOK.
 - owns: `craft/onboarding.md`, `data/{onboarding-topics,knowledge-keys,questions}.yaml`, `tools/{knowledge,ask}/`, question templates.

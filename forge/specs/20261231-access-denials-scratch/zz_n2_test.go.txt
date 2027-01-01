@@ -1,0 +1,28 @@
+package free
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"factory/tools/opened"
+	"factory/tools/testpkg"
+)
+
+func TestN2(t *testing.T) {
+	allow, deny := `{"glob":"closed/**","branch":"`+opened.Any+`","option":"allow","task":"t","question":1}`+"\n", `{"glob":"closed/**","branch":"`+opened.Any+`","option":"deny","task":"t","question":1}`
+	_ = os.WriteFile
+	_ = filepath.Join
+	rs := testpkg.Ok(func() ([]opened.Row, error) {
+		s, _ := host(t, "happy")
+		testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "opened.jsonl"), []byte(allow+deny+"\n"), 0o600))
+		r, _, e := opened.Read(s)
+		return r, e
+	}())(t)
+	if !opened.Denied(opened.Standing(rs, opened.Unknown), "closed/a") || opened.Allowed(opened.Standing(rs[:1], opened.Unknown), "closed/a") {
+		t.Error("unknown branch")
+	}
+	if opened.Denied(opened.Standing([]opened.Row{rs[1], rs[0]}, opened.Unknown), "closed/a") {
+		t.Error("lifted deny stands")
+	}
+}

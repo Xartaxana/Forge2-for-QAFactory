@@ -66,7 +66,7 @@ Each kind of personal data the story touches (name, email, anything that points 
 
 ### What waits for the person's word
 
-- These wait for the person's word, for the stand they name: opening real people's records; reading production, its copy or its logs; deletion, export, objection or a consent change on an account you did not create; sending captured traffic out of the environment; moving the clock or running a purge on a shared stand; restoring a backup. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
+- These wait for the person's word, for the stand they name: opening real people's records; looking at production, changing nothing there, or reading a copy of it or of its logs; deletion, export, objection or a consent change on an account you did not create; sending captured traffic out of the environment; moving the clock or running a purge on a shared stand; restoring a backup. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
 - A capture or a log holds tokens and data: keep it where it was made and mask it before anyone else sees it.
 - If you meet a real person's data by accident, stop there, copy none of it into your evidence, and report where it is.
 

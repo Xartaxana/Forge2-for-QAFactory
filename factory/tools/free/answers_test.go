@@ -36,8 +36,19 @@ func TestAnswerOf(t *testing.T) {
 	}
 	saidQ(t, s, rec, 1, "true\n")
 	saidQ(t, s, rec, 1, "  maybe ")
-	q, err := AnswerOf(s, rec.ID, 1)
-	if err != nil || !slices.Equal(q.Replies, []string{"true", "maybe"}) {
-		t.Errorf("answered: %+v %v", q, err)
+	// A39 spec N1 test 5 (W4; the edge "rows cannot be read"): open until the request ends, and unknown is not open.
+	open := func(want bool) {
+		t.Helper()
+		if q, err := AnswerOf(s, rec.ID, 1); err != nil || q.Open != want || !slices.Equal(q.Replies, []string{"true", "maybe"}) {
+			t.Errorf("answered: %+v %v, open wants %v", q, err, want)
+		}
 	}
+	open(true)
+	rows := filepath.Join(rec.Dir, rowsFile)
+	good := testpkg.Ok(os.ReadFile(rows))(t)
+	testpkg.Must(t, os.WriteFile(rows, append(slices.Clone(good), "{broken\n{\"kind\":\"state\"}\n"...), 0o600))
+	open(false)
+	testpkg.Must(t, os.WriteFile(rows, good, 0o600))
+	testpkg.Ok(say(t, s, "resume", "--task", rec.ID, "--choice", "stop"))(t)
+	open(false)
 }

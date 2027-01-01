@@ -354,6 +354,7 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 		}
 		p.printf("the questions are not shown: %v\n", err) // `stop` is the door of a damaged question, so its print goes on
 	}
+	answerNotes(s, rec.ID, rs, p)
 	if answerGiven(rs) { // the answer is out while the list waits: what the factory knows is missing is shown with it
 		if err = waitingNotes(s, rec, rs, p); err != nil {
 			return err
@@ -488,6 +489,51 @@ func stepLine(s local.Store, m *maker, rec Record, row Row) (string, error) {
 	return m.part("part_in_flight", "", map[string]string{"step": step, "since": since, "brief": rec.Rel + "/" + str(row["brief"]), "task_id": rec.ID, "cut": cut}), nil
 }
 
+// answerNotes are the lines of what this request's answers changed in project knowledge, read from the store, so a word a stage
+// stored by the command is shown as one the saver kept is (W-646LOQ). What a row of the saver says already is left to endNotes.
+func answerNotes(s local.Store, task string, rs []Row, p *printer) {
+	changes, err := knowledge.Changes(s, task)
+	if err != nil {
+		p.printf("what was kept from your answers cannot be shown; %s", Unavailable(s.RedactText(err.Error())))
+		return
+	}
+	kept, ended := map[string]bool{}, map[string]int{}
+	for _, r := range rs {
+		switch kindOf(r) {
+		case "knowledge_written":
+			kept[str(r["id"])] = true
+			ended[str(r["ended"])]++
+		case "knowledge_staled":
+			ended[str(r["ended"])]++
+		}
+	}
+	for _, c := range changes {
+		row := Row{}
+		if c.Kept != "" && !kept[c.ID] {
+			row["answer"], row["line"] = c.Source, c.Kept
+		}
+		if ended[c.Ended] > 0 {
+			ended[c.Ended]--
+		} else if c.Ended != "" {
+			row["ended"], row["hers"], row["why"] = c.Ended, c.Hers, endedBy(c, task)
+		}
+		writtenNotes(s, row, p)
+	}
+}
+
+// endedBy says on whose word a row ended: the answer, its request when it is another one, and the reason given.
+func endedBy(c knowledge.Change, task string) string {
+	from, n, ok := knowledge.Cited(c.Source)
+	by := c.Source
+	if ok {
+		by = fmt.Sprintf("your answer %d", n)
+	}
+	if ok && from != task {
+		by += " in request " + from
+	}
+	return by + ": " + cmp.Or(c.Why, "a new value took its place")
+}
+
 // endNotes are the end print's lines from the rows: debts, what the saver wrote or did not, and what was not saved.
 func endNotes(s local.Store, rs []Row, p *printer) {
 	var ids []string
@@ -521,8 +567,9 @@ func placeOf(r Row) string {
 	return ""
 }
 
-// writtenNotes are a `knowledge_written` row's own lines: what their answer was taken to mean, so they can say it is wrong
-// (W-646LOQ), and a key kept as text, which no factory tool reads (r4 F3 of the N4 code review t-10477LOQ).
+// writtenNotes are the lines of a `knowledge_written` row, or of one answerNotes reads from the store: what their answer was taken
+// to mean, so they can say it is wrong (W-646LOQ), and a key kept as text, which no factory tool reads (r4 F3 of the N4 code review
+// t-10477LOQ).
 func writtenNotes(s local.Store, r Row, p *printer) {
 	if a := str(r["answer"]); a != "" {
 		// the row line is outside text (their answer, kept as a row): printed as data through the one door (W4, R3)

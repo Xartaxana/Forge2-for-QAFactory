@@ -40,7 +40,7 @@ Each step is handed over as in a free request: `factory free next --task <id>` c
 
 **Pages in parts.** A step or a checker may get its craft pages in several parts. After a part that is not the last, the agent writes the worker's reply to a file and passes it: `factory free said --task <id> --page <p> --file <file>`, or for a checker with `--checker <n>` before `--page`. `next` refuses to hand the next part until the reply is there. No reply is asked for the last part. The plan may add pages to a later step; they come with its first part. A page the package does not have is left out and recorded as a debt. `factory free status --task <id>` shows which part of how many is out.
 
-**Where results go.** The record names the places of the results. The check of changed files does not ask you about files in those places; a file deleted there is still asked about. Nor does it ask about files the record names as evidence or as the output of a run.
+**Where results go.** The record names the places of the results. The check of changed files does not ask you about files in those places, nor about files the record names as evidence or as the output of a run; of all these, a deleted file, or one in a place where you answered `deny`, is still asked about. While `.light-factory/opened.jsonl` cannot be read whole, all of these outside `.light-factory/` are asked about.
 
 If the record cannot be read, `next` refuses and writes nothing. Restore the file and run `next` again, or end the request with `--choice stop`.
 
@@ -86,7 +86,7 @@ The gates hold the record to form and not to meaning. After the sources the step
 
 The check plan records a place for each of the six, or why there is none. Its brief gives this order: the place you or your request give, else the one the project's own practice gives, else `results/` in the request's folder. Cases take the project's form; with none, one Markdown file of cases with steps. Where nobody gives the requirements a place, they get a file of their own beside the report, unless you ask for one file: the report says by targets what was checked, and names that file.
 
-Where you, or what the project knows of your word, want screens, answers and logs in another place than the request's folder, the plan records one more row, `evidence`, with a folder for these alone, never one that holds product code; the tester adds it when the plan has none. New and changed files there are not asked about; a deleted one is. With no such wish the evidence stays in the request's folder.
+Where you, or what the project knows of your word, want screens, answers and logs in another place than the request's folder, the plan records one more row, `evidence`, with a folder for these alone, never one that holds product code; the tester adds it when the plan has none. New and changed files there are not asked about; a deleted one is, as is one in a place where you answered `deny`. With no such wish the evidence stays in the request's folder.
 
 The report's author gets from the program the number of requirements added after the first list you agreed to, or were shown once corrected, with the question it is counted from. The words of the report are not read by the program. Where tests belong to the work, the report is told to name each main place that no test sees, with the reason recorded for it, or that there is none.
 
