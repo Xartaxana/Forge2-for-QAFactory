@@ -4,7 +4,7 @@ This page is for whoever runs the factory on a project. The overview of the prod
 
 ## What a story is
 
-A free request takes any task and lets a planning step choose how much of the work it needs. A story is for testing a story, a task or a feature as a whole: its requirements, a check plan, the testing and a report. It takes the steps of its own fixed route, with no planning step, and it stops for you on the way. Expect it to take longer and cost more than a free request; how much has not been measured. For anything smaller, use a free request.
+A free request takes any task and lets a planning step choose how much of the work it needs. A story is for testing a story, a task or a feature as a whole: its requirements, a check plan, the testing and a report. It takes the steps of its own fixed route, with no planning step, and it stops for you on the way. Expect it to take longer and cost more than a free request. Against one agent given the same task in one prompt, a story took 2.4 to 3.5 times as long and cost 3.9 to 4.9 times as much on one measured project, and 2.3 to 3.2 times as long and 8.3 to 9.5 times as much on another. For anything smaller, use a free request.
 
 ## Starting one
 
@@ -94,4 +94,4 @@ The project's own practice changes form and words. Writing into your repository 
 
 ## What it does not do
 
-It sends nothing out on its own: no ticket, comment or merge request is posted. The report asks once whether to send what is ready; on your yes the tester sends what you named to the place you named, or says that you are to send it when it cannot. The plan is read a second time once, the second tester looks once, the critic reads the first repair, and a second repair is read by nobody. There are at most two returns after the check. The verdict speaks for the testing alone: whether to deliver is your decision. Its cost and duration have not been measured.
+It sends nothing out on its own: no ticket, comment or merge request is posted. The report asks once whether to send what is ready; on your yes the tester sends what you named to the place you named, or says that you are to send it when it cannot. The plan is read a second time once, the second tester looks once, the critic reads the first repair, and a second repair is read by nobody. There are at most two returns after the check. The verdict speaks for the testing alone: whether to deliver is your decision.
