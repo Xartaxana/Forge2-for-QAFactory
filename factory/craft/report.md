@@ -33,6 +33,7 @@ Craft page for the stage that writes the final report the person reads.
 - A reviewed link between a check and a requirement is not verified until fresh execution evidence exists for the build under test. Stale or missing freshness reads "unverified", never green.
 - A result whose expectation rests on an assumption no one has confirmed is never given as proven: it stands with what is left with the person; beside the number that hold stands how many of them rest on an assumption, confirmed or not.
 - What the plan decided not to check and the person approved is listed first, each with its reason verbatim and the risk it leaves; "not proven" then holds what could not run, each with what stopped it and the risk. A failing test under a waiver is neither: it is a bug.
+- Each non-functional type the plan names has a line of its own: the planned depth and who chose it, what of that depth was done with the file that shows it, and what of it was not done, with why and what that risks. "Done at the planned depth" stands only where every look of that depth has a file; a look with no file counts as not done. What was not done stands among what was not checked too. Types the work does not touch share one line. Where the plan names no types, this part is left out.
 
 ### Left with you, open items and assumptions
 
@@ -66,6 +67,7 @@ Ask these of your own result before you pass it on, whatever asked for the work;
 - Does the answer come first, then what is proven, what is broken, what is left to the person, what was chosen not to be checked and what could not be checked, with its cost?
 - Can each claim name the test or file that shows it, and does each number come from the work's own facts, none typed by hand?
 - Where tests belong to the work, is each main place that no test sees named, with the reason?
+- Does each non-functional type of the plan say what of its planned depth was done and what was not?
 - Is anything unknown shown as passed, or anything open (an observation, a limitation, a question, an unconfirmed assumption) left out?
 - Would a reader who never saw the factory understand every word?
 
@@ -121,6 +123,15 @@ The report of a testing request in its default form. The form the request or the
 | Someone else's booking (requirement 3) | a member's direct call with another member's id | clean: refused, nothing changed | evidence/foreign-booking.txt |
 | The admin list | opened after each cancel | BUG-2 | evidence/admin-list.png |
 | Reminder email (requirement 4) | not reached | not checked: the mail server was down | -- |
+
+## Non-functional types
+
+| Type and planned depth | Done | Not done, and why |
+|---|---|---|
+| Accessibility: written test cases (your answer) | 3 of 4 cases: the list, the cancel button and the message by keyboard and screen reader -- evidence/a11y/ | the email's text: the mail server was down; a screen reader user may not learn of the cancel |
+| Compatibility: a quick look (by default) | Chrome and Firefox, 1280 and 320 wide: clean -- evidence/compat/ | nothing of this depth |
+
+Not touched by this story: performance, security, privacy, localization.
 
 ## Checked and passed -- 5
 
