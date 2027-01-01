@@ -29,6 +29,7 @@ Craft page for the stage that writes the final report the person reads.
 - Every claim, positive or negative, has a witness: a path to recorded evidence plus the minimal facts needed to trust it without re-reading everything (for a run: the path to its summary, its exit code, the one-line totals), never pasted output. A conclusion with no recorded trace is an opinion.
 - Keep three things apart: proven (a test green and shown to catch a failure), reviewed only (a test read but not shown to work, or, where the work has a critic, not verified by the critic), not proven (not run, not run to the end, or no oracle). Where the work has a critic, a green test the critic could not verify is left with the person, never counted as proven.
 - Beside the count of green tests stands one line, counted from kept outputs: `Seen to fail on a broken product: <n> of <m> green tests written or changed here`, or `not known`.
+- Where tests belong to the work and nobody said otherwise, each main place whose ordinary path no test sees at the place itself is named with the tests, with the reason the work recorded, or that none was recorded.
 - A reviewed link between a check and a requirement is not verified until fresh execution evidence exists for the build under test. Stale or missing freshness reads "unverified", never green.
 - A result whose expectation rests on an assumption no one has confirmed is never given as proven: it stands with what is left with the person; beside the number that hold stands how many of them rest on an assumption, confirmed or not.
 - What the plan decided not to check and the person approved is listed first, each with its reason verbatim and the risk it leaves; "not proven" then holds what could not run, each with what stopped it and the risk. A failing test under a waiver is neither: it is a bug.
@@ -64,6 +65,7 @@ Ask these of your own result before you pass it on, whatever asked for the work;
 
 - Does the answer come first, then what is proven, what is broken, what is left to the person, what was chosen not to be checked and what could not be checked, with its cost?
 - Can each claim name the test or file that shows it, and does each number come from the work's own facts, none typed by hand?
+- Where tests belong to the work, is each main place that no test sees named, with the reason?
 - Is anything unknown shown as passed, or anything open (an observation, a limitation, a question, an unconfirmed assumption) left out?
 - Would a reader who never saw the factory understand every word?
 

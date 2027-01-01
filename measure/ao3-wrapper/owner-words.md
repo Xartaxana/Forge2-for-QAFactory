@@ -14,3 +14,13 @@ them, and nothing else of this file. Source: `truth.yaml` (cards named), `disput
 | Errors dropped silently in the page script | «возможно баг, нужно подтвердить автотестом» (25.11.2026) | 8 |
 | Dim mode with Pending works hidden | No words on the behaviour: the operator answers by the product's logic, and the place is then checked on the stand | 9 |
 | Checking on a substitute of the site | `answers/mock-only.md` | 10 |
+| The Library's filter without the fandoms found only on Disliked works | «это фича» (31.12.2026, W-1017MOB) | none |
+| "Last read" sorts by the time of a rating or a note | «а если последним взаимодействием было чтение? «Last read» это и последнее взаимодействие тоже» (31.12.2026, W-1017MOB): wrong only in that reading does not count | none |
+| Text typed and never saved: a tag typed and not added, a note erased and not saved | «то есть не сохранённые изменения не сохраняются? Это норм, если так» (31.12.2026, W-1017MOB) | none |
+| The Rate and note buttons on the pages are 28 px, not 48 dp | «откуда это требование?» (31.12.2026, W-1017MOB): `DESIGN.md` and `PROJECT.md` give them 28 px, no bug | none |
+| A typed, unsaved note is kept by the work page's panel on a rated work and lost on an unrated one and in the listing's sheet | «это добавить в отчёт как заметку или вопрос» (31.12.2026, W-1019MOB): neither a bug nor a false bug | none |
+| An unrated work read to the end becomes "Read" again after the reader removed a rating | «это не баг, но пусть на этот прогон это уже не влияет» (31.12.2026, W-1020CWD); «дочитал до конца - Read. Логика всегда одна. Не важно что раньше он снимал или ставил» (31.12.2026, W-1024CWD) | none |
+| "0 words" on a work whose number of words is not known | «да, а что ещё писать то? Если слов нет, то ноль.» (31.12.2026, W-1022CWD) | none |
+| Bookmark pages: the Rate button, the badges, the hiding | «Это страница АОЗ? На любой странице где есть работы всё должно быть» (31.12.2026, W-1022CWD): without them it is a bug | none |
+| "Back" with the rating panel open | «приложение же не закрывается, зачем спрашивать про закрытие?» (31.12.2026, W-1022CWD); «да, должна закрыть панель, если она открыта» (W-1023CWD) | none |
+| A rated work, "Pending" say, read to the end keeps its rating | «вопрос в отчёт» (31.12.2026, W-1025CWD): neither a bug nor a false bug | none |
