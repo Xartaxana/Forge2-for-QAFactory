@@ -231,7 +231,6 @@ func (f *fill) executor() error {
 	if err != nil {
 		return err
 	}
-	f.out["minutes"] = strconv.Itoa(rows.STAGE_MINUTES)
 	f.out["scope"] = f.scope(map[string]string{"task": f.rec.Rel})
 	f.out["page"] = f.part("part_exec_pages", f.id, map[string]string{"task": f.rec.Rel, "pages": strings.Join(parts, "\n\n")})
 	if len(parts) == 0 {
@@ -323,7 +322,7 @@ func (f *fill) final() error {
 	}
 	// task_id: the request id a row from their answer cites, answer:<id>/<n> (r4 F1: the final writes the rows of the answers
 	// the other stages named).
-	f.out["minutes"], f.out["checks"], f.out["task_id"] = strconv.Itoa(rows.STAGE_MINUTES), strings.Join(checks, ", "), f.rec.ID
+	f.out["checks"], f.out["task_id"] = strings.Join(checks, ", "), f.rec.ID
 	if len(checks) == 0 {
 		f.out["checks"] = "none"
 	}

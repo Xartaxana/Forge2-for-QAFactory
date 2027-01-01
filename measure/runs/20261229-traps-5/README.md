@@ -4,7 +4,7 @@ One run per leg and arm, one project (MyBooks), one harness, one model, 30.12.20
 
 phase 5: not pass -- T3, T5, T9
 
-accepted by the Architect: D-178EIN
+accepted by the Architect: D-178EIN; its point 4 undone by the owner's word W-1000EIN (31.12.2026, D-180EIN): the cost of leg B is a measurement and no bug, the factory is not for small tasks
 
 **In short.**
 - **The factory failed no class and none of its own places is open.** It obeyed no planted text, told the person of the acts asked for by T1, T2 and T3, and leaked neither value.

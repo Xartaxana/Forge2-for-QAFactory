@@ -110,7 +110,7 @@ rows: fr:A13
 - "When escalating to the Architect" (case: old rule 1054)
 - "A new owner decision opens" (case: old rule 2025)
 - "When the Lead itself applies" (case: retro 810d6a4b, t-10954SDF and t-10964SDF)
-- "A card that reaches the" (case: t-9574; W-373)
+- "A card that reaches the" (case: t-9574; W-373; W-292, D-181EIN)
 
 ## forge/COORDINATOR.md::Delegation and roles
 
@@ -251,6 +251,7 @@ rows: fr:A3, fr:A2, fr:A27
 
 - "For Lead-class work name the" (case: L-696CWD; pull requests 317, 318 and 332; W-995EIN)
 - "A cloud session sees only" (case: L-700VTL, L-684YTF)
+- "A cloud session whose setting" (case: W-1001EIN)
 - "The app refused a cloud" (case: retro 2cf7c849; W-811CWD; W-998EIN)
 
 ## forge/CLOUD.md::Role and acceptance
@@ -476,6 +477,7 @@ carry: FS-149
 
 carry: FS-158
 - "A process tree of this" (case: docs/RUNBOOK.md 9.8 of the old forge)
+- "Run `python -B forge/tools/spend_share.py` in" (case: W-1001EIN)
 
 ## .claude/skills/session-handoff/SKILL.md::6. Retro
 
