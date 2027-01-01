@@ -1,6 +1,6 @@
 # retro f8fc2e00-47af-4dbd-a4d5-db2ef7e1afc2
 session: f8fc2e00-47af-4dbd-a4d5-db2ef7e1afc2
-window: 2026-12-30T14:19:56Z .. 2027-01-01T13:56:29Z
+window: 2026-12-30T14:19:56Z .. 2027-01-01T14:32:58Z
 <!-- retro:counts:begin -->
 counts: ok
 dispatch: critic=8 scout=16
@@ -12,26 +12,29 @@ cut: 0
 cap_warning: main=2
 hook_failed: 0
 refuse: foreign_write=1
-refuse (git hooks): pre-push=2
+refuse (git hooks): pre-push=3
 ask_owner: 34
 ask_owner repeats: 11
-refuse (worklist.py): 4
+refuse (worklist.py): 5
 refuse (words.py): 2
 refuse (store tools, compound): 2
 evidence page read: 1
-destructive commands: 0
-requests by role and model: coordinator/claude-fable-5-2=1008 critic/claude-opus-5-6=71 other/claude-haiku-5-5=21 scout/claude-haiku-5-5=378 scout/claude-sonnet-5-6=72
-one-call turns: coordinator=623/883(71%) critic=31/71(44%) other=19/20(95%) scout=199/446(45%)
+destructive commands: 2
+requests by role and model: coordinator/claude-fable-5-2=1050 critic/claude-opus-5-6=71 other/claude-haiku-5-5=21 scout/claude-haiku-5-5=378 scout/claude-sonnet-5-6=72
+one-call turns: coordinator=650/917(71%) critic=31/71(44%) other=19/20(95%) scout=199/446(45%)
 dispatch prose lines after the header: median 3 of 23; 2=1 3=11 4=3 8=2 9=1 10=1 11=2 14=1 15=1
 Agent calls with no header: 2
+  destructive: main: C:/QAFactory/forge2-repo: git branch -D w/a39-land-20270101
+  destructive: main: C:/QAFactory/forge2-repo: git branch -D w/arch-close-20270101
 <!-- retro:counts:end -->
 ## REASONS
+destructive commands: 
 dispatch: 16 scouts read the unprocessed retro files and the logs of cloud sessions, so that their text stayed out of the Architect's context; 8 critics read rule and role texts (the brief templates, the cloud start, the price rules) and, on 01.01.2027, three rounds of the wording of forge/BOOT.md and the project's principles (t-11835EIN, t-11837EIN, t-11841EIN). Lead-class building went to cloud Lead sessions, which the counts do not see. Fix place: nothing.
 accept: 25: each scout digest by its trail and one checked claim, each critic verdict with its fixes put in; the first review of the BOOT wording was a blocker (my own sentence about the report gate claimed a check no code makes), its fix round went to a fresh critic. Fix place: nothing.
 return: 24 against 25 accepts: which task has an accept and no return line is not known after four compactions (not measured). Fix place: nothing.
 cap_warning: 2, both on 30.12.2026 at about 305K and 350K tokens of the main context: the session ran three days on one chat and was compacted four times; each compaction cost a re-read of forge/COORDINATOR.md and the snapshot before the next commit. Fix place: nothing (a coordinator session is closed sooner).
 refuse: 1 of foreign_write, 30.12.2026: a compound command whose first part was a cd, which would have run in the main checkout had the cd failed; rewritten with &&. Fix place: nothing.
-refuse (git hooks): 2 of pre-push, both on the branch of pull request 479. First: rule-cuts, 12 reworded sentences with no `rule-reworded:` line in a commit message. Second: words, three tails named W-1035EIN, a record that stood only in local main while the branch was cut from origin. Cost: two extra commits and pushes, about 8 minutes of checks each. Fix place: rule text or tool (a branch cut from origin cannot cite a record made the same hour; the door, naming the word by its date, is printed only after the refusal) -> no record.
+refuse (git hooks): 3 of pre-push, two on the branch of pull request 479 and one at the close, on the records branch: the work-list check was red because decision D-189EIN names card L-770EIN and the card had no note of the same change; the full local check after the record would have shown it, and it was not run while a neighbour's paid run held the computer. First: rule-cuts, 12 reworded sentences with no `rule-reworded:` line in a commit message. Second: words, three tails named W-1035EIN, a record that stood only in local main while the branch was cut from origin. Cost: two extra commits and pushes, about 8 minutes of checks each. Fix place: rule text or tool (a branch cut from origin cannot cite a record made the same hour; the door, naming the word by its date, is printed only after the refusal) -> no record.
 ask_owner: 34 over three days: the owner was often away or on Remote Control, and the Architect's queue held many of her decisions (A39 alone: 9). Fix place: nothing.
 ask_owner repeats: 11: a question stayed in the closing message of each later turn until she answered, because on Remote Control she sees no next-step box; each repeat is one question carried over, not a new one. Fix place: nothing.
 refuse (worklist.py): 4 over the session; the add of record L-770EIN was refused for an unknown topic, a text over 500 characters and an unknown feature. Whether that was one refusal or three is not known after the compaction; the tool's help says a refusal names every form problem at once (L-458WAS). A fifth, 01.01.2027: `set --note-ru` replaced card L-370JGZ's Russian description with a state line, the tool printed the replaced text and it was put back in the next call; the flag's name does not say that it replaces. Fix place: nothing for the refusals; tool for the replaced description (a word in the help) -> no record.
