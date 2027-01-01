@@ -22,15 +22,15 @@ Time and cost of a story: at most twice the free agent's as the goal, at most fi
 
 ## The nine provisions
 
-1. A flow's work goes in stages: each has a fresh context and its own craft page, one story record passes between them, the chat's agent hands each brief to a fresh subagent, and inside a stage the executor acts as a free agent
+1. A flow's work goes in steps: each has a fresh context and its own craft pages, one story record passes between them, the chat's agent hands each brief to a fresh subagent, and inside a step the executor acts as a free agent
 2. Role craft is kept as pages, one home per rule; each page says how the work will be judged, and the critic judges by that same page
-3. The story record is one data file with known sections; everything passed between stages goes through it; code owns its sections and links, never the project's formats; the executor writes its content
-4. Gates stand between stages: nothing passes until the necessary is finished or the person authorizes passage, and acting is never hindered; a gate checks the record at stage exit, not the moves
-5. The critic is part of a gate only where judgment is needed: three gates of six to start, and its placement is data changed by measurement
+3. The story record is one data file with known sections; everything passed between steps goes through it; code owns its sections and links, never the project's formats; the executor writes its content
+4. Gates stand between steps: a gate hands back gaps once, the check up to twice, the rest goes on as a named debt, and acting is never hindered; a gate checks the record at step exit, not the moves
+5. Judgment stands beside a gate only where it is needed: a second reader of the plan, then a second tester and a critic; the placement is data changed by measurement
 6. Project knowledge: onboarding looks at the project itself, asks at most ten main things and the rest once when first needed; an answer is remembered
 7. The person is about intent: asked once, in plain words, only after the executor tried to find the answer; the answer is kept verbatim and reaches whoever acts on it (P27)
 8. Code is tools the executor calls, with no hook; it never knows the harness: the harness form is a host-profile data row
-9. Routes are data rows led by the chat's agent: story, bug, pre-code, rerun, exploration, onboarding; a route is a list of stages
+9. Routes are data rows led by the chat's agent: story, onboarding; to come: bug, pre-code, rerun, exploration; a route is a list of steps
 
 ## What "light" means
 
@@ -40,10 +40,10 @@ The project's practice is adopted, never copied: onboarding finds its rules and 
 Minimum code: gates and security; other code only helps (record form, project knowledge, context that never limits the role, manual-pass evidence and the like) and stays small; no adapter for what a free agent does unaided; builders' ceilings never limit a project (P1)
 Every node answers: what if the project does it otherwise, is the factory here not worse than the free agent, and what does it give an agent outside a flow
 
-## Six stages and where the person stands
+## Six steps and where the person stands
 
-Stages: 1 sources and understanding; 2 product look and smoke; 3 requirements and check plan (checklist and levels); 4 cases, autotests and manual passes, by requirement groups; 5 red analysis; 6 report and delivery
-The factory stops for the person only at: a critical question; the sources list and understanding; the test plan (checklist and test levels); bug or not; before an MR and any outward write
+Steps: 1 sources, understanding, requirements; 2 check plan; 3 its second reading; 4 testing, bugs; 5 checking: second tester, critic; 6 report
+The story stops for the person twice: after the sources; after the plan's second reading. Also: a question work waits for, a permission, files changed without it, a time or step ceiling, open questions at the end, sending out among them
 
 ## Decisions and state
 
