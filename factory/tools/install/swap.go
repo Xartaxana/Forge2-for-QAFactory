@@ -26,7 +26,10 @@ func prepare(work *os.Root, repair bool) error {
 			return errors.New("incoming directory contains unrelated files; move it aside manually")
 		}
 	}
-	return work.RemoveAll(incoming)
+	if err := work.RemoveAll(incoming); err != nil {
+		return fmt.Errorf("%s/%s could not be removed and nothing was installed by this run: when no program in it runs, repeat the same command: %w", marker, incoming, err)
+	}
+	return nil
 }
 
 func stageCopy(work, source *os.Root, digest string) (err error) {
@@ -85,7 +88,7 @@ func lockedInstall(work, source *os.Root, digest, project string) (result status
 	keepIncoming := false
 	defer func() {
 		if !keepIncoming {
-			err = errors.Join(err, work.RemoveAll(incoming))
+			err = leftover(err, work.RemoveAll(incoming))
 		}
 	}()
 	info, err := node(work, current)
@@ -115,8 +118,20 @@ func lockedInstall(work, source *os.Root, digest, project string) (result status
 	if had {
 		result.state = "replaced"
 	}
-	result.ignore, err = ignoreFile(work, project, !had)
+	if result.ignore, err = ignoreFile(work, project, !had); err != nil {
+		err = fmt.Errorf("the new copy is installed; only %s/.gitignore could not be written, and a repeated install does not write it: %w", marker, err)
+	}
 	return result, err
+}
+
+// leftover joins what is left of the lock folder to the install's own outcome. After a finished update the old copy can outlive
+// it: Windows deletes no program that still runs or has only just ended, and the bare system error read as a failed update.
+func leftover(err, left error) error {
+	if err == nil && left != nil {
+		return fmt.Errorf("the new copy is installed; only the folder %s/%s could not be removed: when no program in it runs, "+
+			"repeat this install with --after-cut: %w", marker, incoming, left)
+	}
+	return errors.Join(err, left)
 }
 
 func ignoreFile(work *os.Root, project string, first bool) (string, error) {
