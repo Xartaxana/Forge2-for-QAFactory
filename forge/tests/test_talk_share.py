@@ -285,7 +285,9 @@ def test_dry_needs_no_key_and_a_push_beaten_by_another_lands(tmp_path, monkeypat
 
 @pytest.mark.parametrize("sid,marked,line", [
     ("session_01Ab", True, "cloud session id: the form session_"),
-    ("cse_01Ab", False, "the form cse_: do not take this session"),
+    ("cse_01Ab", True, "cloud session id: the form cse_"),
+    ("cse_", False, "the form cse_: do not take this session"),
+    ("cse_01-b", False, "the form cse_: do not take this session"),
     (None, False, "no session_ id (absent, or another form)"),
 ])
 def test_a_cloud_host_sends_its_own_transcripts(tmp_path, monkeypatch, capsys, world, sid, marked, line):
@@ -307,7 +309,7 @@ def test_a_cloud_host_sends_its_own_transcripts(tmp_path, monkeypatch, capsys, w
     joins(tmp_path, monkeypatch, "a", url, talks=None)
     code, out, _ = run(capsys, root, a, "send")
     assert code == 0 and line in out and "sent: 1 texts; taken: 0;" in out
-    assert held(url) == ["cloud/%s" % sid] * marked + ["text/s-b.txt", "text/u-1.txt"]
+    assert held(url) == ["cloud/%s" % str(sid).replace("cse_", "session_")] * marked + ["text/s-b.txt", "text/u-1.txt"]
     assert shown(url, "u-1").startswith("form 3\n### 1 ")
     assert "talks-read/text/u-1.txt" in run(capsys, root, a, "find", "--ru", "none", "--en", "walnut")[1]  # its own, sdk-cli
     code, out, err = run(capsys, root, a, "find", "--ru", "none", "--en", "hazel")
@@ -318,7 +320,7 @@ def test_a_cloud_host_sends_its_own_transcripts(tmp_path, monkeypatch, capsys, w
     assert ("2 transcripts hold messages" if marked else line) in run(capsys, root, a, "send")[1]
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "u-2")
     assert line in run(capsys, root, a, "send")[1]
-    assert not marked or git(url, "show", "forge-talks:cloud/%s" % sid) == "u-2"
+    assert not marked or git(url, "show", "forge-talks:cloud/%s" % sid.replace("cse_", "session_")) == "u-2"
 
 
 def test_find_with_no_network_and_with_an_archive(tmp_path, monkeypatch, capsys, world):
