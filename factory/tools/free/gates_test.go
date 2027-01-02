@@ -165,6 +165,25 @@ func TestCheckPlan(t *testing.T) {
 			t.Errorf("%s: want %q, got %q", c.name, c.want, got)
 		}
 	}
+	alt[0].TypePages = []string{"p4"} // (29), L-768MOB: a type's page an action names is with one checker too
+	for name, c := range map[string]struct {
+		edit func(*Plan)
+		want string
+	}{
+		"29 with the action alone":  {func(p *Plan) {}, "page p4 of a non-functional type"},
+		"29 with the executor":      {func(p *Plan) { p.ExecutorPages = append(p.ExecutorPages, "p4") }, "page p4 of a non-functional type"},
+		"29 with a checker":         {func(p *Plan) { p.Checks[1].Pages = append(p.Checks[1].Pages, "p4") }, ""},
+		"29 no action names it":     {func(p *Plan) { p.Actions = p.Actions[:1] }, ""},
+		"29 the product not tested": {func(p *Plan) { p.TestsProduct = false }, ""},
+		"29 ungrouped route":        {func(p *Plan) { p.Route, p.Checks = "work", nil }, ""},
+	} {
+		p := base()
+		p.TestsProduct, p.Actions = true, append(p.Actions, Action{ID: "a2", Pages: []string{"p4"}})
+		c.edit(&p)
+		if got := checkPlan(p, nil, "", index, alt); (c.want == "") != (len(got) == 0) || c.want != "" && !has(got, strings.Replace(c.want, "p4", "'p4'", 1)) {
+			t.Errorf("%s: want %q, got %q", name, c.want, got)
+		}
+	}
 }
 
 // project copies testdata/gates/ok into <repo>/app (a project in a subfolder of

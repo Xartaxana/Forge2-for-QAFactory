@@ -327,8 +327,23 @@ func heldProblems(p Plan, page, lead string) (out []string) {
 	if !slices.Contains(p.ExecutorPages, page) {
 		out = append(out, fmt.Sprintf("%s: page %s goes in `executor_pages`, and it also stays among the pages of one checker in `checks`", lead, pyq(page)))
 	}
-	if !slices.ContainsFunc(p.Checks, func(c Check) bool { return slices.Contains(c.Pages, page) }) {
+	if !checkerHolds(p, page) {
 		out = append(out, fmt.Sprintf("%s: page %s goes among the pages of one checker in `checks`, and it also stays in `executor_pages`", lead, pyq(page)))
+	}
+	return out
+}
+
+func checkerHolds(p Plan, page string) bool {
+	return slices.ContainsFunc(p.Checks, func(c Check) bool { return slices.Contains(c.Pages, page) })
+}
+
+// typeProblems is (29): the page of a non-functional type that an action names is also with one checker (L-768MOB): what of
+// the planned depth the executor left undone was seen by nobody where no checker held the page. The executor's copy is typePages'.
+func typeProblems(p Plan, types []string) (out []string) {
+	for _, pg := range types {
+		if slices.ContainsFunc(p.Actions, func(a Action) bool { return slices.Contains(a.Pages, pg) }) && !checkerHolds(p, pg) {
+			out = append(out, fmt.Sprintf("an action names page %s of a non-functional type: it also goes among the pages of one checker in `checks`, beyond the usual number of pages", pyq(pg)))
+		}
 	}
 	return out
 }
@@ -360,7 +375,7 @@ func targetProblems(p Plan, onLater bool) (out []string) {
 	return out
 }
 
-// checkPlan is T1, checks (1)-(17) and (19)-(28) of A 2 after the plan was read; (1) is
+// checkPlan is T1, checks (1)-(17) and (19)-(29) of A 2 after the plan was read; (1) is
 // readPlan's. answerBig is readRecord's problem when answer.md was over the
 // bound, else "": it is named only where (5) applies, so a stray big file on
 // another route is no dead end. Expected texts are stages.py's at fd35e9c.
@@ -378,6 +393,9 @@ func checkPlan(p Plan, answer []byte, answerBig string, index []string, table []
 	out = append(out, checkerProblems(p, index, max)...)
 	out = append(out, doubtProblems(p.Doubt, routes)...)
 	out = append(out, testingProblems(p, table[0].TestPage, table[0].ViewPage, known && grouped[p.Route])...)
+	if known && grouped[p.Route] && p.TestsProduct {
+		out = append(out, typeProblems(p, table[0].TypePages)...)
+	}
 	out = append(out, targetProblems(p, known && later[p.Route])...)
 	out = append(out, scopeProblems(p.Scope)...)
 	for _, pg := range p.ExecutorPages {

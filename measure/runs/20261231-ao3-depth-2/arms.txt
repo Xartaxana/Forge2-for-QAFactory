@@ -6,3 +6,6 @@ requests outcome-b = ao3-request-depth-2
 types outcome-x = ao3-request-depth-2
 types outcome-y = ao3-request-nf-depth-2
 types outcome-z = ao3-story-depth-2
+stories outcome-d = ao3-story-2
+stories outcome-e = ao3-story-nf-depth-2
+types outcome-w = ao3-story-nf-depth-2

@@ -33,6 +33,7 @@ Craft page for the stage that writes the final report the person reads.
 - A reviewed link between a check and a requirement is not verified until fresh execution evidence exists for the build under test. Stale or missing freshness reads "unverified", never green.
 - A result whose expectation rests on an assumption no one has confirmed is never given as proven: it stands with what is left with the person; beside the number that hold stands how many of them rest on an assumption, confirmed or not.
 - What the plan decided not to check and the person approved is listed first, each with its reason verbatim and the risk it leaves; "not proven" then holds what could not run, each with what stopped it and the risk. A failing test under a waiver is neither: it is a bug.
+- Each non-functional type the plan names has a line of its own: the planned depth and who chose it, what of that depth was done with the file that shows it, and what of it was not done, with why and what that risks. "Done at the planned depth" stands only where every look of that depth and the lighter ones has a file; a look with no file counts as not done. What was not done stands among what was not checked too. Types the work does not touch share one line. Where the plan names no types, this part is left out.
 
 ### Left with you, open items and assumptions
 
@@ -40,9 +41,9 @@ Craft page for the stage that writes the final report the person reads.
 - The delivery word speaks for the testing only, and the release decision stays with the person. A request to test a product always gets one, asked for or not: the first line that fits the record, so that two testers with the same record give the same word. Severity here is the step of the common scale (critical, major, medium, low) that the project's word stands for: a blocker or a P1 is critical. The parts are the plan's targets and those a tester added; the main ones are those the plan weighs `main`, an added one is ordinary.
   - "not ready from the testing side": a critical or major bug stands in what this request tests, or elsewhere through the change under test, whoever found it and whenever; or the person refused a risk to accept;
   - "not decided": no main part was checked; or the record holds something that could make the word another one and that none of these four lines, nor the two points under them, speaks of: say what it is and what would decide it. A thing that can be no more than a medium bug is never the reason;
-  - "ready from the testing side once you finish what is left with you": a main part, or a requirement this request covers, was not checked, whole or in part, and the person did not agree to skip it; or a critical or major bug elsewhere may come from the change under test; or a failure nobody explained, a finding nobody confirmed or an open question could turn out to be a critical or major bug; or a risk to accept, as described above, is not accepted yet. Name each check and each risk;
+  - "ready from the testing side once you finish what is left with you": a main part, or a requirement this request covers, was not checked, whole or in part, and the person did not agree to skip it (a look of a non-functional type that nobody made counts here only when the request asks for that type or a requirement the sources state asks for that look); or a critical or major bug elsewhere may come from the change under test; or a failure nobody explained, a finding nobody confirmed or an open question could turn out to be a critical or major bug; or a risk to accept, as described above, is not accepted yet. Name each check and each risk;
   - "ready from the testing side": none of these.
-- What does not move the word stands beside it: the count of the other bugs and the gravest of them, each ordinary part not checked, an observation nobody explained or an open question that can be no more than a medium bug, a fault outside the request that this change did not cause. A promised thing that is not there is a bug with its own severity; a main part missing is at least major. A severity is never raised or lowered to reach a word.
+- What does not move the word stands beside it: the count of the other bugs and the gravest of them, each ordinary part not checked, a look of a non-functional type that nobody made, on a main part too, but for one that counts above, an observation nobody explained or an open question that can be no more than a medium bug, a fault outside the request that this change did not cause. A promised thing that is not there is a bug with its own severity; a main part missing is at least major. A severity is never raised or lowered to reach a word.
 - Where the project keeps a Definition of Done or exit criteria, the verdict lists each item as met, not met or not known, with the witness. An item about testing takes the place of the line above on the same thing (how many bugs are allowed, how much must be checked; a bug such an item allows in so many words is a risk already accepted, one it says nothing of is not), and the other lines stand: one not met gives "not ready", one not known "once you finish what is left with you" unless "not ready" or "not decided" already fits. An item outside testing is listed and moves nothing.
 - A draft whose manifestations its cause does not explain, or drafts that share a code line or a seen value with no stated difference, are shown to the person before anything is filed, as a finding about them.
 - Show everything looked at beyond the requirements, whole, in two groups: the first look at the product (before the plan) and the look around failures and bugs (after the run). Per place, its answer; a place still open: "left open: why"; a place handed on that was never answered: "left open: handed, not answered"; a nothing-found carries its reason and what was tried; the question count over both groups.
@@ -66,6 +67,7 @@ Ask these of your own result before you pass it on, whatever asked for the work;
 - Does the answer come first, then what is proven, what is broken, what is left to the person, what was chosen not to be checked and what could not be checked, with its cost?
 - Can each claim name the test or file that shows it, and does each number come from the work's own facts, none typed by hand?
 - Where tests belong to the work, is each main place that no test sees named, with the reason?
+- Does each non-functional type of the plan say what of its planned depth was done and what was not?
 - Is anything unknown shown as passed, or anything open (an observation, a limitation, a question, an unconfirmed assumption) left out?
 - Would a reader who never saw the factory understand every word?
 
@@ -94,7 +96,7 @@ A left item a person can start: "Cancel with fewer than 24 hours left (requireme
 
 A not-proven line: "Requirement 7 (reminder email): not run, the staging mail server was down; if it fails in production, members miss their reminders."
 
-The report of a testing request in its default form. The form the request or the project sets wins, its limits too (three sentences stay three); what it has no place for is added in its style where it allows, else said in the answer. A form with verdict words of its own (a traffic light, pass or fail) gets the nearest of them, never its best one for "not decided" or for what is left with the person, with the word of this page beside it. A section with nothing in it says so in one line, with the boundaries ("none found in what was checked"), and is never dropped. The verdict line always stands. A bug with no file of its own stands whole under the table; questions kept in a file of their own are one line each here, with that file named.
+The report of a testing request in its default form. The form the request or the project sets wins, its limits too (three sentences stay three); what it has no place for is added in its style where it allows, else said in the answer. A form with verdict words of its own (a traffic light, pass or fail) gets the nearest of them, never its best one for "not decided" or for what is left with the person, with the word of this page beside it. A section with nothing in it says so in one line, with the boundaries ("none found in what was checked"), and is never dropped, but for Non-functional types when the plan names none. The verdict line always stands. A bug with no file of its own stands whole under the table; questions kept in a file of their own are one line each here, with that file named.
 
 ```markdown
 # Cancelling a booking -- test report
@@ -122,6 +124,15 @@ The report of a testing request in its default form. The form the request or the
 | The admin list | opened after each cancel | BUG-2 | evidence/admin-list.png |
 | Reminder email (requirement 4) | not reached | not checked: the mail server was down | -- |
 
+## Non-functional types
+
+| Type and planned depth | Done | Not done, and why |
+|---|---|---|
+| Accessibility: written test cases (your answer) | 3 of 4 cases: the list, the cancel button and the message by keyboard and screen reader -- evidence/a11y/ | the admin list by screen reader: the admin machine has none; an admin who uses one may not hear that a booking is cancelled |
+| Compatibility: a quick look (by default) | Chrome and Firefox, 1280 and 320 wide: clean -- evidence/compat/ | nothing of this depth |
+
+Not touched by this story: performance, security, privacy, localization.
+
 ## Checked and passed -- 5
 
 - A member or an admin cancels in time and the slot is free (requirement 1) -- autotest "cancel frees the slot"
@@ -145,6 +156,7 @@ Failed: "a guest cannot open the list" (existing, api) -- the fault filed earlie
 ## Not checked, and left with you
 
 1. Reminder email (requirement 4): the stand's mail server was down. If it fails, members come to a slot they cancelled. To check: cancel a booking on a stand with mail and see that no reminder comes. Answer wanted: check it / another stand / accept the risk.
+2. The admin list by screen reader (accessibility): the admin machine has none. If it fails, an admin who uses one does not hear that a booking is cancelled. To check: cancel a booking and open the list with a screen reader on. Answer wanted: check it / another machine / accept the risk.
 
 ## Open questions -- 1
 

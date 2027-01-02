@@ -111,7 +111,7 @@ A gate is the program's check of the files a stage left. It checks their form: t
 
 | Gate | Checks |
 |---|---|
-| T1, the plan | a goal and a reason for the kind; a kind the program knows; `answer.md` for `answer`; actions and risks for the later kinds; checkers for `work_checked` and only there; every named craft page exists and no two checkers share one; the targets (the parts of the product in scope) |
+| T1, the plan | a goal and a reason for the kind; a kind the program knows; `answer.md` for `answer`; actions and risks for the later kinds; checkers for `work_checked` and only there; every named craft page exists and no two checkers share one; where a product is tested, the page of each non-functional type an action names stands with one checker too; the targets (the parts of the product in scope) |
 | T2, the work | the lists are lists; each done item names evidence files that exist in the project and can be opened; each item not done says what and why; every planned target is accounted for |
 | T3, a check | the checker's file exists and accounts for every target |
 | T4, the final answer | the answer file exists and can be opened (or the answer is the final message); each defect names an existing file that can be opened; the verdict, when present, is `ready`, `ready after your checks` (a check, or a risk to accept, is left with you), `not ready` or `not decided`, and a request to test a product has one |
