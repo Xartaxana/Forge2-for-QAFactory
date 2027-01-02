@@ -1,0 +1,92 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="10" failures="1" errors="0" skipped="0" time="529.116" timestamp="2027-01-02T03:17:59" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.BackupRestoreTest" tests="1" failures="0" errors="0" skipped="0" time="3.506" timestamp="2027-01-02T03:17:59" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="restoreBringsBackRatingsAndKeepsLocal" classname="com.example.ao3_wrapper.BackupRestoreTest" time="3.506" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingMenuTest" tests="1" failures="0" errors="0" skipped="0" time="16.146" timestamp="2027-01-02T03:17:59" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="ratingNoteTagOrdinaryPath" classname="com.example.ao3_wrapper.RatingMenuTest" time="16.146" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingOnPageTest" tests="6" failures="1" errors="0" skipped="0" time="495.716" timestamp="2027-01-02T03:17:59" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="hostileTextIsShownNotRun" classname="com.example.ao3_wrapper.RatingOnPageTest" time="21.071" />
+    <testcase name="kudosClickedOnlyOnBecomingFavoriteOrKudosed" classname="com.example.ao3_wrapper.RatingOnPageTest" time="120.533" />
+    <testcase name="firstPanelSaveStoresWorkAndShowsItAgain" classname="com.example.ao3_wrapper.RatingOnPageTest" time="21.283" />
+    <testcase name="onlyLastChapterMarksRead" classname="com.example.ao3_wrapper.RatingOnPageTest" time="18.743" />
+    <testcase name="ratingFromListingMarksPageAndLibrary" classname="com.example.ao3_wrapper.RatingOnPageTest" time="47.697" />
+    <testcase name="hideSettingsHideExactlyTheirRating" classname="com.example.ao3_wrapper.RatingOnPageTest" time="266.389">
+      <failure>java.lang.AssertionError:
+default settings (then 1): DISLIKE blurb is shown, expected hidden
+Then 5: rated Dislike with the listing open, the blurb is shown
+side panel Favorite tapped (then 2): SAVE blurb is shown, expected hidden
+side panel Favorite tapped (then 2): DISLIKE blurb is shown, expected hidden
+side panel Favorite tapped again (then 2): DISLIKE blurb is shown, expected hidden
+Settings switch 'Hide Favorite works' flipped (then 2): SAVE blurb is shown, expected hidden
+Settings switch 'Hide Favorite works' flipped (then 2): DISLIKE blurb is shown, expected hidden
+Settings switch 'Hide Favorite works' flipped back (then 2): DISLIKE blurb is shown, expected hidden
+side panel Kudosed tapped (then 2): LIKE blurb is shown, expected hidden
+side panel Kudosed tapped (then 2): DISLIKE blurb is shown, expected hidden
+side panel Kudosed tapped again (then 2): DISLIKE blurb is shown, expected hidden
+Settings switch 'Hide Kudosed works' flipped (then 2): LIKE blurb is shown, expected hidden
+Settings switch 'Hide Kudosed works' flipped (then 2): DISLIKE blurb is shown, expected hidden
+Settings switch 'Hide Kudosed works' flipped back (then 2): DISLIKE blurb is shown, expected hidden
+side panel Read tapped (then 2): READ blurb is shown, expected hidden
+side panel Read tapped (then 2): DISLIKE blurb is shown, expected hidden
+side panel Read tapped again (then 2): DISLIKE blurb is shown, expected hidden
+Settings switch 'Hide Read works' flipped (then 2): READ blurb is shown, expected hidden
+Settings switch 'Hide Read works' flipped (then 2): DISLIKE blurb is shown, expected hidden
+Settings switch 'Hide Read works' flipped back (then 2): DISLIKE blurb is shown, expected hidden
+side panel Pending tapped (then 2): PENDING blurb is shown, expected hidden
+side panel Pending tapped (then 2): DISLIKE blurb is shown, expected hidden
+side panel Pending tapped again (then 2): DISLIKE blurb is shown, expected hidden
+Settings switch 'Hide Pending works' flipped (then 2): PENDING blurb is shown, expected hidden
+Settings switch 'Hide Pending works' flipped (then 2): DISLIKE blurb is shown, expected hidden
+Settings switch 'Hide Pending works' flipped back (then 2): DISLIKE blurb is shown, expected hidden
+side panel Dislike tapped again (then 2): DISLIKE blurb is shown, expected hidden
+Settings switch 'Hide Disliked works' flipped back (then 2): DISLIKE blurb is shown, expected hidden
+only hide_saved, hide (then 2, 3): SAVE blurb is shown, expected hidden
+only hide_liked, hide (then 2, 3): LIKE blurb is shown, expected hidden
+only hide_read, hide (then 2, 3): READ blurb is shown, expected hidden
+only hide_pending, hide (then 2, 3): PENDING blurb is shown, expected hidden
+only hide_disliked, hide (then 2, 3): DISLIKE blurb is shown, expected hidden
+only hide_saved, dim (then 2, 3): SAVE blurb is shown, expected dimmed
+only hide_liked, dim (then 2, 3): LIKE blurb is shown, expected dimmed
+only hide_read, dim (then 2, 3): READ blurb is shown, expected dimmed
+only hide_pending, dim (then 2, 3): PENDING blurb is shown, expected dimmed
+only hide_disliked, dim (then 2, 3): DISLIKE blurb is shown, expected dimmed
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.Soft.done(Stand.kt:57)
+at com.example.ao3_wrapper.RatingOnPageTest.hideSettingsHideExactlyTheirRating(RatingOnPageTest.kt:233)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingStoreTest" tests="1" failures="0" errors="0" skipped="0" time="0.394" timestamp="2027-01-02T03:17:59" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="rateFromLibraryKeepsStoredData" classname="com.example.ao3_wrapper.RatingStoreTest" time="0.394" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RestoredTabTest" tests="1" failures="0" errors="0" skipped="0" time="11.005" timestamp="2027-01-02T03:17:59" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="restoredListingHasRateButtonOnEveryWork" classname="com.example.ao3_wrapper.RestoredTabTest" time="11.005" />
+  </testsuite>
+</testsuites>

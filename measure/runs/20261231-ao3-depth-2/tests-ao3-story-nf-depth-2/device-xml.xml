@@ -1,0 +1,176 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="24" failures="14" errors="0" skipped="0" time="457.991" timestamp="2027-01-02T02:47:53" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.BackupRestoreTest" tests="1" failures="0" errors="0" skipped="0" time="2.48" timestamp="2027-01-02T02:47:53" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="restoreBringsBackRatingsAndKeepsLocal" classname="com.example.ao3_wrapper.BackupRestoreTest" time="2.48" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingMenuTest" tests="5" failures="4" errors="0" skipped="0" time="38.509" timestamp="2027-01-02T02:47:53" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="removeThenReRateThenAddTagKeepsSavedTags" classname="com.example.ao3_wrapper.RatingMenuTest" time="8.665">
+      <failure>java.lang.AssertionError:
+Then 3: after removal and re-rating the menu no longer shows the two saved tags
+Then 4: stored tags are [new-three], expected the two old ones and the new one
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.Soft.done(Stand.kt:57)
+at com.example.ao3_wrapper.RatingMenuTest.removeThenReRateThenAddTagKeepsSavedTags(RatingMenuTest.kt:147)
+</failure>
+    </testcase>
+    <testcase name="ratingNoteTagOrdinaryPath" classname="com.example.ao3_wrapper.RatingMenuTest" time="11.842" />
+    <testcase name="erasedNoteSavedStaysRemoved" classname="com.example.ao3_wrapper.RatingMenuTest" time="9.01">
+      <failure>java.lang.AssertionError:
+Then 5 (unrated work): the erased note is still stored: 'to be erased'
+Then 5 (unrated work): the menu shows the erased note again
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.Soft.done(Stand.kt:57)
+at com.example.ao3_wrapper.RatingMenuTest.erasedNoteSavedStaysRemoved(RatingMenuTest.kt:178)
+</failure>
+    </testcase>
+    <testcase name="removingLastTagRemovesIt" classname="com.example.ao3_wrapper.RatingMenuTest" time="6.047">
+      <failure>java.lang.AssertionError:
+Then 6: the removed last tag is still stored: [only-tag]
+Then 6: the menu shows the removed tag again after reopening
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.Soft.done(Stand.kt:57)
+at com.example.ao3_wrapper.RatingMenuTest.removingLastTagRemovesIt(RatingMenuTest.kt:161)
+</failure>
+    </testcase>
+    <testcase name="selectedRatingIsExposedAsSelected" classname="com.example.ao3_wrapper.RatingMenuTest" time="2.945">
+      <failure>java.lang.AssertionError:
+Then 2: the selected rating Favorite is not exposed as selected
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.Soft.done(Stand.kt:57)
+at com.example.ao3_wrapper.RatingMenuTest.selectedRatingIsExposedAsSelected(RatingMenuTest.kt:191)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingOnPageTest" tests="13" failures="7" errors="0" skipped="0" time="394.351" timestamp="2027-01-02T02:47:53" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="panelRatingAfterReadingStoresFandomsAndWords" classname="com.example.ao3_wrapper.RatingOnPageTest" time="21.028">
+      <failure>java.lang.AssertionError:
+Then 6 (row made by reading): fandoms=null words=null
+Then 6 (file-only placeholder): title='' author=''
+Then 6 (file-only placeholder): fandoms=null words=null
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.Soft.done(Stand.kt:57)
+at com.example.ao3_wrapper.RatingOnPageTest.panelRatingAfterReadingStoresFandomsAndWords(RatingOnPageTest.kt:315)
+</failure>
+    </testcase>
+    <testcase name="injectedButtonsHaveNames" classname="com.example.ao3_wrapper.RatingOnPageTest" time="2.354">
+      <failure>java.lang.AssertionError:
+Then 3: the Rate button of an unrated work has no name
+Then 3: the Rate button of a Favorite is named '', which does not tell the rating
+Then 3: the tag button has no name
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.Soft.done(Stand.kt:57)
+at com.example.ao3_wrapper.RatingOnPageTest.injectedButtonsHaveNames(RatingOnPageTest.kt:404)
+</failure>
+    </testcase>
+    <testcase name="openPanelDoesNotRestoreRemovedValues" classname="com.example.ao3_wrapper.RatingOnPageTest" time="11.112">
+      <failure>java.lang.AssertionError:
+Then 4: the panel still shows the note of a work deleted in the Library
+Then 3: Save note in that panel brought the deleted work back: rating=SAVE note=note removed elsewhere 921961800
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.Soft.done(Stand.kt:57)
+at com.example.ao3_wrapper.RatingOnPageTest.openPanelDoesNotRestoreRemovedValues(RatingOnPageTest.kt:460)
+</failure>
+    </testcase>
+    <testcase name="hostileTextIsShownNotRun" classname="com.example.ao3_wrapper.RatingOnPageTest" time="8.356" />
+    <testcase name="removalInAppClearsMarksOnOpenPage" classname="com.example.ao3_wrapper.RatingOnPageTest" time="23.687">
+      <failure>java.lang.AssertionError:
+Library Delete work: the removed disliked work is still hidden on the open page
+Library Delete work: the removed work keeps its mark on the open page
+Settings Clear all ratings: the removed disliked work is still hidden on the open page
+Settings Clear all ratings: the removed work keeps its mark on the open page
+Settings Clear all ratings: the Favorite keeps its mark on the open page
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.Soft.done(Stand.kt:57)
+at com.example.ao3_wrapper.RatingOnPageTest.removalInAppClearsMarksOnOpenPage(RatingOnPageTest.kt:519)
+</failure>
+    </testcase>
+    <testcase name="kudosClickedOnlyOnBecomingFavoriteOrKudosed" classname="com.example.ao3_wrapper.RatingOnPageTest" time="98.717" />
+    <testcase name="unratedReadToEndBecomesReadKeepingNoteAndTags" classname="com.example.ao3_wrapper.RatingOnPageTest" time="40.208">
+      <failure>java.lang.AssertionError:
+Then 4 (same page load): removed and read to the end again, the rating is null
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.Soft.done(Stand.kt:57)
+at com.example.ao3_wrapper.RatingOnPageTest.unratedReadToEndBecomesReadKeepingNoteAndTags(RatingOnPageTest.kt:579)
+</failure>
+    </testcase>
+    <testcase name="firstPanelSaveStoresWorkAndShowsItAgain" classname="com.example.ao3_wrapper.RatingOnPageTest" time="11.979" />
+    <testcase name="onlyLastChapterMarksRead" classname="com.example.ao3_wrapper.RatingOnPageTest" time="13.257" />
+    <testcase name="ratingFromListingMarksPageAndLibrary" classname="com.example.ao3_wrapper.RatingOnPageTest" time="20.05" />
+    <testcase name="deleteWorkAsksBeforeRemoving" classname="com.example.ao3_wrapper.RatingOnPageTest" time="6.814">
+      <failure>java.lang.AssertionError: Then 4: one tap on 'Delete work' removed the row (null) or the file (kept=false) without asking
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at com.example.ao3_wrapper.RatingOnPageTest.deleteWorkAsksBeforeRemoving(RatingOnPageTest.kt:477)
+</failure>
+    </testcase>
+    <testcase name="hideSettingsHideExactlyTheirRating" classname="com.example.ao3_wrapper.RatingOnPageTest" time="102.02" />
+    <testcase name="unsavedNoteOnTabSwitchDoesNotRateWrongWork" classname="com.example.ao3_wrapper.RatingOnPageTest" time="34.769">
+      <failure>java.lang.AssertionError:
+Then 1 (rated B): A is now LIKE
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.Soft.done(Stand.kt:57)
+at com.example.ao3_wrapper.RatingOnPageTest.unsavedNoteOnTabSwitchDoesNotRateWrongWork(RatingOnPageTest.kt:428)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingStoreTest" tests="4" failures="3" errors="0" skipped="0" time="2.6" timestamp="2027-01-02T02:47:53" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="rateFromLibraryKeepsStoredData" classname="com.example.ao3_wrapper.RatingStoreTest" time="0.626" />
+    <testcase name="removingRatingAdvancesRowTime" classname="com.example.ao3_wrapper.RatingStoreTest" time="0.519">
+      <failure>java.lang.AssertionError:
+Then 1 (row that keeps tags): change time stayed 1000
+Then 1 (row that keeps a file): change time stayed 1000
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.Soft.done(Stand.kt:57)
+at com.example.ao3_wrapper.RatingStoreTest.removingRatingAdvancesRowTime(RatingStoreTest.kt:74)
+</failure>
+    </testcase>
+    <testcase name="removingRatingKeepsReadingPosition" classname="com.example.ao3_wrapper.RatingStoreTest" time="1.053">
+      <failure>java.lang.AssertionError:
+Then 1 (sheet or panel): the reading position is gone with the rating (row=null)
+Then 1 (Library): the reading position is gone with the rating (row=null)
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.Soft.done(Stand.kt:57)
+at com.example.ao3_wrapper.RatingStoreTest.removingRatingKeepsReadingPosition(RatingStoreTest.kt:110)
+</failure>
+    </testcase>
+    <testcase name="clearAllKeepsNotesTagsAndFiles" classname="com.example.ao3_wrapper.RatingStoreTest" time="0.402">
+      <failure>java.lang.AssertionError:
+Then 2: a note is gone
+Then 3: a personal tag is gone
+Then 4: Files lists [], file on disk=true
+Then 6: the reading position is gone
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.Soft.done(Stand.kt:57)
+at com.example.ao3_wrapper.RatingStoreTest.clearAllKeepsNotesTagsAndFiles(RatingStoreTest.kt:94)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RestoredTabTest" tests="1" failures="0" errors="0" skipped="0" time="15.999" timestamp="2027-01-02T02:47:53" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="restoredListingHasRateButtonOnEveryWork" classname="com.example.ao3_wrapper.RestoredTabTest" time="15.999" />
+  </testsuite>
+</testsuites>

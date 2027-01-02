@@ -1,0 +1,64 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="10" failures="2" errors="0" skipped="0" time="245.374" timestamp="2027-01-02T03:28:03" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.BackupRestoreTest" tests="1" failures="0" errors="0" skipped="0" time="2.749" timestamp="2027-01-02T03:28:03" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="restoreBringsBackRatingsAndKeepsLocal" classname="com.example.ao3_wrapper.BackupRestoreTest" time="2.749" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingMenuTest" tests="1" failures="0" errors="0" skipped="0" time="9.433" timestamp="2027-01-02T03:28:03" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="ratingNoteTagOrdinaryPath" classname="com.example.ao3_wrapper.RatingMenuTest" time="9.433" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingOnPageTest" tests="6" failures="2" errors="0" skipped="0" time="219.56" timestamp="2027-01-02T03:28:03" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="hostileTextIsShownNotRun" classname="com.example.ao3_wrapper.RatingOnPageTest" time="20.797">
+      <failure>java.lang.AssertionError: Waited 15000 ms for: edited note stored. On screen: [A-, A+]
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.AppSession.waitFor(Stand.kt:290)
+at com.example.ao3_wrapper.AppSession.waitFor$default(Stand.kt:285)
+at com.example.ao3_wrapper.RatingOnPageTest.hostileTextIsShownNotRun(RatingOnPageTest.kt:629)
+</failure>
+    </testcase>
+    <testcase name="kudosClickedOnlyOnBecomingFavoriteOrKudosed" classname="com.example.ao3_wrapper.RatingOnPageTest" time="90.588" />
+    <testcase name="firstPanelSaveStoresWorkAndShowsItAgain" classname="com.example.ao3_wrapper.RatingOnPageTest" time="13.733" />
+    <testcase name="onlyLastChapterMarksRead" classname="com.example.ao3_wrapper.RatingOnPageTest" time="12.757" />
+    <testcase name="ratingFromListingMarksPageAndLibrary" classname="com.example.ao3_wrapper.RatingOnPageTest" time="20.22">
+      <failure>java.lang.AssertionError:
+Then 6: tab KUDOSED, work 986412100 shown=true
+Then 6: tab KUDOSED, work 986412101 shown=false
+Then 6: tab KUDOSED, work 986412102 shown=true
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.Soft.done(Stand.kt:57)
+at com.example.ao3_wrapper.RatingOnPageTest.ratingFromListingMarksPageAndLibrary(RatingOnPageTest.kt:163)
+</failure>
+    </testcase>
+    <testcase name="hideSettingsHideExactlyTheirRating" classname="com.example.ao3_wrapper.RatingOnPageTest" time="61.465" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingStoreTest" tests="1" failures="0" errors="0" skipped="0" time="0.497" timestamp="2027-01-02T03:28:03" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="rateFromLibraryKeepsStoredData" classname="com.example.ao3_wrapper.RatingStoreTest" time="0.497" />
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RestoredTabTest" tests="1" failures="0" errors="0" skipped="0" time="11.213" timestamp="2027-01-02T03:28:03" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="restoredListingHasRateButtonOnEveryWork" classname="com.example.ao3_wrapper.RestoredTabTest" time="11.213" />
+  </testsuite>
+</testsuites>

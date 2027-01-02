@@ -1,0 +1,32 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="2" failures="2" errors="0" skipped="0" time="112.916" timestamp="2027-01-02T03:36:21" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.RatingOnPageTest" tests="2" failures="2" errors="0" skipped="0" time="110.882" timestamp="2027-01-02T03:36:21" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="hostileTextIsShownNotRun" classname="com.example.ao3_wrapper.RatingOnPageTest" time="22.966">
+      <failure>java.lang.AssertionError:
+Then 1: the note tooltip does not show the note literally
+Then 1: the tag tooltip does not show the tag literally
+Then 1: script ran (tooltips)
+Then 1: script ran (after saving)
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.Soft.done(Stand.kt:57)
+at com.example.ao3_wrapper.RatingOnPageTest.hostileTextIsShownNotRun(RatingOnPageTest.kt:648)
+</failure>
+    </testcase>
+    <testcase name="kudosClickedOnlyOnBecomingFavoriteOrKudosed" classname="com.example.ao3_wrapper.RatingOnPageTest" time="87.916">
+      <failure>java.lang.AssertionError:
+panel, fresh work, Favorite and Kudosed tapped at once (then 1): 2 kudos clicks in all, expected 1
+panel, Kudosed to Favorite (then 2): 3 kudos clicks in all, expected 2
+panel, note saved on a Favorite (then 2): 4 kudos clicks in all, expected 3
+listing sheet, Kudosed to Favorite (then 2): 6 kudos clicks in all, expected 5
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.Soft.done(Stand.kt:57)
+at com.example.ao3_wrapper.RatingOnPageTest.kudosClickedOnlyOnBecomingFavoriteOrKudosed(RatingOnPageTest.kt:383)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="3" failures="3" errors="0" skipped="0" time="57.283" timestamp="2027-01-02T03:53:39" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.RatingOnPageTest" tests="2" failures="2" errors="0" skipped="0" time="50.027" timestamp="2027-01-02T03:53:39" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="firstPanelSaveStoresWorkAndShowsItAgain" classname="com.example.ao3_wrapper.RatingOnPageTest" time="27.999">
+      <failure>java.lang.AssertionError: Waited 15000 ms for: row after the first rating. On screen: [Page 901823200, Page 901823201, Work 901823200, Author 901823200, Favorite, Kudosed, Read, Pending, Dislike, Add a note, Add tags, Browse, Library, Settings, A-, A+]
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.AppSession.waitFor(Stand.kt:290)
+at com.example.ao3_wrapper.AppSession.waitFor$default(Stand.kt:285)
+at com.example.ao3_wrapper.RatingOnPageTest.firstPanelSaveStoresWorkAndShowsItAgain(RatingOnPageTest.kt:250)
+</failure>
+    </testcase>
+    <testcase name="onlyLastChapterMarksRead" classname="com.example.ao3_wrapper.RatingOnPageTest" time="22.028">
+      <failure>java.lang.AssertionError: Waited 3000 ms for: Then 3: the last chapter marks the work Read. On screen: [A-, A+]
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.AppSession.waitFor(Stand.kt:290)
+at com.example.ao3_wrapper.RatingOnPageTest.onlyLastChapterMarksRead(RatingOnPageTest.kt:589)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingStoreTest" tests="1" failures="1" errors="0" skipped="0" time="5.592" timestamp="2027-01-02T03:53:39" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="rateFromLibraryKeepsStoredData" classname="com.example.ao3_wrapper.RatingStoreTest" time="5.592">
+      <failure>java.lang.AssertionError: Waited 5000 ms for: rating changed
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.InMemoryStore.waitFor(InMemoryStore.kt:45)
+at com.example.ao3_wrapper.InMemoryStore.waitFor$default(InMemoryStore.kt:42)
+at com.example.ao3_wrapper.RatingStoreTest.rateFromLibraryKeepsStoredData(RatingStoreTest.kt:35)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

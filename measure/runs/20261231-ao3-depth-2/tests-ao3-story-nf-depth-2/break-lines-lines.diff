@@ -1,0 +1,22 @@
+--- a/app/src/main/assets/ao3_bridge.js
++++ b/app/src/main/assets/ao3_bridge.js
+@@ -396,7 +396,7 @@
+ 
+     function showTooltip(triggerBtn, text, onTap) {
+         var t = getTooltip();
+-        t.textContent = text;
++        t.innerHTML = text;
+         t._workId = triggerBtn.getAttribute('data-ao3-note-btn') || triggerBtn.getAttribute('data-ao3-tag-btn');
+         t._onTap = onTap || null;
+         t.style.display = 'block';
+--- a/app/src/main/java/com/example/ao3_wrapper/ui/browser/BrowserViewModel.kt
++++ b/app/src/main/java/com/example/ao3_wrapper/ui/browser/BrowserViewModel.kt
+@@ -1259,7 +1259,7 @@
+     private fun onRatingTransition(workId: String, oldRating: Rating?, newRating: Rating?) {
+         val wasKudos = oldRating == Rating.LIKE || oldRating == Rating.SAVE
+         val isKudos = newRating == Rating.LIKE || newRating == Rating.SAVE
+-        if (isKudos && !wasKudos) {
++        if (isKudos) {
+             val workTab = _uiState.value.tabs.find { it.currentWorkId == workId && it.isWorkPage }
+             if (workTab != null) {
+                 evalJs(workTab.id, "var b=document.getElementById('kudo_submit');if(b)b.click();")

@@ -1,0 +1,120 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="10" failures="9" errors="0" skipped="0" time="240.874" timestamp="2027-01-02T03:00:10" hostname="localhost">
+  <testsuite name="com.example.ao3_wrapper.BackupRestoreTest" tests="1" failures="1" errors="0" skipped="0" time="3.226" timestamp="2027-01-02T03:00:10" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="restoreBringsBackRatingsAndKeepsLocal" classname="com.example.ao3_wrapper.BackupRestoreTest" time="3.226">
+      <failure>java.lang.AssertionError:
+Then 2: the local rating was overwritten: (null, local newer, null)
+Then 5: older works-only file gives (null, from an old file, [old])
+Then 5: sync file gives (null, from sync, [s])
+Then 4: the broken file changed local data
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.Soft.done(Stand.kt:57)
+at com.example.ao3_wrapper.BackupRestoreTest.restoreBringsBackRatingsAndKeepsLocal(BackupRestoreTest.kt:105)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingMenuTest" tests="1" failures="1" errors="0" skipped="0" time="27.906" timestamp="2027-01-02T03:00:10" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="ratingNoteTagOrdinaryPath" classname="com.example.ao3_wrapper.RatingMenuTest" time="27.906">
+      <failure>java.lang.AssertionError:
+panel: rate gives null
+panel: replace gives null
+CHK-67 Then 4: after Clear note the row is WorkRating(ao3Id=910000001, title=, author=, url=https://archiveofourown.org/works/910000001, rating=null, timestamp=1798858585354, fandoms=null, wordCount=null, comment=null, downloadPath=null, tags=null, readProgressUrl=null, readProgressPercent=null, readProgressChapter=null, readProgressChapterTotal=null, readProgressAt=null, sendRequestedAt=null, sendHandledAt=null)
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.Soft.done(Stand.kt:57)
+at com.example.ao3_wrapper.RatingMenuTest.ratingNoteTagOrdinaryPath(RatingMenuTest.kt:129)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingOnPageTest" tests="6" failures="6" errors="0" skipped="0" time="177.983" timestamp="2027-01-02T03:00:10" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="hostileTextIsShownNotRun" classname="com.example.ao3_wrapper.RatingOnPageTest" time="24.714">
+      <failure>java.lang.AssertionError: Waited 15000 ms for: edited note stored. On screen: [A-, A+]
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.AppSession.waitFor(Stand.kt:290)
+at com.example.ao3_wrapper.AppSession.waitFor$default(Stand.kt:285)
+at com.example.ao3_wrapper.RatingOnPageTest.hostileTextIsShownNotRun(RatingOnPageTest.kt:629)
+</failure>
+    </testcase>
+    <testcase name="kudosClickedOnlyOnBecomingFavoriteOrKudosed" classname="com.example.ao3_wrapper.RatingOnPageTest" time="60.048">
+      <failure>java.lang.AssertionError: Waited 15000 ms for: the row of 986970500 changes from null. On screen: [Work 986970500, Author 986970500, Favorite, Kudosed, Read, Pending, Dislike, kudos note, Add tags, Page 986970500, Kudos listing, A-, A+]
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.AppSession.waitFor(Stand.kt:290)
+at com.example.ao3_wrapper.AppSession.waitFor$default(Stand.kt:285)
+at com.example.ao3_wrapper.RatingOnPageTest.rateInSheet(RatingOnPageTest.kt:57)
+at com.example.ao3_wrapper.RatingOnPageTest.kudosClickedOnlyOnBecomingFavoriteOrKudosed$lambda$81(RatingOnPageTest.kt:363)
+at com.example.ao3_wrapper.RatingOnPageTest$$ExternalSyntheticLambda11.invoke(D8$$SyntheticClass:0)
+at com.example.ao3_wrapper.RatingOnPageTest.kudosClickedOnlyOnBecomingFavoriteOrKudosed$step(RatingOnPageTest.kt:335)
+at com.example.ao3_wrapper.RatingOnPageTest.kudosClickedOnlyOnBecomingFavoriteOrKudosed(RatingOnPageTest.kt:363)
+</failure>
+    </testcase>
+    <testcase name="firstPanelSaveStoresWorkAndShowsItAgain" classname="com.example.ao3_wrapper.RatingOnPageTest" time="28.773">
+      <failure>java.lang.AssertionError: Waited 15000 ms for: row after the first rating. On screen: [Page 965146500, Page 965146501, Work 965146500, Author 965146500, Favorite, Kudosed, Read, Pending, Dislike, Add a note, Add tags, Browse, Library, Settings, A-, A+]
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.AppSession.waitFor(Stand.kt:290)
+at com.example.ao3_wrapper.AppSession.waitFor$default(Stand.kt:285)
+at com.example.ao3_wrapper.RatingOnPageTest.firstPanelSaveStoresWorkAndShowsItAgain(RatingOnPageTest.kt:250)
+</failure>
+    </testcase>
+    <testcase name="onlyLastChapterMarksRead" classname="com.example.ao3_wrapper.RatingOnPageTest" time="19.469">
+      <failure>java.lang.AssertionError: Waited 3000 ms for: Then 3: the last chapter marks the work Read. On screen: [A-, A+]
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.AppSession.waitFor(Stand.kt:290)
+at com.example.ao3_wrapper.RatingOnPageTest.onlyLastChapterMarksRead(RatingOnPageTest.kt:589)
+</failure>
+    </testcase>
+    <testcase name="ratingFromListingMarksPageAndLibrary" classname="com.example.ao3_wrapper.RatingOnPageTest" time="20.676">
+      <failure>java.lang.AssertionError: Waited 15000 ms for: row of 940578800 is SAVE. On screen: [Work 940578800, Author 940578800, Favorite, Kudosed, Read, Pending, Dislike, Add a note, Add tags, Listing, Other tab, A-, A+]
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.AppSession.waitFor(Stand.kt:290)
+at com.example.ao3_wrapper.AppSession.waitFor$default(Stand.kt:285)
+at com.example.ao3_wrapper.RatingOnPageTest.ratingFromListingMarksPageAndLibrary(RatingOnPageTest.kt:93)
+</failure>
+    </testcase>
+    <testcase name="hideSettingsHideExactlyTheirRating" classname="com.example.ao3_wrapper.RatingOnPageTest" time="24.303">
+      <failure>java.lang.AssertionError: Waited 15000 ms for: the row of 934029007 changes from null. On screen: [Work 934029007, Author 934029007, Favorite, Kudosed, Read, Pending, Dislike, Add a note, Add tags, A-, A+]
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.AppSession.waitFor(Stand.kt:290)
+at com.example.ao3_wrapper.AppSession.waitFor$default(Stand.kt:285)
+at com.example.ao3_wrapper.RatingOnPageTest.rateInSheet(RatingOnPageTest.kt:57)
+at com.example.ao3_wrapper.RatingOnPageTest.hideSettingsHideExactlyTheirRating(RatingOnPageTest.kt:198)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RatingStoreTest" tests="1" failures="1" errors="0" skipped="0" time="5.346" timestamp="2027-01-02T03:00:10" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="rateFromLibraryKeepsStoredData" classname="com.example.ao3_wrapper.RatingStoreTest" time="5.346">
+      <failure>java.lang.AssertionError: Waited 5000 ms for: rating changed
+at org.junit.Assert.fail(Assert.java:89)
+at com.example.ao3_wrapper.InMemoryStore.waitFor(InMemoryStore.kt:45)
+at com.example.ao3_wrapper.InMemoryStore.waitFor$default(InMemoryStore.kt:42)
+at com.example.ao3_wrapper.RatingStoreTest.rateFromLibraryKeepsStoredData(RatingStoreTest.kt:35)
+</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="com.example.ao3_wrapper.RestoredTabTest" tests="1" failures="0" errors="0" skipped="0" time="23.132" timestamp="2027-01-02T03:00:10" hostname="localhost">
+    <properties>
+      <property name="device" value="ao3-stand(AVD) - 16" />
+      <property name="flavor" value="" />
+      <property name="project" value=":app" />
+    </properties>
+    <testcase name="restoredListingHasRateButtonOnEveryWork" classname="com.example.ao3_wrapper.RestoredTabTest" time="23.132" />
+  </testsuite>
+</testsuites>
